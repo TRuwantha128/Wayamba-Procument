@@ -15,24 +15,98 @@ export const procurementService = {
     if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
       throw new ApiError(403, "Only supply branch can register suppliers");
     }
-
     return supplierRepository.create(payload);
   },
 
-  async listSuppliers(user) {
+  async listJobs(user) {
+    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+      throw new ApiError(403, "Only supply branch can view jobs");
+    }
+    return jobRepository.listAll();
+  },
+
+  async listAssignedJobs(user) {
+    if (user.role !== USER_ROLES.SUBJECT_CLERK) {
+      throw new ApiError(403, "Only subject clerks can view assigned jobs");
+    }
+    return jobRepository.listByClerkId(user.id);
+  },
+
+  async listClerks(user) {
+    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+      throw new ApiError(403, "Only supply branch can view clerks");
+    }
+    return userRepository.findByRole(USER_ROLES.SUBJECT_CLERK);
+  },
+
+  async listSuppliers(user, category) {
     if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
       throw new ApiError(403, "Only supply branch can view all suppliers");
     }
-
+    if (category) {
+      return supplierRepository.listByCategory(category);
+    }
     return supplierRepository.listAll();
+  },
+
+  async createBulkJob(user, { requestIds, procurementMethod, clerkId }) {
+    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+      throw new ApiError(403, "Only supply branch can create jobs");
+    }
+
+    if (!PROCUREMENT_METHODS.includes(procurementMethod)) {
+      throw new ApiError(400, "Invalid procurement method");
+    }
+
+    if (!requestIds || requestIds.length === 0) {
+      throw new ApiError(400, "At least one request must be selected");
+    }
+
+    const clerk = await userRepository.findById(clerkId);
+    if (!clerk || clerk.role !== USER_ROLES.SUBJECT_CLERK) {
+      throw new ApiError(400, "Selected user is not a subject clerk");
+    }
+
+    for (const requestId of requestIds) {
+      const request = await requestRepository.findById(requestId);
+      if (!request) {
+        throw new ApiError(404, `Request ${requestId} not found`);
+      }
+      if (request.status !== REQUEST_STATUS.APPROVED) {
+        throw new ApiError(400, `Request ${request.request_id} is not approved`);
+      }
+      const existing = await jobRepository.findByRequestId(request.id);
+      if (existing) {
+        throw new ApiError(409, `Job already exists for request ${request.request_id}`);
+      }
+    }
+
+    const job = await jobRepository.createBulkJob({
+      purchaseRequestIds: requestIds,
+      procurementMethod,
+      clerkId,
+    });
+
+    const requesterIds = [];
+    for (const requestId of requestIds) {
+      const request = await requestRepository.findById(requestId);
+      if (request && !requesterIds.includes(request.requester_id)) {
+        requesterIds.push(request.requester_id);
+      }
+    }
+
+    await notificationService.notifyUsers(requesterIds, {
+      eventType: "JOB_NUMBER_GENERATED",
+      subject: `Job number generated (${job.job_number})`,
+      message: `Procurement started. Job number: ${job.job_number}.`,
+    });
+
+    return job;
   },
 
   async chooseMethodAndCreateJob(user, requestId, procurementMethod) {
     if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
-      throw new ApiError(
-        403,
-        "Only supply branch users can choose procurement method",
-      );
+      throw new ApiError(403, "Only supply branch users can choose procurement method");
     }
 
     if (!PROCUREMENT_METHODS.includes(procurementMethod)) {
@@ -53,15 +127,13 @@ export const procurementService = {
       throw new ApiError(409, "Job already exists for this request");
     }
 
-    const job = await jobRepository.createWithGeneratedNumber({
-      purchaseRequestId: request.id,
+    const job = await jobRepository.createBulkJob({
+      purchaseRequestIds: [request.id],
       procurementMethod,
+      clerkId: null,
     });
 
-    await requestRepository.updateStatus(
-      request.id,
-      REQUEST_STATUS.PROCUREMENT_STARTED,
-    );
+    await requestRepository.updateStatus(request.id, REQUEST_STATUS.PROCUREMENT_STARTED);
 
     await notificationService.notifyUsers([request.requester_id], {
       eventType: "JOB_NUMBER_GENERATED",
@@ -104,17 +176,7 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    console.log("📝 Backend: Setting procurement method for job:", jobId);
-    console.log("🔧 Backend: Method:", procurementMethod);
-
-    const updated = await jobRepository.setProcurementMethod(
-      jobId,
-      procurementMethod,
-    );
-
-    console.log("✅ Backend: Procurement method updated successfully");
-
-    return updated;
+    return jobRepository.setProcurementMethod(jobId, procurementMethod);
   },
 
   async selectSupplierCategory(user, jobId, category) {
@@ -123,19 +185,11 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    if (
-      ![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)
-    ) {
-      throw new ApiError(
-        403,
-        "Only subject clerk or supply branch can select supplier category",
-      );
+    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+      throw new ApiError(403, "Only subject clerk or supply branch can select supplier category");
     }
 
-    if (
-      user.role === USER_ROLES.SUBJECT_CLERK &&
-      job.assigned_clerk_id !== user.id
-    ) {
+    if (user.role === USER_ROLES.SUBJECT_CLERK && job.assigned_clerk_id !== user.id) {
       throw new ApiError(403, "You are not assigned to this job");
     }
 
@@ -149,19 +203,11 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    if (
-      ![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)
-    ) {
-      throw new ApiError(
-        403,
-        "Only subject clerk or supply branch can select suppliers",
-      );
+    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+      throw new ApiError(403, "Only subject clerk or supply branch can select suppliers");
     }
 
-    if (
-      user.role === USER_ROLES.SUBJECT_CLERK &&
-      job.assigned_clerk_id !== user.id
-    ) {
+    if (user.role === USER_ROLES.SUBJECT_CLERK && job.assigned_clerk_id !== user.id) {
       throw new ApiError(403, "You are not assigned to this job");
     }
 
@@ -174,29 +220,18 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    if (
-      ![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)
-    ) {
-      throw new ApiError(
-        403,
-        "Only subject clerk or supply branch can generate quotation letters",
-      );
+    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+      throw new ApiError(403, "Only subject clerk or supply branch can generate quotation letters");
     }
 
-    if (
-      user.role === USER_ROLES.SUBJECT_CLERK &&
-      job.assigned_clerk_id !== user.id
-    ) {
+    if (user.role === USER_ROLES.SUBJECT_CLERK && job.assigned_clerk_id !== user.id) {
       throw new ApiError(403, "You are not assigned to this job");
     }
 
-    const request = await requestRepository.findById(job.purchase_request_id);
     const letterContent = [
-      `University Procurement Unit`,
+      `Wayamba University of Sri Lanka`,
+      `Procurement Unit`,
       `Job Number: ${job.job_number}`,
-      `Item: ${request.item_name}`,
-      `Description: ${request.item_description || "N/A"}`,
-      `Technical Specifications: ${request.checked_specifications || request.technical_specifications}`,
       `Submission Deadline: ${payload.submissionDeadline}`,
       `Contact: Supply Branch`,
     ].join("\n");
@@ -207,11 +242,9 @@ export const procurementService = {
       letterContent,
     );
 
-    return {
-      jobNumber: job.job_number,
-      letterContent,
-      recipients,
-    };
+    await jobRepository.setStatus(jobId, "IN_PROCUREMENT");
+
+    return { jobNumber: job.job_number, letterContent, recipients };
   },
 
   async getProcurementSchedule(jobId) {
@@ -220,21 +253,64 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    const request = await requestRepository.findById(job.purchase_request_id);
     const suppliers = await supplierRepository.listSelectedForJob(job.id);
 
     return {
-      jobNumber: job.job_number,
-      itemName: request.item_name,
-      description: request.item_description,
-      rows: suppliers.map((s) => ({
-        supplierId: s.id,
-        supplierName: s.name,
-        quotationReceived: s.quotation_received,
-        quotedPrice: s.quoted_price,
-        submissionDate: s.submission_date,
-        evaluationResult: s.evaluation_result,
+      job_number: job.job_number,
+      item_name: job.item_name || "",
+      winner_supplier_id: job.winner_supplier_id || null,
+      suppliers: suppliers.map((s) => ({
+        id: s.id,
+        name: s.name,
+        email: s.email,
+        quotation_received: s.quotation_received,
+        quoted_price: s.quoted_price,
+        submission_date: s.submission_date,
+        evaluation_result: s.evaluation_result,
+        documents: [],
       })),
     };
   },
+  async sendProcurementScheduleToTecBoard(user, jobId) {
+    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+      throw new ApiError(403, "Only subject clerk or supply branch can send schedule to TEC board");
+    }
+ 
+    const job = await jobRepository.findById(jobId);
+    if (!job) {
+      throw new ApiError(404, "Job not found");
+    }
+ 
+    const schedule = await this.getProcurementSchedule(jobId);
+    
+    const allSuppliersHaveQuotes = schedule.suppliers.some(s => s.quotation_received);
+    if (!allSuppliersHaveQuotes) {
+      throw new ApiError(400, "At least one supplier quotation must be received before sending to TEC Board");
+    }
+ 
+    const tecSchedule = await tecBoardRepository.createSchedule(jobId, user.id);
+    
+    await tecBoardRepository.notifyTecMembers(tecSchedule.id);
+ 
+    const tecMembers = await tecBoardRepository.listActiveMembers();
+    const tecMemberIds = tecMembers.map(m => m.user_id);
+ 
+    await notificationService.notifyUsers(tecMemberIds, {
+      eventType: "PROCUREMENT_SCHEDULE_SENT_TO_TEC",
+      subject: `Procurement Schedule Ready for Technical Evaluation (${job.job_number})`,
+      message: `Procurement schedule for job ${job.job_number} has been finalized and sent for your technical evaluation.`,
+    });
+ 
+    await jobRepository.setStatus(jobId, "PENDING_TEC_DECISION");
+ 
+    return {
+      id: tecSchedule.id,
+      jobId: job.id,
+      jobNumber: job.job_number,
+      schedule,
+      sentAt: tecSchedule.schedule_sent_at,
+      status: tecSchedule.tec_decision_status,
+    };
+  },
+ 
 };

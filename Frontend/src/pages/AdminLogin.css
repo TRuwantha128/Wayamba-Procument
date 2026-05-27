@@ -1,0 +1,128 @@
+/* ── Page background (matches your existing blue portal bg) ── */
+.adm-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1c3f6e 0%, #2471a3 60%, #1a5276 100%);
+  font-family: "Segoe UI", sans-serif;
+  position: relative;
+  overflow: hidden;
+}
+
+/* subtle dot pattern overlay like your main login */
+.adm-login-bg {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+
+.adm-login-wrapper {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  padding: 20px;
+}
+
+/* ── Card ── */
+.adm-login-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 44px 40px 36px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+
+/* ── Logo ── */
+.adm-login-logo-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.adm-login-logo {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #e8eaf0;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+/* ── Badge ── */
+.adm-login-badge {
+  display: inline-block;
+  background: #c0392b;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 3.5px;
+  padding: 5px 18px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+}
+
+/* ── Title ── */
+.adm-login-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: #1a2340;
+  margin: 0 0 6px;
+  letter-spacing: -0.3px;
+}
+
+.adm-login-sub {
+  font-size: 13px;
+  color: #8a94a8;
+  margin: 0 0 20px;
+}
+
+/* ── Divider ── */
+.adm-login-divider {
+  height: 1px;
+  background: linear-gradient(to right, transparent, #e0e4ed, transparent);
+  margin-bottom: 22px;
+}
+
+/* ── Form ── */
+.adm-login-form {
+  text-align: left;
+}
+
+/* Override button color for admin red */
+.adm-login-submit-btn {
+  background: #c0392b !important;
+  margin-top: 4px;
+}
+.adm-login-submit-btn:hover:not(:disabled) {
+  background: #a93226 !important;
+}
+
+/* ── Footer / Back link ── */
+.adm-login-footer {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.adm-back-btn {
+  background: none;
+  border: none;
+  color: #8a94a8;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 8px 20px;
+  border-radius: 8px;
+  transition: all 0.18s;
+  letter-spacing: 0.2px;
+}
+
+.adm-back-btn:hover {
+  background: #f4f6fb;
+  color: #1a2340;
+}

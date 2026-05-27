@@ -1,0 +1,502 @@
+.clerk-dashboard-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* ── Table Card ── */
+.clerk-table-card {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: 2rem;
+}
+
+.clerk-table-header {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  padding: 1.25rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clerk-table-title {
+  color: white;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.5px;
+}
+
+.clerk-table-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  padding: 0.3rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* ── Jobs Table ── */
+.clerk-jobs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.clerk-jobs-table thead tr {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.clerk-jobs-table th {
+  padding: 0.9rem 1.25rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.clerk-jobs-table tbody tr {
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.15s;
+}
+
+.clerk-jobs-table tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.clerk-jobs-table tbody tr.active-row {
+  background-color: #eff6ff;
+  border-left: 3px solid #2563eb;
+}
+
+.clerk-jobs-table td {
+  padding: 1rem 1.25rem;
+  color: #374151;
+}
+
+.clerk-job-id {
+  font-weight: 700;
+  color: #1e3a8a;
+  font-size: 0.9rem;
+}
+
+.clerk-items-cell {
+  color: #6b7280;
+  font-size: 0.88rem;
+}
+
+.clerk-empty-row {
+  text-align: center;
+  color: #9ca3af;
+  padding: 3rem !important;
+  font-style: italic;
+}
+
+/* ── Status Badges ── */
+.clerk-status-badge {
+  display: inline-block;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.clerk-status-badge.badge-info {
+  background: rgba(6, 182, 212, 0.1);
+  color: #0891b2;
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.clerk-status-badge.badge-warning {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.clerk-status-badge.badge-success {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+/* ── Action Buttons ── */
+.clerk-action-cell {
+  text-align: center;
+}
+
+.clerk-action-btn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.clerk-action-btn.view {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.clerk-action-btn.view:hover {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.clerk-action-btn.close {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.clerk-action-btn.close:hover {
+  background: #fecaca;
+}
+
+/* ── Workflow Card ── */
+.clerk-workflow-card {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  animation: clerkFadeIn 0.25s ease;
+}
+
+@keyframes clerkFadeIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.clerk-workflow-header {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  padding: 1.5rem 1.75rem;
+}
+
+.clerk-workflow-title {
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+.clerk-workflow-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.clerk-item-tag {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  padding: 0.3rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.clerk-workflow-body {
+  padding: 1.75rem;
+}
+
+/* ── Stages ── */
+.clerk-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.clerk-stage {
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  transition: all 0.2s;
+}
+
+.clerk-stage.active {
+  border-color: #2563eb;
+  background: #f8faff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1);
+}
+
+.clerk-stage.completed {
+  border-color: #10b981;
+  background: #f0fdf4;
+  opacity: 0.9;
+}
+
+.clerk-stage.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.clerk-stage-marker {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-weight: 700;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.clerk-stage.active .clerk-stage-marker {
+  background: #2563eb;
+  color: white;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+}
+
+.clerk-stage.completed .clerk-stage-marker {
+  background: #10b981;
+  color: white;
+}
+
+.clerk-stage-content {
+  flex: 1;
+}
+
+.clerk-stage-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.clerk-stage-sub {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin-bottom: 1rem;
+}
+
+/* ── Category Select ── */
+.clerk-category-select {
+  width: 100%;
+  max-width: 380px;
+  padding: 0.65rem 1rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #374151;
+  background: white;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  font-family: inherit;
+}
+
+.clerk-category-select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* ── Stage Done Summary ── */
+.clerk-stage-done {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #f9fafb;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border-left: 3px solid #10b981;
+}
+
+.clerk-done-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #10b981;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.clerk-done-value {
+  font-weight: 600;
+  color: #374151;
+  font-size: 0.9rem;
+}
+
+.clerk-change-btn {
+  margin-left: auto;
+  background: #f3f4f6;
+  border: none;
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #374151;
+  transition: background 0.2s;
+}
+
+.clerk-change-btn:hover {
+  background: #e5e7eb;
+}
+
+.clerk-loading-text {
+  font-size: 0.85rem;
+  color: #6b7280;
+  font-style: italic;
+  padding: 0.75rem 1rem;
+  background: #fefce8;
+  border-left: 3px solid #f59e0b;
+  border-radius: 6px;
+}
+
+/* ── Suppliers Table ── */
+.clerk-suppliers-wrapper {
+  overflow-x: auto;
+  margin: 0.75rem 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.clerk-suppliers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.clerk-suppliers-table thead {
+  background: #f9fafb;
+  border-bottom: 1.5px solid #e5e7eb;
+}
+
+.clerk-suppliers-table th {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.clerk-suppliers-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #f3f4f6;
+  color: #374151;
+}
+
+.clerk-suppliers-table tbody tr:hover {
+  background: #f9fafb;
+}
+
+.clerk-suppliers-table tbody tr.selected {
+  background: #eff6ff;
+}
+
+.clerk-suppliers-table tbody tr.selected td {
+  color: #1d4ed8;
+}
+
+.clerk-suppliers-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #2563eb;
+}
+
+.sup-name {
+  font-weight: 600;
+  color: #1e3a8a;
+}
+
+.sup-email {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.clerk-empty-suppliers {
+  text-align: center;
+  padding: 2rem;
+  color: #9ca3af;
+  font-style: italic;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+
+.clerk-selected-count {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #10b981;
+}
+
+/* ── Workflow Actions ── */
+.clerk-workflow-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+
+.clerk-btn-primary {
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  color: white;
+  border: none;
+  padding: 0.7rem 1.5rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+}
+
+.clerk-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+}
+
+.clerk-btn-secondary {
+  background: #f3f4f6;
+  color: #374151;
+  border: none;
+  padding: 0.7rem 1.5rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.clerk-btn-secondary:hover {
+  background: #e5e7eb;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .clerk-stage {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .clerk-category-select {
+    max-width: 100%;
+  }
+
+  .clerk-stage-done {
+    flex-wrap: wrap;
+  }
+
+  .clerk-change-btn {
+    margin-left: 0;
+  }
+
+  .sup-email {
+    display: none;
+  }
+}

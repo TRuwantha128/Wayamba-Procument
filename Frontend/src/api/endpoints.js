@@ -1,47 +1,21 @@
 import api from "./client";
 
-export const authApi = {
-  register: (data) => api.post("/auth/register", data),
-  login: (email, password) => api.post("/auth/login", { email, password }),
-  logout: () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-  },
-};
+export const getQuotationSchedule = (jobId) =>
+  api.get(`/procurement/jobs/${jobId}/schedule`);
 
-export const requestApi = {
-  submit: (data) => api.post("/requests", data),
-  list: (params) => api.get("/requests", { params }),
-  get: (id) => api.get(`/requests/${id}`),
-  confirmSpecification: (id, data) =>
-    api.post(`/requests/${id}/confirm-specification`, data),
-};
+export const saveSupplierQuotation = (jobId, supplierId, formData) =>
+  api.post(`/procurement/jobs/${jobId}/suppliers/${supplierId}/quotation`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
 
-export const specificationApi = {
-  listReviews: (params) => api.get("/specifications", { params }),
-  review: (id, data) => api.post(`/specifications/${id}/review`, data),
-};
+export const addQuotationWinner = (jobId, supplierId) =>
+  api.post(`/procurement/jobs/${jobId}/add-winner`, { supplierId });
 
-export const approvalApi = {
-  listPending: (params) => api.get("/approvals", { params }),
-  approve: (id, data) => api.post(`/approvals/${id}/approve`, data),
-  reject: (id, data) => api.post(`/approvals/${id}/reject`, data),
-  requestClarification: (id, data) =>
-    api.post(`/approvals/${id}/clarification`, data),
-};
+export const removeQuotationWinner = (jobId, supplierId) =>
+  api.delete(`/procurement/jobs/${jobId}/winners/${supplierId}`);
 
-export const procurementApi = {
-  getJobs: (params) => api.get("/procurement/jobs", { params }),
-  startJob: (id, data) => api.post(`/procurement/${id}/start-job`, data),
-  selectMethod: (id, data) => api.post(`/procurement/${id}/method`, data),
-  selectSuppliers: (id, data) => api.post(`/procurement/${id}/suppliers`, data),
-  selectCategory: (id, data) => api.post(`/procurement/${id}/category`, data),
-  generateLetters: (id) => api.get(`/procurement/${id}/letters`),
-  getSchedule: (id) => api.get(`/procurement/${id}/schedule`),
-};
+export const downloadQuotationExcel = (jobId) =>
+  api.get(`/procurement/jobs/${jobId}/schedule/excel`, { responseType: "blob" });
 
-export const supplierApi = {
-  list: (params) => api.get("/suppliers", { params }),
-  create: (data) => api.post("/suppliers", data),
-  getByCategory: (category) => api.get(`/suppliers/category/${category}`),
-};
+export const getQuotationDocumentUrl = (docId) =>
+  `${api.defaults.baseURL}/procurement/documents/${docId}`;

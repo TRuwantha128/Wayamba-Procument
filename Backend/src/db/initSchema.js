@@ -30,6 +30,8 @@ export const initializeSchema = async () => {
       status TEXT NOT NULL,
       specification_checker_id BIGINT REFERENCES users(id),
       checked_specifications TEXT,
+      selected_approver_ids JSONB,
+approver_selection_notes TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -44,17 +46,30 @@ export const initializeSchema = async () => {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
-    CREATE TABLE IF NOT EXISTS approvals (
+    CREATE TABLE IF NOT EXISTS specification_feedback (
       id BIGSERIAL PRIMARY KEY,
       purchase_request_id BIGINT NOT NULL REFERENCES purchase_requests(id),
-      approver_id BIGINT NOT NULL REFERENCES users(id),
-      approver_role TEXT NOT NULL,
-      decision TEXT NOT NULL CHECK (decision IN ('PENDING', 'APPROVED', 'REJECTED', 'CLARIFICATION_REQUESTED')),
-      comments TEXT,
-      decided_at TIMESTAMPTZ,
+      checker_id BIGINT NOT NULL REFERENCES users(id),
+      feedback_notes TEXT,
+      requested_changes JSONB NOT NULL DEFAULT '{}'::jsonb,
+      feedback_status TEXT NOT NULL DEFAULT 'PENDING',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      UNIQUE (purchase_request_id, approver_id)
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+  CREATE TABLE IF NOT EXISTS approvals (
+  id BIGSERIAL PRIMARY KEY,
+  purchase_request_id BIGINT NOT NULL REFERENCES purchase_requests(id),
+  approver_id BIGINT NOT NULL REFERENCES users(id),
+  approver_role TEXT NOT NULL,
+  decision TEXT NOT NULL CHECK (decision IN ('PENDING', 'APPROVED', 'REJECTED', 'CLARIFICATION_REQUESTED')),
+  comments TEXT,
+  decided_at TIMESTAMPTZ,
+  is_active BOOLEAN NOT NULL DEFAULT FALSE,
+  approval_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (purchase_request_id, approver_id)
+);
 
     CREATE TABLE IF NOT EXISTS jobs (
       id BIGSERIAL PRIMARY KEY,
@@ -108,5 +123,91 @@ export const initializeSchema = async () => {
       is_read BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    CREATE TABLE IF NOT EXISTS request_items (
+      id BIGSERIAL PRIMARY KEY,
+      purchase_request_id BIGINT NOT NULL REFERENCES purchase_requests(id) ON DELETE CASCADE,
+      item_name TEXT NOT NULL,
+      item_description TEXT,
+      technical_specifications TEXT NOT NULL,
+      item_type TEXT NOT NULL CHECK (item_type IN ('IT', 'NON_IT')),
+      quantity INTEGER NOT NULL CHECK (quantity > 0),
+      estimated_cost NUMERIC(14,2) NOT NULL CHECK (estimated_cost >= 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS tec_board_members (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL UNIQUE REFERENCES users(id),
+      specialization TEXT,
+      designation TEXT,
+      department TEXT,
+      member_type TEXT NOT NULL DEFAULT 'TEC_BOARD' CHECK (member_type IN ('TEC_BOARD', 'MINOR_COMMITTEE', 'MAJOR_COMMITTEE')),
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await query(`
+    ALTER TABLE tec_board_members
+      ADD COLUMN IF NOT EXISTS member_type TEXT NOT NULL DEFAULT 'TEC_BOARD'
+        CHECK (member_type IN ('TEC_BOARD', 'MINOR_COMMITTEE', 'MAJOR_COMMITTEE'));
+  `);
+  await query(`
+    ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS faculty TEXT,
+      ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
+      ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
+
+    CREATE TABLE IF NOT EXISTS faculties (
+      id BIGSERIAL PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE,
+      location TEXT,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS system_roles (
+      id BIGSERIAL PRIMARY KEY,
+      role_key TEXT NOT NULL UNIQUE,
+      display_name TEXT NOT NULL,
+      description TEXT,
+      permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS workflow_routes (
+      id BIGSERIAL PRIMARY KEY,
+      requester_id BIGINT NOT NULL REFERENCES users(id),
+      approver_role TEXT NOT NULL,
+      approver_id BIGINT REFERENCES users(id),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (requester_id, approver_role)
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_reminders (
+      id BIGSERIAL PRIMARY KEY,
+      user_id BIGINT NOT NULL REFERENCES users(id),
+      message TEXT NOT NULL,
+      is_read BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_audit_log (
+      id BIGSERIAL PRIMARY KEY,
+      admin_id BIGINT REFERENCES users(id),
+      action TEXT NOT NULL,
+      target_type TEXT,
+      target_id BIGINT,
+      details JSONB NOT NULL DEFAULT '{}'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await query(`
+    ALTER TABLE faculties
+      ADD COLUMN IF NOT EXISTS departments JSONB NOT NULL DEFAULT '[]'::jsonb;
   `);
 };

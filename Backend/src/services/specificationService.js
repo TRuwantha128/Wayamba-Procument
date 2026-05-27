@@ -1,25 +1,22 @@
 import { requestRepository } from "../repositories/requestRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { specificationRepository } from "../repositories/specificationRepository.js";
+import { approvalRepository } from "../repositories/approvalRepository.js";
 import { ApiError } from "../utils/apiError.js";
 import { REQUEST_STATUS, USER_ROLES } from "../utils/constants.js";
 import { notificationService } from "./notificationService.js";
 
+const SPEC_CHECKER_ROLES = [
+  USER_ROLES.DIRECTOR_ICT_KULIYAPITIYA,
+  USER_ROLES.DIRECTOR_ICT_MAKANDURA,
+  USER_ROLES.MAINTENANCE_ENGINEER,
+  USER_ROLES.SPECIFICATION_CHECKER,
+];
+
 export const specificationService = {
   async reviewSpecification(user, requestId, payload) {
     try {
-      console.log("📝 Backend: Specification review initiated");
-      console.log("📋 Backend: User:", { id: user.id, role: user.role });
-      console.log("📋 Backend: Request ID:", requestId);
-      console.log("📋 Backend: Payload:", payload);
-
-      if (
-        ![
-          USER_ROLES.DIRECTOR_ICT,
-          USER_ROLES.MAINTENANCE_ENGINEER,
-          USER_ROLES.SPECIFICATION_CHECKER,
-        ].includes(user.role)
-      ) {
+      if (!SPEC_CHECKER_ROLES.includes(user.role)) {
         throw new ApiError(
           403,
           "Only specification checking officers can review specifications",
@@ -31,7 +28,8 @@ export const specificationService = {
         throw new ApiError(404, "Request not found");
       }
 
-      if (request.specification_checker_id !== user.id) {
+      const assignedChecker = await userRepository.findById(request.specification_checker_id);
+      if (!assignedChecker || assignedChecker.role !== user.role) {
         throw new ApiError(
           403,
           "You are not assigned as the specification checker for this request",
@@ -50,7 +48,6 @@ export const specificationService = {
         );
       }
 
-      // Transform payload to use backend field names
       const reviewData = {
         purchaseRequestId: request.id,
         checkerId: user.id,
@@ -63,116 +60,153 @@ export const specificationService = {
         decision: "RETURNED_TO_REQUESTER",
       };
 
-      console.log("📝 Backend: Review data prepared:", reviewData);
-
       await specificationRepository.createReview(reviewData);
 
-      console.log("✅ Backend: Specification review saved");
-
-      // Directly approve and send to Supply Branch (no requester confirmation needed)
       const updated = await requestRepository.updateStatus(
         request.id,
-        REQUEST_STATUS.APPROVED,
+        REQUEST_STATUS.SPEC_RETURNED_TO_REQUESTER,
       );
 
-      console.log(
-        "✅ Backend: Request status updated directly to APPROVED (going to Supply Branch)",
-      );
-
-      // Notify Requesting Officer
-      console.log("📧 Backend: Notifying requesting officer...");
       await notificationService.notifyUsers([request.requester_id], {
-        eventType: "SPEC_APPROVED",
-        subject: `Specifications approved (${request.request_id})`,
-        message: `Your specification for ${request.request_id} has been approved and is now going to Supply Branch for procurement.`,
+        eventType: "SPEC_REVIEWED",
+        subject: `Specifications reviewed - action required (${request.request_id})`,
+        message: `Your specification for ${request.request_id} has been reviewed. Please log in to confirm or request modifications.`,
       });
-      console.log("✅ Backend: Requesting officer notified");
 
-      // Notify all stakeholders (Dean, Registrar, Bursar, Vice Chancellor)
-      try {
-        console.log("📧 Backend: Notifying stakeholders...");
-        const stakeholderRoles = [
-          USER_ROLES.DEAN,
-          USER_ROLES.REGISTRAR,
-          USER_ROLES.BURSAR,
-          USER_ROLES.VICE_CHANCELLOR,
-        ];
-
-        // Get users for each stakeholder role
-        const stakeholderResults = await Promise.all(
-          stakeholderRoles.map((role) => {
-            console.log("🔍 Backend: Looking for role:", role);
-            return userRepository.findByRole(role).catch((err) => {
-              console.error(
-                "❌ Backend: Error finding role:",
-                role,
-                err.message,
-              );
-              return [];
-            });
-          }),
-        );
-        const stakeholders = stakeholderResults.flat();
-        console.log("✅ Backend: Found", stakeholders.length, "stakeholders");
-
-        if (stakeholders && stakeholders.length > 0) {
-          const stakeholderIds = stakeholders.map((s) => s.id);
-          console.log("📧 Backend: Notifying stakeholder IDs:", stakeholderIds);
-          await notificationService.notifyUsers(stakeholderIds, {
-            eventType: "REQUEST_APPROVED_FOR_PROCUREMENT",
-            subject: `Request approved for procurement (${request.request_id})`,
-            message: `Request ${request.request_id} has been approved for procurement. Supply Branch will now handle the procurement process.`,
-          });
-          console.log("✅ Backend: Stakeholders notified");
-        }
-
-        // Notify Supply Branch
-        console.log("📧 Backend: Notifying supply branch...");
-        const supplyBranch = await userRepository
-          .findByRole(USER_ROLES.SUPPLY_BRANCH)
-          .catch((err) => {
-            console.error(
-              "❌ Backend: Error finding supply branch:",
-              err.message,
-            );
-            return [];
-          });
-
-        if (supplyBranch && supplyBranch.length > 0) {
-          const supplyBranchIds = supplyBranch.map((s) => s.id);
-          console.log(
-            "📧 Backend: Notifying supply branch IDs:",
-            supplyBranchIds,
-          );
-          await notificationService.notifyUsers(supplyBranchIds, {
-            eventType: "NEW_PROCUREMENT_REQUEST",
-            subject: `New request ready for procurement (${request.request_id})`,
-            message: `Request ${request.request_id} is now ready for procurement. Please create procurement jobs.`,
-          });
-          console.log("✅ Backend: Supply branch notified");
-        }
-      } catch (err) {
-        console.error("⚠️ Backend: Error notifying stakeholders:", err.message);
-        // Don't fail the request if notifications fail
-      }
-
-      console.log("✅ Backend: Specification review complete");
       return updated;
     } catch (err) {
-      console.error("❌ Backend: Specification review error:", {
-        message: err.message,
-        stack: err.stack,
-      });
       throw err;
     }
   },
 
-  async requesterConfirmation(user, requestId, payload) {
-    console.log("📝 Backend: Requester confirmation initiated");
-    console.log("📋 Backend: User:", { id: user.id, role: user.role });
-    console.log("📋 Backend: Request ID:", requestId);
-    console.log("📋 Backend: Payload:", payload);
+  async submitFeedback(user, requestId, payload) {
+    if (!SPEC_CHECKER_ROLES.includes(user.role)) {
+      throw new ApiError(
+        403,
+        "Only specification checking officers can submit feedback",
+      );
+    }
 
+    const request = await requestRepository.findById(requestId);
+    if (!request) {
+      throw new ApiError(404, "Request not found");
+    }
+
+    const assignedChecker = await userRepository.findById(request.specification_checker_id);
+    if (!assignedChecker || assignedChecker.role !== user.role) {
+      throw new ApiError(
+        403,
+        "You are not assigned as the specification checker for this request",
+      );
+    }
+
+    if (
+      ![
+        REQUEST_STATUS.SPEC_REVIEW_PENDING,
+        REQUEST_STATUS.SPEC_REWORK_REQUESTED,
+      ].includes(request.status)
+    ) {
+      throw new ApiError(
+        400,
+        "Request is not in a specification review state",
+      );
+    }
+
+    const feedbackData = {
+      purchaseRequestId: request.id,
+      checkerId: user.id,
+      feedbackNotes: payload.feedback_notes || payload.feedbackNotes || "",
+      requestedChanges: payload.requested_changes || payload.requestedChanges || {},
+    };
+
+    const feedback = await specificationRepository.createFeedback(feedbackData);
+
+    const updated = await requestRepository.updateStatus(
+      request.id,
+      REQUEST_STATUS.SPEC_RETURNED_TO_REQUESTER,
+    );
+
+    await notificationService.notifyUsers([request.requester_id], {
+      eventType: "SPEC_FEEDBACK_SUBMITTED",
+      subject: `Specification feedback submitted - changes required (${request.request_id})`,
+      message: `Feedback has been provided for ${request.request_id}. Please review the changes required and resubmit.`,
+    });
+
+    return {
+      request: updated,
+      feedback,
+    };
+  },
+
+  async approveFeedback(user, requestId) {
+    if (!SPEC_CHECKER_ROLES.includes(user.role)) {
+      throw new ApiError(
+        403,
+        "Only specification checking officers can approve specifications",
+      );
+    }
+
+    const request = await requestRepository.findById(requestId);
+    if (!request) {
+      throw new ApiError(404, "Request not found");
+    }
+
+    const assignedChecker = await userRepository.findById(request.specification_checker_id);
+    if (!assignedChecker || assignedChecker.role !== user.role) {
+      throw new ApiError(
+        403,
+        "You are not assigned as the specification checker for this request",
+      );
+    }
+
+    if (
+      ![
+        REQUEST_STATUS.SPEC_REVIEW_PENDING,
+        REQUEST_STATUS.SPEC_REWORK_REQUESTED,
+        REQUEST_STATUS.SPEC_RETURNED_TO_REQUESTER,
+      ].includes(request.status)
+    ) {
+      throw new ApiError(
+        400,
+        "Request is not in a valid state for approval",
+      );
+    }
+
+    const feedback = await specificationRepository.getFeedbackByRequestId(request.id);
+    if (feedback) {
+      await specificationRepository.updateFeedbackStatus(feedback.id, "APPROVED");
+    }
+
+    const updated = await requestRepository.updateStatus(
+      request.id,
+      REQUEST_STATUS.APPROVAL_PENDING,
+    );
+
+    await approvalRepository.activateFirstApprover(request.id);
+
+    await notificationService.notifyUsers([request.requester_id], {
+      eventType: "SPEC_APPROVED",
+      subject: `Specifications approved (${request.request_id})`,
+      message: `Your specifications for ${request.request_id} have been approved. Request is moving to administrative approvals.`,
+    });
+
+    try {
+      const deans = await userRepository.findByRole(USER_ROLES.DEAN);
+      if (deans && deans.length > 0) {
+        const deanIds = deans.map((d) => d.id);
+        await notificationService.notifyUsers(deanIds, {
+          eventType: "REQUEST_READY_FOR_APPROVAL",
+          subject: `Request ready for approval (${request.request_id})`,
+          message: `Request ${request.request_id} has passed specification review and is ready for your approval.`,
+        });
+      }
+    } catch (err) {
+    }
+
+    return updated;
+  },
+
+  async requesterConfirmation(user, requestId, payload) {
     if (user.role !== USER_ROLES.REQUESTING_OFFICER) {
       throw new ApiError(
         403,
@@ -181,13 +215,6 @@ export const specificationService = {
     }
 
     const request = await requestRepository.findById(requestId);
-    console.log("📋 Backend: Found request:", {
-      id: request?.id,
-      requestId: request?.request_id,
-      status: request?.status,
-      requester_id: request?.requester_id,
-    });
-
     if (!request) {
       throw new ApiError(404, "Request not found");
     }
@@ -197,12 +224,6 @@ export const specificationService = {
     }
 
     if (request.status !== REQUEST_STATUS.SPEC_RETURNED_TO_REQUESTER) {
-      console.log(
-        "❌ Backend: Request status mismatch. Expected:",
-        REQUEST_STATUS.SPEC_RETURNED_TO_REQUESTER,
-        "Got:",
-        request.status,
-      );
       throw new ApiError(
         400,
         "Request is not waiting for requester confirmation",
@@ -210,7 +231,6 @@ export const specificationService = {
     }
 
     const action = payload.action;
-    console.log("📋 Backend: Action:", action);
 
     if (action === "ACCEPT") {
       const updated = await requestRepository.updateStatus(
@@ -218,13 +238,31 @@ export const specificationService = {
         REQUEST_STATUS.APPROVAL_PENDING,
       );
 
-      console.log("✅ Backend: Request status updated to APPROVAL_PENDING");
+      await approvalRepository.activateFirstApprover(request.id);
+
+      const feedback = await specificationRepository.getFeedbackByRequestId(request.id);
+      if (feedback) {
+        await specificationRepository.updateFeedbackStatus(feedback.id, "ACCEPTED");
+      }
 
       await notificationService.notifyUsers([request.requester_id], {
         eventType: "SPEC_CONFIRMED",
         subject: `Specification accepted (${request.request_id})`,
         message: `Request ${request.request_id} moved to administrative approvals.`,
       });
+
+      try {
+        const deans = await userRepository.findByRole(USER_ROLES.DEAN);
+        if (deans && deans.length > 0) {
+          const deanIds = deans.map((d) => d.id);
+          await notificationService.notifyUsers(deanIds, {
+            eventType: "REQUEST_READY_FOR_APPROVAL",
+            subject: `Request ready for approval (${request.request_id})`,
+            message: `Request ${request.request_id} has passed specification review and is ready for your approval.`,
+          });
+        }
+      } catch (err) {
+      }
 
       return updated;
     }
@@ -233,10 +271,6 @@ export const specificationService = {
       const updated = await requestRepository.updateStatus(
         request.id,
         REQUEST_STATUS.SPEC_REWORK_REQUESTED,
-      );
-
-      console.log(
-        "✅ Backend: Request status updated to SPEC_REWORK_REQUESTED",
       );
 
       await notificationService.notifyUsers(
@@ -255,5 +289,39 @@ export const specificationService = {
       400,
       "Invalid action. Use ACCEPT or REQUEST_MODIFICATION",
     );
+  },
+
+  async getFeedback(user, requestId) {
+    const request = await requestRepository.findById(requestId);
+    if (!request) {
+      throw new ApiError(404, "Request not found");
+    }
+
+    if (
+      request.requester_id !== user.id &&
+      request.specification_checker_id !== user.id
+    ) {
+      throw new ApiError(403, "You don't have access to this request");
+    }
+
+    const feedback = await specificationRepository.getFeedbackByRequestId(requestId);
+    return feedback;
+  },
+
+  async getFeedbackHistory(user, requestId) {
+    const request = await requestRepository.findById(requestId);
+    if (!request) {
+      throw new ApiError(404, "Request not found");
+    }
+
+    if (
+      request.requester_id !== user.id &&
+      request.specification_checker_id !== user.id
+    ) {
+      throw new ApiError(403, "You don't have access to this request");
+    }
+
+    const history = await specificationRepository.getFeedbackHistory(requestId);
+    return history;
   },
 };

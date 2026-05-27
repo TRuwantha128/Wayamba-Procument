@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../api/client";
 import Input from "../components/Input";
@@ -7,6 +7,13 @@ import Button from "../components/Button";
 import Alert from "../components/Alert";
 import "./Auth.css";
 
+const FACULTY_REQUIRED_ROLES = [
+  "REQUESTING_OFFICER",
+  "DEAN",
+  "MAINTENANCE_ENGINEER",
+  "SPECIFICATION_CHECKER",
+];
+
 export default function Register({ setUser }) {
   const [formData, setFormData] = useState({
     fullName: "",
@@ -14,105 +21,93 @@ export default function Register({ setUser }) {
     password: "",
     confirmPassword: "",
     role: "REQUESTING_OFFICER",
+    faculty: "",
     department: "",
   });
-  const [error, setError] = useState("");
+  const [error, setError]     = useState("");
   const [loading, setLoading] = useState(false);
+  const [faculties, setFaculties] = useState([]);
+  const [roles, setRoles]         = useState([]);
   const navigate = useNavigate();
 
-  const roles = [
-    { value: "REQUESTING_OFFICER", label: "Requesting Officer" },
-    { value: "DIRECTOR_ICT", label: "Director ICT" },
-    { value: "MAINTENANCE_ENGINEER", label: "Maintenance Engineer" },
-    { value: "SPECIFICATION_CHECKER", label: "Specification Checker" },
-    { value: "DEAN", label: "Dean" },
-    { value: "REGISTRAR", label: "Registrar" },
-    { value: "BURSAR", label: "Bursar" },
-    { value: "VICE_CHANCELLOR", label: "Vice Chancellor" },
-    { value: "SUPPLY_BRANCH", label: "Supply Branch" },
-    { value: "SUBJECT_CLERK", label: "Subject Clerk" },
-  ];
+  useEffect(() => {
+    api.get("/admin/faculties/public")
+      .then((r) => setFaculties(r.data.faculties || []))
+      .catch(() => {});
 
-  const departments = [
-    "Computer Science",
-    "ICT Center",
-    "Maintenance",
-    "Administration",
-    "Finance",
-    "Supply Branch",
-    "General",
-  ];
+    api.get("/admin/roles/public")
+      .then((r) => setRoles(r.data.roles || []))
+      .catch(() => {});
+  }, []);
+
+  const showFaculty    = FACULTY_REQUIRED_ROLES.includes(formData.role);
+  const showDepartment = formData.role === "REQUESTING_OFFICER" && formData.faculty;
+
+  const selectedFaculty = faculties.find(
+    (f) => String(f.id) === String(formData.faculty)
+  );
+  const availableDepartments = Array.isArray(selectedFaculty?.departments)
+    ? selectedFaculty.departments
+    : [];
+
+  const facultyOptions = faculties.map((f) => ({
+    value: String(f.id),
+    label: f.location ? `${f.name} (${f.location})` : f.name,
+  }));
+
+  const roleOptions = roles.length > 0
+    ? roles.map((r) => ({ value: r.role_key, label: r.display_name }))
+    : [
+        { value: "REQUESTING_OFFICER",        label: "Requesting Officer" },
+        { value: "DIRECTOR_ICT_KULIYAPITIYA", label: "Director ICT (Kuliyapitiya)" },
+        { value: "DIRECTOR_ICT_MAKANDURA",    label: "Director ICT (Makandura)" },
+        { value: "MAINTENANCE_ENGINEER",      label: "Maintenance Engineer" },
+        { value: "SPECIFICATION_CHECKER",     label: "Specification Checker" },
+        { value: "DEAN",                      label: "Dean" },
+        { value: "REGISTRAR",                 label: "Registrar" },
+        { value: "BURSAR",                    label: "Bursar" },
+        { value: "VICE_CHANCELLOR",           label: "Vice Chancellor" },
+        { value: "SUPPLY_BRANCH",             label: "Supply Branch" },
+        { value: "SUBJECT_CLERK",             label: "Subject Clerk" },
+        { value: "TEC_BOARD_MEMBER",          label: "TEC Board Member" },
+        { value: "MINOR_COMMITTEE_MEMBER",    label: "Minor Committee Member" },
+        { value: "MAJOR_COMMITTEE_MEMBER",    label: "Major Committee Member" },
+      ];
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: value,
+      ...(name === "faculty" ? { department: "" } : {}),
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("📝 Register attempt with email:", formData.email);
-
     setError("");
-
-    // Validation
-    if (!formData.fullName.trim()) {
-      setError("Full name is required");
-      return;
-    }
-    if (!formData.email.trim()) {
-      setError("Email is required");
-      return;
-    }
-    if (formData.password.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
-    }
-    if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-    if (!formData.department.trim()) {
-      setError("Department is required");
-      return;
-    }
+    if (!formData.fullName.trim()) return setError("Full name is required");
+    if (!formData.email.trim())    return setError("Email is required");
+    if (formData.password.length < 6) return setError("Password must be at least 6 characters");
+    if (formData.password !== formData.confirmPassword) return setError("Passwords do not match");
+    if (showFaculty && !formData.faculty)   return setError("Faculty is required");
+    if (showDepartment && !formData.department) return setError("Department is required");
 
     setLoading(true);
-
     try {
-      console.log("📤 Sending registration request...");
-      const response = await api.post("/auth/register", {
-        fullName: formData.fullName,
-        email: formData.email,
-        password: formData.password,
-        role: formData.role,
-        department: formData.department,
+      await api.post("/auth/register", {
+        fullName:   formData.fullName,
+        email:      formData.email,
+        password:   formData.password,
+        role:       formData.role,
+        faculty:    selectedFaculty?.name || null,
+        department: formData.department || null,
       });
-
-      const { token, user } = response.data;
-
-      console.log(
-        "✅ Registration successful for user:",
-        user.id,
-        "with role:",
-        user.role,
-      );
-
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-
-      console.log("💾 Stored token and user in localStorage");
-
-      setUser(user);
-      console.log("🎯 Navigating to dashboard...");
-      navigate("/dashboard");
+      navigate("/login", {
+        state: { message: "Registration successful! Please wait for admin approval before logging in." }
+      });
     } catch (err) {
-      const errorMsg =
-        err.response?.data?.message || "Registration failed. Please try again.";
-      console.error("❌ Registration failed:", errorMsg, err);
-      setError(errorMsg);
+      setError(err.response?.data?.message || "Registration failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -120,84 +115,65 @@ export default function Register({ setUser }) {
 
   return (
     <div className="auth-container">
-      <div className="auth-card" style={{ maxWidth: "500px" }}>
-        <div className="auth-header">
-          <h1>🎓 Procurement System</h1>
-          <p>Create New Account</p>
-        </div>
+      <div className="auth-background"></div>
+      <div className="auth-content">
+        <div className="auth-card auth-card-register">
+          <div className="auth-header">
+            <div className="header-icon">📝</div>
+            <h1>Create Account</h1>
+            <p>Join the Procurement Portal</p>
+          </div>
 
-        {error && <Alert type="error">{error}</Alert>}
+          {error && <Alert type="error">{error}</Alert>}
 
-        <form onSubmit={handleSubmit}>
-          <Input
-            type="text"
-            label="Full Name"
-            name="fullName"
-            value={formData.fullName}
-            onChange={handleChange}
-            required
-            placeholder="John Doe"
-          />
+          <form onSubmit={handleSubmit}>
+            <Input type="text" label="Full Name" name="fullName" value={formData.fullName} onChange={handleChange} required placeholder="John Doe" />
+            <Input type="email" label="Email Address" name="email" value={formData.email} onChange={handleChange} required placeholder="your.email@university.edu" />
 
-          <Input
-            type="email"
-            label="Email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            placeholder="your@email.com"
-          />
+            <Select label="Role" name="role" value={formData.role} onChange={handleChange} options={roleOptions} />
 
-          <Select
-            label="Role"
-            name="role"
-            value={formData.role}
-            onChange={handleChange}
-            options={roles}
-          />
+            {showFaculty && (
+              <div className="form-highlight">
+                <Select
+                  label="Faculty"
+                  name="faculty"
+                  value={formData.faculty}
+                  onChange={handleChange}
+                  options={[{ value: "", label: "Select Faculty..." }, ...facultyOptions]}
+                  required
+                />
+              </div>
+            )}
 
-          <Select
-            label="Department"
-            name="department"
-            value={formData.department}
-            onChange={handleChange}
-            options={departments.map((dept) => ({
-              value: dept,
-              label: dept,
-            }))}
-            required
-          />
+            {showDepartment && (
+              <div className="form-highlight">
+                <Select
+                  label="Department"
+                  name="department"
+                  value={formData.department}
+                  onChange={handleChange}
+                  options={[
+                    { value: "", label: "Select Department..." },
+                    ...availableDepartments.map((d) => ({ value: d.name, label: d.name })),
+                  ]}
+                  required
+                />
+              </div>
+            )}
 
-          <Input
-            type="password"
-            label="Password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            placeholder="••••••••"
-          />
+            <div className="form-row-double">
+              <Input type="password" label="Password" name="password" value={formData.password} onChange={handleChange} required placeholder="••••••••" />
+              <Input type="password" label="Confirm Password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required placeholder="••••••••" />
+            </div>
 
-          <Input
-            type="password"
-            label="Confirm Password"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            required
-            placeholder="••••••••"
-          />
+            <Button type="submit" disabled={loading} className="full-width">
+              {loading ? "Creating Account..." : "Create Account"}
+            </Button>
+          </form>
 
-          <Button type="submit" disabled={loading} className="full-width">
-            {loading ? "Creating Account..." : "Register"}
-          </Button>
-        </form>
-
-        <div className="auth-footer" style={{ textAlign: "center" }}>
-          <p>
-            Already have an account? <Link to="/login">Login here</Link>
-          </p>
+          <div className="auth-footer">
+            <p>Already have an account? <Link to="/login">Sign in here</Link></p>
+          </div>
         </div>
       </div>
     </div>

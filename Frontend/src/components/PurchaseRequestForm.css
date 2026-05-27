@@ -1,0 +1,370 @@
+/* ── Trigger Button ── */
+.purchase-request-wrapper {
+  display: inline-block;
+}
+
+.btn-purchase-request {
+  background: linear-gradient(135deg, #1a3a6e, #2563eb);
+  color: white;
+  border: none;
+  padding: 0.75rem 2rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 3px 12px rgba(26, 58, 110, 0.3);
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.btn-purchase-request:hover {
+  background: linear-gradient(135deg, #122b56, #1d4ed8);
+  box-shadow: 0 5px 18px rgba(26, 58, 110, 0.4);
+  transform: translateY(-1px);
+}
+
+/* ── Full-Screen Modal Overlay ── */
+.pr-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 40, 0.7);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  animation: overlayFadeIn 0.2s ease;
+}
+
+@keyframes overlayFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Modal Container ── */
+.pr-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 860px;
+  height: 100vh;
+  background: #f0f2f5;
+  animation: modalSlideUp 0.25s ease;
+}
+
+@keyframes modalSlideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Top Bar ── */
+.pr-modal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.5rem;
+  background: #1a3a6e;
+  color: white;
+  flex-shrink: 0;
+  gap: 1rem;
+}
+
+.pr-modal-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pr-modal-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.pr-modal-ref {
+  background: rgba(255,255,255,0.15);
+  border-radius: 6px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.pr-modal-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pr-modal-print-btn {
+  background: #27ae60;
+  color: white;
+  border: none;
+  padding: 0.5rem 1.25rem;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+.pr-modal-print-btn:hover {
+  background: #219a52;
+}
+
+.pr-modal-print-btn:disabled {
+  background: #7f8c8d;
+  cursor: not-allowed;
+}
+
+.pr-modal-close-btn {
+  background: rgba(255,255,255,0.15);
+  color: white;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.pr-modal-close-btn:hover {
+  background: rgba(255,255,255,0.25);
+}
+
+/* ── Scrollable Body ── */
+.pr-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2rem 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Document Page (A4-like white card) ── */
+.pr-page {
+  background: white;
+  width: 100%;
+  max-width: 760px;
+  padding: 3rem 3.5rem;
+  box-shadow: 0 4px 32px rgba(0,0,0,0.18);
+  border-radius: 4px;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 13pt;
+  color: #111;
+  line-height: 1.7;
+}
+
+/* ── Header ── */
+.pr-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #1a3a6e;
+  margin-bottom: 0.5rem;
+}
+
+.pr-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin-bottom: 0.6rem;
+}
+
+.pr-header-text h1 {
+  font-size: 15pt;
+  font-weight: 700;
+  color: #1a3a6e;
+  letter-spacing: 0.3px;
+  margin: 0;
+}
+
+.pr-header-text p {
+  font-size: 10pt;
+  color: #555;
+  margin: 4px 0 0;
+}
+
+.pr-header-line {
+  border: none;
+  border-top: 1px solid #1a3a6e;
+  margin: 0.75rem 0 1.25rem;
+}
+
+/* ── Ref / Date row ── */
+.pr-ref-date {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11pt;
+  margin-bottom: 1.25rem;
+}
+
+/* ── Section box ── */
+.pr-section {
+  border: 1px solid #b0b8cc;
+  border-radius: 4px;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+}
+
+.pr-section-title {
+  background: #1a3a6e;
+  color: white;
+  font-size: 10pt;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 6px 12px;
+}
+
+/* ── Info table (key-value) ── */
+.pr-info-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pr-info-table tr {
+  border-bottom: 1px solid #dde;
+}
+
+.pr-info-table tr:last-child {
+  border-bottom: none;
+}
+
+.pr-info-label {
+  padding: 7px 12px;
+  font-weight: 700;
+  font-size: 11pt;
+  background: #f3f5f9;
+  color: #1a3a6e;
+  width: 200px;
+  vertical-align: middle;
+}
+
+.pr-info-table td:last-child {
+  padding: 7px 12px;
+  font-size: 11pt;
+  border-left: 1px solid #dde;
+}
+
+/* ── Items table ── */
+.pr-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11pt;
+}
+
+.pr-items-table th {
+  background: #1a3a6e;
+  color: white;
+  padding: 8px 10px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 10pt;
+}
+
+.pr-items-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #dde;
+  vertical-align: top;
+}
+
+.pr-items-table tbody tr:nth-child(even) td {
+  background: #f5f7fb;
+}
+
+.pr-total-row td {
+  background: #e8edf5 !important;
+  font-weight: 700;
+  border-top: 2px solid #1a3a6e;
+}
+
+/* ── Compliance text ── */
+.pr-compliance {
+  margin-top: 1.5rem;
+  font-size: 11pt;
+  font-style: italic;
+  color: #333;
+  line-height: 1.6;
+}
+
+/* ── Signature block ── */
+.pr-signature {
+  margin-top: 2.5rem;
+}
+
+.pr-sig-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.pr-sig-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.pr-sig-line {
+  border-bottom: 1.5px solid #333;
+  width: 220px;
+  height: 48px;
+  margin-bottom: 6px;
+}
+
+.pr-sig-name {
+  font-size: 11pt;
+  font-weight: 700;
+  color: #1a3a6e;
+}
+
+.pr-sig-title {
+  font-size: 10pt;
+  color: #333;
+  margin-top: 2px;
+}
+
+.pr-sig-subtitle {
+  font-size: 10pt;
+  color: #444;
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .pr-page {
+    padding: 2rem 1.5rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .pr-modal-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .pr-modal-topbar-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .pr-ref-date {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .pr-sig-row {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+}

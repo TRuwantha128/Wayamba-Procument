@@ -17,7 +17,7 @@ const buildDatabaseUrlFromParts = () => {
   const host = process.env.PGHOST || "localhost";
   const port = process.env.PGPORT || "5432";
   const user = process.env.PGUSER || "postgres";
-  const password = process.env.PGPASSWORD || process.env.PASSWORD || "postgres";
+  const password = process.env.PGPASSWORD || process.env.PASSWORD || "asdf4444";
   const database = process.env.PGDATABASE || "procurement";
 
   return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${database}`;

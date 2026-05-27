@@ -14,6 +14,9 @@ export const authController = {
   }),
 
   me: asyncHandler(async (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
     const me = await userRepository.findById(req.user.id);
     res.json(me);
   }),
@@ -21,12 +24,36 @@ export const authController = {
   usersByRole: asyncHandler(async (req, res) => {
     const role = req.query.role;
     if (!role || typeof role !== "string") {
-      return res
-        .status(400)
-        .json({ message: "Query param 'role' is required" });
+      return res.status(400).json({ message: "Query param 'role' is required" });
     }
-
     const users = await userRepository.findByRole(role);
+    res.json(users);
+  }),
+
+  usersByRoleName: asyncHandler(async (req, res) => {
+    const users = await userRepository.findByRole(req.params.role);
+    res.json(users);
+  }),
+
+  tecEligibleUsers: asyncHandler(async (req, res) => {
+    const users = await userRepository.findByRole("TEC_BOARD_MEMBER");
+    res.json(users);
+  }),
+
+  committeeEligibleUsers: asyncHandler(async (req, res) => {
+    const { type } = req.query;
+    let users = [];
+    if (type === "MINOR_COMMITTEE") {
+      users = await userRepository.findByRole("MINOR_COMMITTEE_MEMBER");
+    } else if (type === "MAJOR_COMMITTEE") {
+      users = await userRepository.findByRole("MAJOR_COMMITTEE_MEMBER");
+    } else {
+      const [minor, major] = await Promise.all([
+        userRepository.findByRole("MINOR_COMMITTEE_MEMBER"),
+        userRepository.findByRole("MAJOR_COMMITTEE_MEMBER"),
+      ]);
+      users = [...minor, ...major];
+    }
     res.json(users);
   }),
 };

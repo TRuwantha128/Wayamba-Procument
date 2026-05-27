@@ -13,88 +13,112 @@ export default function SpecificationReview({ user }) {
   const [error, setError] = useState("");
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState("review");
   const [reviewNotes, setReviewNotes] = useState("");
+  const [feedbackNotes, setFeedbackNotes] = useState("");
+  const [requestedChanges, setRequestedChanges] = useState({});
   const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
-    console.log(
-      "🔍 SpecificationReview component mounted. User role:",
-      user?.role,
-    );
     loadReviews();
   }, []);
 
   const loadReviews = async () => {
     try {
-      console.log("🔄 Fetching specification reviews...");
-
       const response = await api.get("/requests/assigned/specification");
-      console.log("📦 Full API Response:", response);
-
       let data = response.data.data || response.data;
 
-      console.log("📦 Raw reviews data:", data);
-      console.log("📦 Data type:", typeof data);
-      console.log("📦 Is Array:", Array.isArray(data));
-
       if (Array.isArray(data)) {
-        console.log("✅ Found", data.length, "specifications to review");
-        console.log("📋 First item sample:", data[0]);
         setRequests(data);
       } else if (data && data.requests) {
-        console.log(
-          "✅ Found",
-          data.requests.length,
-          "specifications to review",
-        );
         setRequests(data.requests);
       } else {
-        console.log("⚠️ No specifications found");
-        console.log("📦 Unexpected data structure:", data);
         setRequests([]);
       }
     } catch (err) {
-      console.error("❌ Failed to load reviews:", {
-        message: err.message,
-        status: err.response?.status,
-        data: err.response?.data,
-      });
       setError("Failed to load specification reviews");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleReviewClick = (request) => {
-    console.log("👁️ Opening review modal for request:", request.id);
-    setSelectedRequest(request);
-    setReviewNotes("");
-    setIsModalOpen(true);
+  const handleReviewClick = async (request) => {
+    try {
+      const response = await api.get(`/requests/${request.id}`);
+      const detail = response.data.data || response.data;
+      setSelectedRequest(detail);
+      setReviewNotes("");
+      setFeedbackNotes("");
+      setRequestedChanges({});
+      setModalMode("review");
+      setIsModalOpen(true);
+    } catch (err) {
+      setError("Failed to load request details");
+    }
   };
 
   const handleSubmitReview = async () => {
     if (!selectedRequest) return;
 
-    console.log("📤 Submitting review for request:", selectedRequest.id);
+    setActionLoading(true);
+    try {
+      await api.post(`/specifications/${selectedRequest.id}/approve`);
+      setIsModalOpen(false);
+      setSelectedRequest(null);
+      loadReviews();
+    } catch (err) {
+      const errorMsg = err.response?.data?.message || "Failed to approve";
+      setError(errorMsg);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleSwitchToFeedback = () => {
+    setModalMode("feedback");
+  };
+
+  const handleAddChange = (itemIndex) => {
+    const newChanges = { ...requestedChanges };
+    if (!newChanges[itemIndex]) {
+      newChanges[itemIndex] = "";
+    }
+    setRequestedChanges(newChanges);
+  };
+
+  const handleChangeUpdate = (itemIndex, value) => {
+    const newChanges = { ...requestedChanges };
+    newChanges[itemIndex] = value;
+    setRequestedChanges(newChanges);
+  };
+
+  const handleRemoveChange = (itemIndex) => {
+    const newChanges = { ...requestedChanges };
+    delete newChanges[itemIndex];
+    setRequestedChanges(newChanges);
+  };
+
+  const handleSubmitFeedback = async () => {
+    if (!selectedRequest) return;
+
+    if (!feedbackNotes.trim()) {
+      setError("Please add feedback notes");
+      return;
+    }
 
     setActionLoading(true);
     try {
-      const payload = { notes: reviewNotes };
-      console.log("📋 Review payload:", payload);
-
-      await api.post(`/specifications/${selectedRequest.id}/review`, payload);
-
-      console.log("✅ Review submitted successfully");
-
+      const payload = {
+        feedback_notes: feedbackNotes,
+        requested_changes: requestedChanges,
+      };
+      await api.post(`/specifications/${selectedRequest.id}/feedback`, payload);
       setIsModalOpen(false);
-      loadReviews();
       setSelectedRequest(null);
+      setError("");
+      loadReviews();
     } catch (err) {
-      const errorMsg = err.response?.data?.message || "Failed to submit review";
-      console.error("❌ Review submission failed:", {
-        requestId: selectedRequest.id,
-        message: errorMsg,
-      });
+      const errorMsg = err.response?.data?.message || "Failed to submit feedback";
       setError(errorMsg);
     } finally {
       setActionLoading(false);
@@ -107,7 +131,6 @@ export default function SpecificationReview({ user }) {
     <div className="spec-review">
       <div className="page-header">
         <h1>Specification Review</h1>
-        <p>Review technical specifications for pending requests</p>
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
@@ -117,110 +140,255 @@ export default function SpecificationReview({ user }) {
           <p>No specifications to review</p>
         </Card>
       ) : (
-        <>
-          <div style={{ marginBottom: "1rem", color: "#666" }}>
-            Found {requests.length} specification(s) to review
+        <div className="table-container">
+          <div className="table-header">
+            <h2>Pending Specifications</h2>
+            <span className="record-count">
+              {requests.length} record{requests.length !== 1 ? "s" : ""}
+            </span>
           </div>
-          <div
-            style={{
-              backgroundColor: "white",
-              borderRadius: "8px",
-              padding: "1.5rem",
-              boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
-              marginBottom: "1rem",
-            }}
-          >
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Request ID</th>
-                  <th>Item</th>
-                  <th>Department</th>
-                  <th>Submitted By</th>
-                  <th>Action</th>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Item</th>
+                <th>Department</th>
+                <th>Submitted By</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((req) => (
+                <tr key={req.id}>
+                  <td>
+                    <span className="request-id">{req.request_id}</span>
+                  </td>
+                  <td>
+                    {req.items && req.items.length > 0 ? (
+                      <div className="items-list">
+                        {req.items.map((item, index) => (
+                          <div key={index} className="item-badge">
+                            • {item.item_name}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <span>• {req.item_name}</span>
+                    )}
+                  </td>
+                  <td>{req.department}</td>
+                  <td>{req.requested_by_name}</td>
+                  <td>
+                    <button className="review-btn" onClick={() => handleReviewClick(req)}>
+                      Review
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {requests.map((req) => (
-                  <tr key={req.id}>
-                    <td>{req.request_id}</td>
-                    <td>{req.item_name}</td>
-                    <td>{req.department}</td>
-                    <td>{req.requested_by_name}</td>
-                    <td>
-                      <Button size="sm" onClick={() => handleReviewClick(req)}>
-                        Review
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Review Specifications"
+        title={`Review — ${selectedRequest?.request_id || ""}`}
       >
         {selectedRequest && (
           <div className="review-modal">
-            <div className="spec-info">
-              <div>
-                <strong>Request ID:</strong>{" "}
-                {selectedRequest.request_id || "N/A"}
-              </div>
-              <div>
-                <strong>Item:</strong> {selectedRequest.item_name || "N/A"}
-              </div>
-              <div>
-                <strong>Description:</strong>
-                <p>
-                  {selectedRequest.item_description ||
-                    "No description provided"}
-                </p>
-              </div>
-              <div>
-                <strong>Specifications:</strong>
-                <p>
-                  {selectedRequest.technical_specifications ||
-                    "No specifications provided"}
-                </p>
-              </div>
-              <div>
-                <strong>Quantity:</strong> {selectedRequest.quantity || "N/A"}
-              </div>
-              <div>
-                <strong>Estimated Cost:</strong> $
-                {selectedRequest.estimated_cost || "0.00"}
-              </div>
-              <div>
-                <strong>Submitted By:</strong>{" "}
-                {selectedRequest.requested_by_name || "Unknown"}
-              </div>
-            </div>
+            {modalMode === "review" ? (
+              <>
+                <div className="spec-info">
+                  <div className="info-item">
+                    <strong>Request ID</strong>
+                    <p>{selectedRequest.request_id || "N/A"}</p>
+                  </div>
+                  <div className="info-item">
+                    <strong>Department</strong>
+                    <p>{selectedRequest.department || "N/A"}</p>
+                  </div>
+                  <div className="info-item">
+                    <strong>Submitted By</strong>
+                    <p>
+                      {selectedRequest.requested_by_name ||
+                        selectedRequest.full_name ||
+                        "N/A"}
+                    </p>
+                  </div>
+                  <div className="info-item">
+                    <strong>Funding Source</strong>
+                    <p>{selectedRequest.funding_source || "N/A"}</p>
+                  </div>
+                </div>
 
-            <TextArea
-              label="Review Notes"
-              value={reviewNotes}
-              onChange={(e) => setReviewNotes(e.target.value)}
-              placeholder="Add your technical review notes..."
-            />
+                {selectedRequest.justification && (
+                  <div className="justification-section">
+                    <h3 className="section-title">Justification</h3>
+                    <p className="justification-text">{selectedRequest.justification}</p>
+                  </div>
+                )}
 
-            <div className="modal-actions">
-              <Button
-                variant="success"
-                onClick={handleSubmitReview}
-                disabled={actionLoading}
-              >
-                {actionLoading ? "Submitting..." : "Approve Specifications"}
-              </Button>
-              <Button variant="secondary" onClick={() => setIsModalOpen(false)}>
-                Cancel
-              </Button>
-            </div>
+                <div className="items-review-section">
+                  <h3 className="section-title">Items for Review</h3>
+                  {selectedRequest.items && selectedRequest.items.length > 0 ? (
+                    <div className="items-grid">
+                      {selectedRequest.items.map((item, index) => (
+                        <div key={index} className="item-card">
+                          <div className="item-header">
+                            <div className="item-number">#{index + 1}</div>
+                            <h4 className="item-name">{item.item_name}</h4>
+                          </div>
+                          <div className="item-details">
+                            <div className="detail-row">
+                              <span className="detail-label">Description</span>
+                              <span className="detail-value">{item.item_description || "-"}</span>
+                            </div>
+                            <div className="detail-row">
+                              <span className="detail-label">Specifications</span>
+                              <span className="detail-value">{item.technical_specifications || "-"}</span>
+                            </div>
+                            <div className="detail-row detail-inline">
+                              <div>
+                                <span className="detail-label">Quantity</span>
+                                <span className="detail-value">{item.quantity}</span>
+                              </div>
+                              <div>
+                                <span className="detail-label">Type</span>
+                                <span className="detail-value">{item.item_type || "-"}</span>
+                              </div>
+                            </div>
+                            <div className="detail-row detail-highlight">
+                              <span className="detail-label">Estimated Cost</span>
+                              <span className="cost-value">
+                                Rs. {parseFloat(item.estimated_cost || 0).toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="item-card">
+                      <div className="item-header">
+                        <div className="item-number">#1</div>
+                        <h4 className="item-name">{selectedRequest.item_name}</h4>
+                      </div>
+                      <div className="item-details">
+                        <div className="detail-row">
+                          <span className="detail-label">Description</span>
+                          <span className="detail-value">{selectedRequest.item_description || "-"}</span>
+                        </div>
+                        <div className="detail-row">
+                          <span className="detail-label">Specifications</span>
+                          <span className="detail-value">{selectedRequest.technical_specifications || "-"}</span>
+                        </div>
+                        <div className="detail-row detail-inline">
+                          <div>
+                            <span className="detail-label">Quantity</span>
+                            <span className="detail-value">{selectedRequest.quantity}</span>
+                          </div>
+                        </div>
+                        <div className="detail-row detail-highlight">
+                          <span className="detail-label">Estimated Cost</span>
+                          <span className="cost-value">
+                            Rs. {parseFloat(selectedRequest.estimated_cost || 0).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="modal-actions">
+                  <Button variant="success" onClick={handleSubmitReview} disabled={actionLoading} className="btn-approve">
+                    {actionLoading ? "Approving..." : "✅ Approve Specifications"}
+                  </Button>
+                  <Button variant="warning" onClick={handleSwitchToFeedback} disabled={actionLoading} className="btn-feedback">
+                    📝 Request Changes
+                  </Button>
+                  <Button variant="secondary" onClick={() => setIsModalOpen(false)} className="btn-cancel">
+                    Cancel
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="feedback-header">
+                  <div className="spec-info">
+                    <div className="info-item">
+                      <strong>Request ID</strong>
+                      <p>{selectedRequest.request_id}</p>
+                    </div>
+                    <div className="info-item">
+                      <strong>Department</strong>
+                      <p>{selectedRequest.department}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="feedback-input-section">
+                  <h3 className="section-title">Overall Feedback</h3>
+                  <p className="section-description">
+                    Add feedback about what changes are needed. The requester will see this
+                    feedback and make modifications accordingly.
+                  </p>
+                  <TextArea
+                    label="Feedback Notes"
+                    value={feedbackNotes}
+                    onChange={(e) => setFeedbackNotes(e.target.value)}
+                    placeholder="Provide general feedback about the request. What needs to be changed?"
+                    required
+                  />
+                </div>
+
+                {selectedRequest.items && selectedRequest.items.length > 0 && (
+                  <div className="items-changes-section">
+                    <h3 className="section-title">Item-Specific Changes</h3>
+                    <p className="section-description">
+                      Optionally specify required changes for each item:
+                    </p>
+                    <div className="items-changes-grid">
+                      {selectedRequest.items.map((item, index) => (
+                        <div key={index} className="item-change-card">
+                          <div className="item-change-header">
+                            <div className="item-change-number">{index + 1}</div>
+                            <h4 className="item-change-title">{item.item_name}</h4>
+                          </div>
+
+                          {requestedChanges[index] !== undefined ? (
+                            <div className="change-input-wrapper">
+                              <textarea
+                                value={requestedChanges[index]}
+                                onChange={(e) => handleChangeUpdate(index, e.target.value)}
+                                placeholder={`What needs to change for ${item.item_name}?`}
+                                className="item-change-textarea"
+                              />
+                              <button type="button" onClick={() => handleRemoveChange(index)} className="btn-remove-change">
+                                ✕ Remove
+                              </button>
+                            </div>
+                          ) : (
+                            <button type="button" onClick={() => handleAddChange(index)} className="btn-add-change">
+                              + Add Changes
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="modal-actions modal-actions-feedback">
+                  <Button variant="danger" onClick={handleSubmitFeedback} disabled={actionLoading} className="btn-submit">
+                    {actionLoading ? "Submitting..." : "📤 Submit Feedback & Changes"}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setModalMode("review")} className="btn-back">
+                    ← Back to Review
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </Modal>

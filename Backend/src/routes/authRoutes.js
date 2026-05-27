@@ -8,5 +8,8 @@ router.post("/register", authController.register);
 router.post("/login", authController.login);
 router.get("/me", authenticate, authController.me);
 router.get("/users", authenticate, authController.usersByRole);
+router.get("/users/by-role/:role", authenticate, authController.usersByRoleName);
+router.get("/users/tec-eligible", authenticate, authController.tecEligibleUsers);
+router.get("/users/committee-eligible", authenticate, authController.committeeEligibleUsers);
 
 export default router;

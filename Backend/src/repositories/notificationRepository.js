@@ -30,9 +30,32 @@ export const notificationRepository = {
       `SELECT id, event_type, subject, message, is_read, created_at
        FROM notifications
        WHERE user_id = $1
-       ORDER BY created_at DESC`,
+       ORDER BY created_at DESC
+       LIMIT 50`,
       [userId],
     );
     return rows;
+  },
+
+  async markRead(userId, notificationId) {
+    const { rows } = await query(
+      `UPDATE notifications
+       SET is_read = TRUE
+       WHERE id = $1 AND user_id = $2
+       RETURNING *`,
+      [notificationId, userId],
+    );
+    return rows[0] || null;
+  },
+
+  async markAllRead(userId) {
+    const { rows } = await query(
+      `UPDATE notifications
+       SET is_read = TRUE
+       WHERE user_id = $1 AND is_read = FALSE
+       RETURNING id`,
+      [userId],
+    );
+    return { updated: rows.length };
   },
 };

@@ -2,34 +2,93 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
 export const authenticate = (req, res, next) => {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-
-  if (!token) {
-    return res.status(401).json({ message: "Missing bearer token" });
-  }
-
   try {
+    const authHeader = req.headers.authorization || "";
+    
+    console.log("🔐 Auth Middleware:", {
+      method: req.method,
+      url: req.path,
+      hasAuthHeader: !!authHeader,
+      headerPreview: authHeader ? authHeader.substring(0, 30) + "..." : "NONE",
+    });
+
+    // Extract token from Bearer 
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7)
+      : null;
+
+    if (!token) {
+      console.warn("⚠️  No token provided in Authorization header");
+      return res.status(401).json({ message: "Missing bearer token" });
+    }
+
+    console.log("🔑 Token extracted, verifying with JWT secret...");
+
+    // Verify token
     const payload = jwt.verify(token, env.jwtSecret);
+    
+    console.log("✅ Token verified successfully:", {
+      userId: payload.sub,
+      email: payload.email,
+      role: payload.role,
+    });
+
+    // Attach user info to request object
     req.user = {
       id: payload.sub,
       email: payload.email,
       role: payload.role,
+      is_admin: payload.is_admin || false,
     };
+
+    console.log("✅ User attached to request:", req.user);
+    
     return next();
-  } catch {
-    return res.status(401).json({ message: "Invalid or expired token" });
+  } catch (error) {
+    console.error("❌ Authentication failed:", {
+      errorName: error.name,
+      errorMessage: error.message,
+      url: req.path,
+    });
+
+    if (error.name === "TokenExpiredError") {
+      console.warn("⚠️  Token expired");
+      return res.status(401).json({ message: "Token expired" });
+    }
+
+    if (error.name === "JsonWebTokenError") {
+      console.warn("⚠️  Invalid token format");
+      return res.status(401).json({ message: "Invalid token" });
+    }
+
+    return res.status(401).json({ message: "Authentication failed" });
   }
 };
 
 export const authorize =
   (...roles) =>
   (req, res, next) => {
+    console.log("🛡️  Authorization check:", {
+      userRole: req.user?.role,
+      allowedRoles: roles,
+      hasUser: !!req.user,
+    });
+
     if (!req.user) {
+      console.error("❌ No user attached to request");
       return res.status(401).json({ message: "Unauthorized" });
     }
+
     if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ message: "Forbidden" });
+      console.error("❌ User role not authorized:", {
+        userRole: req.user.role,
+        allowedRoles: roles,
+      });
+      return res.status(403).json({ 
+        message: `Forbidden. Required roles: ${roles.join(", ")}` 
+      });
     }
+
+    console.log("✅ Authorization successful for role:", req.user.role);
     return next();
   };

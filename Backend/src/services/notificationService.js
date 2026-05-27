@@ -18,4 +18,12 @@ export const notificationService = {
   async myNotifications(userId) {
     return notificationRepository.listByUserId(userId);
   },
+
+  async markRead(userId, notificationId) {
+    return notificationRepository.markRead(userId, notificationId);
+  },
+
+  async markAllRead(userId) {
+    return notificationRepository.markAllRead(userId);
+  },
 };
