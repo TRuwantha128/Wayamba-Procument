@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/client";
+import { adminEndpoints } from "../api/adminEndpoints";
 import Card from "../components/Card";
 import Input from "../components/Input";
 import Select from "../components/Select";
@@ -8,131 +9,210 @@ import TextArea from "../components/TextArea";
 import Button from "../components/Button";
 import Alert from "../components/Alert";
 import "./RequestSubmission.css";
+import SearchableSelect from "../components/SearchableSelect";
+// ── helpers ─────────────────────────────────────────────────────────────────
 
 const emptyItem = () => ({
-  item_name: "",
-  item_description: "",
-  technical_specifications: "",
-  quantity: "",
-  estimated_cost: "",
-  itemType: "",
+  itemType:                "",
+  categoryId:              "",
+  item_name:               "",
+  item_name_custom:        "",   // used when "Other" is selected
+  isCustomItem:            false,
+  item_description:        "",
+  technical_specifications:"",
+  specification_reference: "",
+  drawing_reference:       "",
+  existing_quantity:       "",
+  quantity:                "",
+  estimated_cost:          "",
 });
 
-const itemTypeOptions = [
-  { label: "IT Equipment", value: "IT" },
-  { label: "Non-IT Equipment", value: "NON_IT" },
-];
-
 const fundingOptions = [
-  { label: "MPP (Master Procurement Plan)", value: "MPP" },
-  { label: "Self-fund", value: "SELF_FUND" },
-  { label: "Special Fund", value: "SPECIAL_FUND" },
+  { label: "MPP (Master Procurement Plan)", value: "MPP"         },
+  { label: "Self-fund",                     value: "SELF_FUND"   },
+  { label: "Special Fund",                  value: "SPECIAL_FUND"},
 ];
-
-const DEPARTMENTS_BY_FACULTY = {
-  FAPM: [
-    { value: "AGRI", label: "Agriculture" },
-    { value: "PLANT", label: "Plantation Management" },
-    { value: "SOIL", label: "Soil Science" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FAS: [
-    { value: "CMIS", label: "CMIS" },
-    { value: "ELEC", label: "ELEC" },
-    { value: "MATHS", label: "MATH" },
-    { value: "IMGT", label: "IMGT" },
-  ],
-  BSF: [
-    { value: "ACCT", label: "Accountancy" },
-    { value: "FIN", label: "Finance" },
-    { value: "MGMT", label: "Management" },
-    { value: "MKTG", label: "Marketing" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FAL: [
-    { value: "LIVE", label: "Livestock" },
-    { value: "FISH", label: "Fisheries" },
-    { value: "NUTR", label: "Nutrition" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FOT: [
-    { value: "CIVIL", label: "Civil Engineering" },
-    { value: "ELEC", label: "Electrical Engineering" },
-    { value: "MECH", label: "Mechanical Engineering" },
-    { value: "ICT", label: "ICT" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FOM: [
-    { value: "MBBS", label: "MBBS" },
-    { value: "NURSING", label: "Nursing" },
-    { value: "PHARM", label: "Pharmacy" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-};
 
 const ALL_ROUTING_APPROVERS = [
-  { key: "registrar", label: "REGISTRAR", sub: "FIRST LEVEL OF ADDITIONAL APPROVAL" },
-  { key: "bursar", label: "BURSAR", sub: "FINANCIAL APPROVAL AUTHORITY" },
-  { key: "vice_chancellor", label: "VICE-CHANCELLOR", sub: "FINAL EXECUTIVE APPROVAL" },
+  { key: "registrar",       label: "REGISTRAR",       sub: "FIRST LEVEL OF ADDITIONAL APPROVAL" },
+  { key: "bursar",          label: "BURSAR",           sub: "FINANCIAL APPROVAL AUTHORITY"        },
+  { key: "vice_chancellor", label: "VICE-CHANCELLOR",  sub: "FINAL EXECUTIVE APPROVAL"            },
 ];
+
+// ── component ────────────────────────────────────────────────────────────────
 
 export default function RequestSubmission({ user }) {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [items, setItems] = useState([emptyItem()]);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [showRouting, setShowRouting] = useState(false);
+
+  const [loading,           setLoading]           = useState(false);
+  const [error,             setError]             = useState("");
+  const [success,           setSuccess]           = useState("");
+  const [items,             setItems]             = useState([emptyItem()]);
+  const [showConfirm,       setShowConfirm]       = useState(false);
+  const [showRouting,       setShowRouting]       = useState(false);
   const [selectedApprovers, setSelectedApprovers] = useState([]);
-  const [routingNotes, setRoutingNotes] = useState("");
-  const [requestDetails, setRequestDetails] = useState({
-    funding_source: "",
-    department: "",
-    required_date: "",
-    justification: "",
+  const [routingNotes,      setRoutingNotes]      = useState("");
+  const [requestDetails,    setRequestDetails]    = useState({
+    funding_source:    "",
+    department:        "",
+    department_custom: "",
+    required_date:     "",
+    justification:     "",
   });
 
-  const isICTDirector = [
-    "DIRECTOR_ICT_KULIYAPITIYA",
-    "DIRECTOR_ICT_MAKANDURA",
-  ].includes(user?.role);
+  // catalog data from backend
+  const [catalog, setCatalog] = useState([]);
+  const [faculties, setFaculties] = useState([]);
+  const [itemTypeOptions, setItemTypeOptions] = useState([
+    { label: "— Select Item Type —", value: "" },
+  ]);
 
-  const isDean = user?.role === "DEAN";
-  const isRegistrar = user?.role === "REGISTRAR";
-  const isVC = user?.role === "VICE_CHANCELLOR";
+  useEffect(() => {
+    api.get("/admin/faculties/public")
+      .then((res) => setFaculties(res.data.faculties || []))
+      .catch(() => {});
 
-  const departmentOptions = DEPARTMENTS_BY_FACULTY[user?.faculty] || [];
+    adminEndpoints.getPublicCatalog()
+      .then((res) => setCatalog(res.data.categories || []))
+      .catch(() => {});
+
+    adminEndpoints.getPublicItemTypes()
+      .then((res) => {
+        const types = res.data.types || [];
+        setItemTypeOptions([
+          { label: "— Select Item Type —", value: "" },
+          ...types.map((t) => ({ label: t.display_name, value: t.type_key })),
+        ]);
+      })
+      .catch(() => {});
+  }, []);
+
+  // ── derived flags ───────────────────────────────────────────────────────────
+  const isICTDirector = ["DIRECTOR_ICT_KULIYAPITIYA", "DIRECTOR_ICT_MAKANDURA"].includes(user?.role);
+  const isDean        = user?.role === "DEAN";
+  const isRegistrar   = user?.role === "REGISTRAR";
+  const isVC          = user?.role === "VICE_CHANCELLOR";
+
+  const matchedFaculty = faculties.find((f) => f.name === user?.faculty);
+  const departmentOptions = [
+    { value: "__NONE__", label: "No Department" },
+    ...(Array.isArray(matchedFaculty?.departments)
+      ? matchedFaculty.departments.map((d) => ({ value: d.name, label: d.name }))
+      : []),
+    { value: "__OTHER__", label: "✏️  Other (type manually)" },
+  ];
 
   const routingApprovers = ALL_ROUTING_APPROVERS.filter(
     ({ key }) => !(isRegistrar && key === "registrar")
   );
 
-  const handleItemChange = (index, e) => {
-    const { name, value } = e.target;
-    setItems((prev) =>
-      prev.map((item, i) => (i === index ? { ...item, [name]: value } : item))
+  // ── catalog helpers ─────────────────────────────────────────────────────────
+  /**
+   * Returns categories matching the selected item type.
+   * A category with item_type='BOTH' appears for both IT and NON_IT.
+   */
+  const categoriesForType = (itemType) => {
+    if (!itemType) return [];
+    return catalog.filter(
+      (c) => c.item_type === itemType || c.item_type === "BOTH"
     );
   };
+
+  /** Items list for a given category id */
+  const itemsForCategory = (categoryId) => {
+    const cat = catalog.find((c) => String(c.id) === String(categoryId));
+    return cat ? cat.items || [] : [];
+  };
+
+  // ── item field change ───────────────────────────────────────────────────────
+  const handleItemChange = (index, e) => {
+  const { name, value } = e.target;
+  setItems((prev) =>
+    prev.map((item, i) => {
+      if (i === index) {
+        let updated = { ...item, [name]: value };
+
+        if (name === "itemType") {
+          updated = {
+            ...updated,
+            categoryId:       "",
+            item_name:        "",
+            item_name_custom: "",
+            isCustomItem:     false,
+          };
+        }
+
+        if (name === "categoryId") {
+          updated = {
+            ...updated,
+            item_name:        "",
+            item_name_custom: "",
+            isCustomItem:     false,
+          };
+        }
+
+        if (name === "item_name") {
+          if (value === "__OTHER__") {
+            updated = { ...updated, isCustomItem: true, item_name: "__OTHER__", item_name_custom: "" };
+          } else {
+            updated = { ...updated, isCustomItem: false, item_name_custom: "" };
+          }
+        }
+
+        return updated;
+      }
+
+      // Item #1's Item Type governs all other items — keep them in sync
+      if (index === 0 && name === "itemType" && i !== 0) {
+        return {
+          ...item,
+          itemType:         value,
+          categoryId:       "",
+          item_name:        "",
+          item_name_custom: "",
+          isCustomItem:     false,
+        };
+      }
+
+      return item;
+    })
+  );
+};
 
   const handleDetailsChange = (e) => {
     const { name, value } = e.target;
     setRequestDetails((prev) => ({ ...prev, [name]: value }));
   };
 
-  const addItem = () => setItems((prev) => [...prev, emptyItem()]);
+  const getFinalDepartment = () => {
+    if (requestDetails.department === "__NONE__") return "";
+    if (requestDetails.department === "__OTHER__") return requestDetails.department_custom.trim();
+    return requestDetails.department;
+  };
 
+  const addItem = () =>
+  setItems((prev) => [
+    ...prev,
+    { ...emptyItem(), itemType: prev[0]?.itemType || "" },
+  ]);
   const removeItem = (index) => {
     if (items.length === 1) return;
     setItems((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // ── submit flow ─────────────────────────────────────────────────────────────
   const handleSubmitClick = (e) => {
     e.preventDefault();
 
     for (let i = 0; i < items.length; i++) {
-      if (!items[i].itemType || !["IT", "NON_IT"].includes(items[i].itemType)) {
-        setError(`Item Type is required and must be IT or NON_IT for Item #${i + 1}`);
+      const it = items[i];
+      if (!it.itemType) {
+  setError(`Item Type is required for Item #${i + 1}`);
+  return;
+}
+      const finalName = it.isCustomItem ? it.item_name_custom.trim() : it.item_name.trim();
+      if (!finalName) {
+        setError(`Item Name is required for Item #${i + 1}`);
         return;
       }
     }
@@ -149,11 +229,7 @@ export default function RequestSubmission({ user }) {
 
   const handleConfirmedSubmit = () => {
     setShowConfirm(false);
-    if (isICTDirector || isDean || isRegistrar) {
-      setShowRouting(true);
-    } else {
-      doSubmit([]);
-    }
+    doSubmit([]);
   };
 
   const doSubmit = async (approverRoles) => {
@@ -162,58 +238,55 @@ export default function RequestSubmission({ user }) {
     try {
       const payload = {
         funding_source: requestDetails.funding_source,
-        department: (isICTDirector || isDean || isRegistrar || isVC) ? "ICT" : requestDetails.department,
-        required_date: requestDetails.required_date,
-        justification: requestDetails.justification,
-        faculty: user.faculty,
+        department:     (isICTDirector || isDean || isRegistrar || isVC) ? "" : getFinalDepartment(),
+        required_date:  requestDetails.required_date,
+        justification:  requestDetails.justification,
+        faculty:        user.faculty,
         approver_roles: approverRoles,
         items: items.map((item) => ({
-          item_name: item.item_name.trim(),
-          item_description: item.item_description.trim(),
-          technical_specifications: item.technical_specifications.trim(),
-          item_type: item.itemType,
-          quantity: parseInt(item.quantity, 10),
-          estimated_cost: parseFloat(item.estimated_cost),
+          item_name:               (item.isCustomItem ? item.item_name_custom : item.item_name).trim(),
+          item_description:        item.item_description.trim(),
+          technical_specifications: item.itemType === "NON_IT" ? "" : item.technical_specifications.trim(),
+          specification_reference: item.specification_reference.trim(),
+          drawing_reference:       item.drawing_reference.trim(),
+          existing_quantity:       parseInt(item.existing_quantity || 0, 10),
+          item_type:               item.itemType,
+          quantity:                parseInt(item.quantity, 10),
+          estimated_cost:          parseFloat(item.estimated_cost),
         })),
       };
 
       const response = await api.post("/requests", payload);
-
-      setSuccess(
-        `Request submitted successfully! Request ID: ${response.data.request_id || response.data.id}`
-      );
-
+      setSuccess(`Request submitted successfully! Request ID: ${response.data.request_id || response.data.id}`);
       setTimeout(() => {
         navigate(`/request/${response.data.id || response.data.request_id}`);
       }, 1500);
     } catch (err) {
-      const errorMsg =
-        err.response?.data?.message || err.message || "Failed to submit request";
-      setError(errorMsg);
+      setError(err.response?.data?.message || err.message || "Failed to submit request");
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleApprover = (key) => {
+  const toggleApprover = (key) =>
     setSelectedApprovers((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
     );
-  };
 
   const totalCost = items.reduce(
-    (sum, item) => sum + (parseFloat(item.estimated_cost) || 0),
-    0
+    (sum, item) => sum + (parseFloat(item.estimated_cost) || 0), 0
   );
 
+  // ── render ──────────────────────────────────────────────────────────────────
   return (
     <div className="request-submission-page">
       <h1 className="submission-page-title">Submit New Purchase Request</h1>
 
       <div className="request-submission">
-        {error && <Alert type="error">{error}</Alert>}
+        {error   && <Alert type="error">{error}</Alert>}
         {success && <Alert type="success">{success}</Alert>}
 
+        {/* ══ Confirm Modal ══════════════════════════════════════════════════ */}
         {showConfirm && (
           <div className="confirm-overlay">
             <div className="confirm-modal">
@@ -238,10 +311,10 @@ export default function RequestSubmission({ user }) {
                         })}
                       </div>
                     </div>
-                    {!isICTDirector && !isDean && !isRegistrar && !isVC && (
+                   {!isICTDirector && !isDean && !isRegistrar && !isVC && (
                       <div className="confirm-detail-cell">
                         <div className="confirm-detail-label">Department</div>
-                        <div className="confirm-detail-value">{requestDetails.department}</div>
+                        <div className="confirm-detail-value">{getFinalDepartment() || "No Department"}</div>
                       </div>
                     )}
                     <div className="confirm-detail-cell" style={{ borderBottom: "none", borderRight: "none" }}>
@@ -268,11 +341,11 @@ export default function RequestSubmission({ user }) {
                         {items.map((item, index) => (
                           <tr key={index}>
                             <td>{index + 1}</td>
-                            <td>{item.item_name}</td>
+                            <td>{item.isCustomItem ? item.item_name_custom : item.item_name}</td>
                             <td>
                               <span className={`type-badge ${item.itemType === "IT" ? "it" : "non-it"}`}>
-                                {item.itemType === "IT" ? "IT Equipment" : "Non-IT"}
-                              </span>
+  {itemTypeOptions.find((o) => o.value === item.itemType)?.label || item.itemType}
+</span>
                             </td>
                             <td>{item.quantity}</td>
                             <td className="cost-value" style={{ textAlign: "right" }}>
@@ -284,9 +357,7 @@ export default function RequestSubmission({ user }) {
                       <tfoot>
                         <tr>
                           <td className="total-label" style={{ textAlign: "left" }}>Total</td>
-                          <td></td>
-                          <td></td>
-                          <td></td>
+                          <td /><td /><td />
                           <td className="total-value">Rs. {totalCost.toFixed(2)}</td>
                         </tr>
                       </tfoot>
@@ -310,6 +381,7 @@ export default function RequestSubmission({ user }) {
           </div>
         )}
 
+        {/* ══ Routing Modal ══════════════════════════════════════════════════
         {showRouting && (
           <div className="confirm-overlay">
             <div className="confirm-modal">
@@ -332,11 +404,7 @@ export default function RequestSubmission({ user }) {
                           className={`routing-approver-item${selectedApprovers.includes(key) ? " selected" : ""}`}
                           onClick={() => toggleApprover(key)}
                         >
-                          <input
-                            type="checkbox"
-                            readOnly
-                            checked={selectedApprovers.includes(key)}
-                          />
+                          <input type="checkbox" readOnly checked={selectedApprovers.includes(key)} />
                           <div className="routing-approver-info">
                             <strong>{label}</strong>
                             <small>{sub}</small>
@@ -380,96 +448,177 @@ export default function RequestSubmission({ user }) {
 
               <div className="confirm-modal-footer">
                 <div className="confirm-actions">
-                  <button
-                    className="btn-confirm-yes"
-                    onClick={() => doSubmit(selectedApprovers)}
-                    disabled={loading}
-                  >
+                  <button className="btn-confirm-yes" onClick={() => doSubmit(selectedApprovers)} disabled={loading}>
                     APPROVE & ROUTE
                   </button>
-                  <button
-                    className="btn-confirm-no"
-                    onClick={() => setShowRouting(false)}
-                    disabled={loading}
-                  >
+                  <button className="btn-confirm-no" onClick={() => setShowRouting(false)} disabled={loading}>
                     CANCEL
                   </button>
                 </div>
               </div>
             </div>
           </div>
-        )}
+        )} */}
 
+        {/* ══ Main Form ══════════════════════════════════════════════════════ */}
         <form onSubmit={handleSubmitClick}>
-          {items.map((item, index) => (
-            <Card key={index}>
-              <div className="item-section-header">
-                <h2>Item #{index + 1}</h2>
-                {items.length > 1 && (
-                  <button type="button" className="remove-item-btn" onClick={() => removeItem(index)}>
-                    Remove
-                  </button>
-                )}
-              </div>
-              <div className="card-body">
-                <div className="form-section">
-                  <Input
-                    label="Item Name *"
-                    name="item_name"
-                    value={item.item_name}
-                    onChange={(e) => handleItemChange(index, e)}
-                    required
-                    placeholder="e.g., Laptop"
-                  />
-                  <Select
-                    label="Item Type *"
-                    name="itemType"
-                    options={itemTypeOptions}
-                    value={item.itemType}
-                    onChange={(e) => handleItemChange(index, e)}
-                    required
-                  />
-                  <TextArea
-                    label="Item Description *"
-                    name="item_description"
-                    value={item.item_description}
-                    onChange={(e) => handleItemChange(index, e)}
-                    required
-                    placeholder="Detailed description of the item"
-                  />
-                  <TextArea
-                    label="Technical Specifications *"
-                    name="technical_specifications"
-                    value={item.technical_specifications}
-                    onChange={(e) => handleItemChange(index, e)}
-                    required
-                    placeholder="Detailed technical specifications"
-                  />
-                  <div className="form-row">
-                    <Input
-                      label="Quantity *"
-                      name="quantity"
-                      type="number"
-                      value={item.quantity}
+          {items.map((item, index) => {
+            const cats      = categoriesForType(item.itemType);
+            const catItems  = itemsForCategory(item.categoryId);
+            const hasCatalog = cats.length > 0;
+
+            return (
+              <Card key={index}>
+                <div className="item-section-header">
+                  <h2>Item #{index + 1}</h2>
+                  {items.length > 1 && (
+                    <button type="button" className="remove-item-btn" onClick={() => removeItem(index)}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <div className="card-body">
+                  <div className="form-section">
+
+                    {/* ── Step 1: Item Type ── */}
+                    <Select
+  label="Item Type *"
+  name="itemType"
+  options={itemTypeOptions}
+  value={item.itemType}
+  onChange={(e) => handleItemChange(index, e)}
+  required
+  placeholder={false}
+  disabled={index > 0 && !!items[0].itemType}
+/>
+
+                    {/* ── Step 2: Category (only if catalog has categories for this type) ── */}
+                    {item.itemType && hasCatalog && (
+                      <div className="catalog-step-wrapper">
+                        <Select
+                          label="Item Category *"
+                          name="categoryId"
+                          options={[
+                            { label: "— Select a category —", value: "" },
+                            ...cats.map((c) => ({ label: c.name, value: String(c.id) })),
+                          ]}
+                          value={item.categoryId}
+                          onChange={(e) => handleItemChange(index, e)}
+                          required
+                          placeholder={false}
+                        />
+                      </div>
+                    )}
+
+                    {/* ── Step 3: Item Name (dropdown) ── */}
+                    {item.itemType && (!hasCatalog || item.categoryId) && (
+                      <>
+                        {hasCatalog && catItems.length > 0 ? (
+  <>
+    <SearchableSelect
+      label="Item Name *"
+      name="item_name"
+      options={[
+        ...catItems.map((i) => ({ label: i.name, value: i.name })),
+        { label: "✏️  Other (type manually)", value: "__OTHER__" },
+      ]}
+      value={item.item_name}
+      onChange={(e) => handleItemChange(index, e)}
+      required={!item.isCustomItem}
+    />
+    {item.isCustomItem && (
+      <Input
+        label="Specify Item Name *"
+        name="item_name_custom"
+        value={item.item_name_custom}
+        onChange={(e) => handleItemChange(index, e)}
+        required
+        placeholder="Type the item name"
+      />
+    )}
+  </>
+) : (
+  <Input
+    label="Item Name *"
+    name="item_name"
+    value={item.item_name}
+    onChange={(e) => handleItemChange(index, e)}
+    required
+    placeholder="e.g., Laptop"
+  />
+)}
+                      </>
+                    )}
+
+                    {/* ── Rest of item fields ── */}
+                    <TextArea
+                      label="Item Description *"
+                      name="item_description"
+                      value={item.item_description}
                       onChange={(e) => handleItemChange(index, e)}
                       required
-                      min="1"
+                      placeholder="Detailed description of the item"
+                    />
+                    {item.itemType !== "NON_IT" && (
+                      <TextArea
+                        label="Technical Specifications *"
+                        name="technical_specifications"
+                        value={item.technical_specifications}
+                        onChange={(e) => handleItemChange(index, e)}
+                        required
+                        placeholder="Detailed technical specifications"
+                      />
+                    )}
+                    <Input
+                      label="Specification Reference"
+                      name="specification_reference"
+                      value={item.specification_reference}
+                      onChange={(e) => handleItemChange(index, e)}
+                      placeholder="e.g., WU/SPEC/2024/001"
                     />
                     <Input
-                      label="Estimated Cost (Rs.) *"
-                      name="estimated_cost"
-                      type="number"
-                      value={item.estimated_cost}
+                      label="Drawing Reference"
+                      name="drawing_reference"
+                      value={item.drawing_reference}
                       onChange={(e) => handleItemChange(index, e)}
-                      required
-                      min="0"
-                      step="0.01"
+                      placeholder="e.g., DRW-2024-001"
                     />
+
+                    <div className="form-row">
+                      <Input
+                        label="Existing Quantity"
+                        name="existing_quantity"
+                        type="number"
+                        value={item.existing_quantity}
+                        onChange={(e) => handleItemChange(index, e)}
+                        min="0"
+                        placeholder="0"
+                      />
+                      <Input
+                        label="Quantity *"
+                        name="quantity"
+                        type="number"
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(index, e)}
+                        required
+                        min="1"
+                      />
+                      <Input
+                        label="Estimated Cost (Rs.) *"
+                        name="estimated_cost"
+                        type="number"
+                        value={item.estimated_cost}
+                        onChange={(e) => handleItemChange(index, e)}
+                        required
+                        min="0"
+                        step="0.01"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
 
           <div className="add-item-row">
             <button type="button" className="add-item-btn" onClick={addItem}>
@@ -477,6 +626,7 @@ export default function RequestSubmission({ user }) {
             </button>
           </div>
 
+          {/* ── Request Details card ── */}
           <Card>
             <div className="item-section-header">
               <h2>Request Details</h2>
@@ -492,15 +642,28 @@ export default function RequestSubmission({ user }) {
                     onChange={handleDetailsChange}
                     required
                   />
-                  {!isICTDirector && !isDean && !isRegistrar && !isVC && (
-                    <Select
-                      label="Department *"
-                      name="department"
-                      options={departmentOptions}
-                      value={requestDetails.department}
-                      onChange={handleDetailsChange}
-                      required
-                    />
+                 {!isICTDirector && !isDean && !isRegistrar && !isVC && (
+                    <>
+                      <Select
+                        label="Department *"
+                        name="department"
+                        options={departmentOptions}
+                        value={requestDetails.department}
+                        onChange={handleDetailsChange}
+                        required
+                        placeholder={true}
+                      />
+                      {requestDetails.department === "__OTHER__" && (
+                        <Input
+                          label="Specify Department *"
+                          name="department_custom"
+                          value={requestDetails.department_custom}
+                          onChange={handleDetailsChange}
+                          required
+                          placeholder="Type the department name"
+                        />
+                      )}
+                    </>
                   )}
                 </div>
                 <Input
@@ -515,7 +678,10 @@ export default function RequestSubmission({ user }) {
               </div>
 
               <div className="form-section">
-                <div className="form-section-header" style={{ margin: "0 -2rem 1.5rem", padding: "0.75rem 1.5rem" }}>
+                <div
+                  className="form-section-header"
+                  style={{ margin: "0 -2rem 1.5rem", padding: "0.75rem 1.5rem" }}
+                >
                   <h2>Justification</h2>
                 </div>
                 <TextArea
@@ -533,7 +699,7 @@ export default function RequestSubmission({ user }) {
           <div className="form-actions">
             <Button type="submit" disabled={loading}>
               {loading
-                ? "Submitting..."
+                ? "Submitting…"
                 : `Submit Request (${items.length} item${items.length > 1 ? "s" : ""})`}
             </Button>
             <Button

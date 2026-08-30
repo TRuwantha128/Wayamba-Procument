@@ -114,6 +114,13 @@ export const jobRepository = {
   },
 
   async listByClerkId(clerkId) {
+    const ACTIVE_CLERK_STATUSES = [
+      "CLERK_ASSIGNED",
+      "METHOD_SELECTED",
+      "CATEGORY_SELECTED",
+      "IN_PROCUREMENT",
+      "QUOTATION_EVALUATED",
+    ];
     const { rows } = await query(
       `SELECT
          j.*,
@@ -136,9 +143,10 @@ export const jobRepository = {
        LEFT JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
        LEFT JOIN request_items ri ON ri.purchase_request_id = pr.id
        WHERE j.assigned_clerk_id = $1
+         AND j.status = ANY($2::text[])
        GROUP BY j.id
        ORDER BY j.created_at DESC`,
-      [clerkId],
+      [clerkId, ACTIVE_CLERK_STATUSES],
     );
     return rows;
   },

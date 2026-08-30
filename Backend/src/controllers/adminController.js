@@ -1,174 +1,420 @@
-import { adminService } from "../services/adminService.js";
-import { adminRepository } from "../repositories/adminRepository.js";
-import { asyncHandler } from "../utils/asyncHandler.js";
+  import { adminService } from "../services/adminService.js";
+  import { adminRepository } from "../repositories/adminRepository.js";
+  import { asyncHandler } from "../utils/asyncHandler.js";
 
-export const adminController = {
-  // ── Auth ──────────────────────────────────────────────────────────
+  export const adminController = {
+    // ── Auth ──────────────────────────────────────────────────────────
 
-  login: asyncHandler(async (req, res) => {
-    const data = await adminService.login(req.body.email, req.body.password);
-    res.json(data);
-  }),
+    login: asyncHandler(async (req, res) => {
+      const data = await adminService.login(req.body.email, req.body.password);
+      res.json(data);
+    }),
 
-  // ── Stats ─────────────────────────────────────────────────────────
+    // ── Stats ─────────────────────────────────────────────────────────
 
-  getStats: asyncHandler(async (req, res) => {
-    const stats = await adminRepository.getStats();
-    res.json(stats);
-  }),
+    getStats: asyncHandler(async (req, res) => {
+      const stats = await adminRepository.getStats();
+      res.json(stats);
+    }),
 
-  // ── User Accounts ─────────────────────────────────────────────────
+    // ── User Accounts ─────────────────────────────────────────────────
 
-  getAccounts: asyncHandler(async (req, res) => {
-    const { status } = req.query;
-    const accounts = await adminRepository.findAllUsers(status || null);
-    res.json({ accounts });
-  }),
+    getAccounts: asyncHandler(async (req, res) => {
+      const { status } = req.query;
+      const accounts = await adminRepository.findAllUsers(status || null);
+      res.json({ accounts });
+    }),
 
-  approveAccount: asyncHandler(async (req, res) => {
-    const user = await adminService.approveAccount(req.user.id, req.params.id);
-    res.json({ message: "Account approved", user });
-  }),
+    approveAccount: asyncHandler(async (req, res) => {
+      const user = await adminService.approveAccount(req.user.id, req.params.id);
+      res.json({ message: "Account approved", user });
+    }),
 
-  rejectAccount: asyncHandler(async (req, res) => {
-    const user = await adminService.rejectAccount(req.user.id, req.params.id);
-    res.json({ message: "Account rejected", user });
-  }),
+    rejectAccount: asyncHandler(async (req, res) => {
+      const user = await adminService.rejectAccount(req.user.id, req.params.id);
+      res.json({ message: "Account rejected", user });
+    }),
 
-  deactivateAccount: asyncHandler(async (req, res) => {
-    const user = await adminService.deactivateAccount(req.user.id, req.params.id);
-    res.json({ message: "Account deactivated", user });
-  }),
+    deactivateAccount: asyncHandler(async (req, res) => {
+      const user = await adminService.deactivateAccount(req.user.id, req.params.id);
+      res.json({ message: "Account deactivated", user });
+    }),
 
-  activateAccount: asyncHandler(async (req, res) => {
-    const user = await adminService.activateAccount(req.user.id, req.params.id);
-    res.json({ message: "Account activated", user });
-  }),
+    activateAccount: asyncHandler(async (req, res) => {
+      const user = await adminService.activateAccount(req.user.id, req.params.id);
+      res.json({ message: "Account activated", user });
+    }),
 
-  // ── Reminders ─────────────────────────────────────────────────────
+    // ── Reminders ─────────────────────────────────────────────────────
 
-  getReminders: asyncHandler(async (req, res) => {
-    const reminders = await adminRepository.getReminders();
-    res.json({ reminders });
-  }),
+    getReminders: asyncHandler(async (req, res) => {
+      const reminders = await adminRepository.getReminders();
+      res.json({ reminders });
+    }),
 
-  sendReminder: asyncHandler(async (req, res) => {
-    const { message } = req.body;
-    await adminRepository.createReminder(
-      req.user.id,
-      message || "Please approve my account"
-    );
-    res.json({ message: "Reminder sent to admin" });
-  }),
+    sendReminder: asyncHandler(async (req, res) => {
+      const { message } = req.body;
+      await adminRepository.createReminder(
+        req.user.id,
+        message || "Please approve my account"
+      );
+      res.json({ message: "Reminder sent to admin" });
+    }),
 
-  dismissReminder: asyncHandler(async (req, res) => {
-    await adminRepository.dismissReminder(req.params.id);
-    res.json({ message: "Reminder dismissed" });
-  }),
+    dismissReminder: asyncHandler(async (req, res) => {
+      await adminRepository.dismissReminder(req.params.id);
+      res.json({ message: "Reminder dismissed" });
+    }),
 
-  // ── Faculties ─────────────────────────────────────────────────────
+    // ── Faculties ─────────────────────────────────────────────────────
 
-  getFaculties: asyncHandler(async (req, res) => {
-    const faculties = await adminRepository.getAllFaculties();
-    res.json({ faculties });
-  }),
+    getFaculties: asyncHandler(async (req, res) => {
+      const faculties = await adminRepository.getAllFaculties();
+      res.json({ faculties });
+    }),
 
-  createFaculty: asyncHandler(async (req, res) => {
-  const { name, location, departments } = req.body;
-  if (!name) return res.status(400).json({ message: "Faculty name required" });
-  const faculty = await adminRepository.createFaculty(name, location, departments);
-  await adminRepository.logAction(req.user.id, "CREATE_FACULTY", "faculty", faculty.id, { name });
-  res.status(201).json({ faculty });
-}),
+    createFaculty: asyncHandler(async (req, res) => {
+      const { name, location, departments } = req.body;
+      if (!name) return res.status(400).json({ message: "Faculty name required" });
+      const faculty = await adminRepository.createFaculty(name, location, departments);
+      await adminRepository.logAction(req.user.id, "CREATE_FACULTY", "faculty", faculty.id, { name });
+      res.status(201).json({ faculty });
+    }),
 
-updateFaculty: asyncHandler(async (req, res) => {
-  const { name, location, is_active, departments } = req.body;
-  const faculty = await adminRepository.updateFaculty(
-    req.params.id, name, location, is_active, departments
-  );
-  await adminRepository.logAction(req.user.id, "UPDATE_FACULTY", "faculty", faculty.id, { name });
-  res.json({ faculty });
-}),
+    updateFaculty: asyncHandler(async (req, res) => {
+      const { name, location, is_active, departments } = req.body;
+      const faculty = await adminRepository.updateFaculty(req.params.id, name, location, is_active, departments);
+      await adminRepository.logAction(req.user.id, "UPDATE_FACULTY", "faculty", faculty.id, { name });
+      res.json({ faculty });
+    }),
+  deleteFaculty: asyncHandler(async (req, res) => {
+      const faculty = await adminRepository.deleteFaculty(req.params.id);
+      if (!faculty) return res.status(404).json({ message: "Faculty not found" });
+      await adminRepository.logAction(req.user.id, "DELETE_FACULTY", "faculty", req.params.id, { name: faculty.name });
+      res.json({ message: "Faculty deleted" });
+    }),
+    getLocations: asyncHandler(async (req, res) => {
+      const locations = await adminRepository.getAllLocations();
+      res.json({ locations });
+    }),
 
-  // ── Roles ─────────────────────────────────────────────────────────
+    createLocation: asyncHandler(async (req, res) => {
+      const { name } = req.body;
+      if (!name) return res.status(400).json({ message: "Location name required" });
+      const location = await adminRepository.createLocation(name);
+      await adminRepository.logAction(req.user.id, "CREATE_LOCATION", "location", location.id, { name });
+      res.status(201).json({ location });
+    }),
 
-  getRoles: asyncHandler(async (req, res) => {
-    const roles = await adminRepository.getAllRoles();
-    res.json({ roles });
-  }),
+    updateLocation: asyncHandler(async (req, res) => {
+      const { name, is_active } = req.body;
+      const location = await adminRepository.updateLocation(req.params.id, name, is_active);
+      await adminRepository.logAction(req.user.id, "UPDATE_LOCATION", "location", location.id, { name });
+      res.json({ location });
+    }),
+
+    deleteLocation: asyncHandler(async (req, res) => {
+      await adminRepository.deleteLocation(req.params.id);
+      await adminRepository.logAction(req.user.id, "DELETE_LOCATION", "location", req.params.id, {});
+      res.json({ message: "Location deleted" });
+    }),
+    // ── Roles ─────────────────────────────────────────────────────────
+
+    getRoles: asyncHandler(async (req, res) => {
+      const roles = await adminRepository.getAllRoles();
+      res.json({ roles });
+    }),
 
   createRole: asyncHandler(async (req, res) => {
-    const { role_key, display_name, description, permissions } = req.body;
+    const { role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids } = req.body;
     if (!role_key || !display_name)
       return res.status(400).json({ message: "role_key and display_name required" });
-    const role = await adminRepository.createRole(role_key, display_name, description, permissions);
+    const role = await adminRepository.createRole(role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids);
     await adminRepository.logAction(req.user.id, "CREATE_ROLE", "role", role.id, { role_key });
     res.status(201).json({ role });
   }),
 
   updateRole: asyncHandler(async (req, res) => {
-    const { display_name, description, permissions, is_active } = req.body;
-    const role = await adminRepository.updateRole(
-      req.params.id, display_name, description, permissions, is_active
-    );
+    const { display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids } = req.body;
+    const role = await adminRepository.updateRole(req.params.id, display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids);
     await adminRepository.logAction(req.user.id, "UPDATE_ROLE", "role", role.id, {});
     res.json({ role });
   }),
+ deleteRole: asyncHandler(async (req, res) => {
+    const role = await adminRepository.getRoleById(req.params.id);
+    if (!role) return res.status(404).json({ message: "Role not found" });
 
-  // ── Workflow Routes ───────────────────────────────────────────────
+    const userCount = await adminRepository.countUsersByRole(role.role_key);
+    if (userCount > 0) {
+      return res.status(400).json({
+        message: `Cannot delete "${role.display_name}" — ${userCount} user(s) currently have this role. Reassign or deactivate them first, or edit this role instead of deleting it.`,
+      });
+    }
 
-  getWorkflows: asyncHandler(async (req, res) => {
-    const workflows = await adminRepository.getAllWorkflows();
+    await adminRepository.deleteRole(req.params.id);
+    await adminRepository.logAction(req.user.id, "DELETE_ROLE", "role", req.params.id, {});
+    res.json({ message: "Role deleted" });
+  }),
+
+    // ── Workflow Routes ───────────────────────────────────────────────
+
+    getWorkflows: asyncHandler(async (req, res) => {
+      const workflows = await adminRepository.getAllWorkflows();
+      res.json({ workflows });
+    }),
+
+    upsertWorkflow: asyncHandler(async (req, res) => {
+      const { requester_id, approver_role, approver_id } = req.body;
+      if (!requester_id || !approver_role)
+        return res.status(400).json({ message: "requester_id and approver_role required" });
+      const workflow = await adminRepository.upsertWorkflow(requester_id, approver_role, approver_id);
+      await adminRepository.logAction(req.user.id, "UPSERT_WORKFLOW", "workflow", workflow.id, { requester_id, approver_role });
+      res.json({ workflow });
+    }),
+
+    deleteWorkflow: asyncHandler(async (req, res) => {
+      await adminRepository.deleteWorkflow(req.params.id);
+      await adminRepository.logAction(req.user.id, "DELETE_WORKFLOW", "workflow", req.params.id, {});
+      res.json({ message: "Workflow deleted" });
+    }),
+
+    // ── All Requests ──────────────────────────────────────────────────
+
+    getAllRequests: asyncHandler(async (req, res) => {
+      const requests = await adminRepository.getAllRequests();
+      res.json({ requests });
+    }),
+
+    // ── Audit Log ─────────────────────────────────────────────────────
+
+    getAuditLog: asyncHandler(async (req, res) => {
+      const limit = parseInt(req.query.limit) || 100;
+      const log = await adminRepository.getAuditLog(limit);
+      res.json({ log });
+    }),
+
+    // ── Departments ───────────────────────────────────────────────────
+
+    addDepartment: asyncHandler(async (req, res) => {
+      const { name } = req.body;
+      if (!name) return res.status(400).json({ message: "Department name required" });
+      const dept = await adminRepository.addDepartment(req.params.id, name);
+      await adminRepository.logAction(req.user.id, "ADD_DEPARTMENT", "faculty", req.params.id, { name });
+      res.status(201).json({ department: dept });
+    }),
+
+    updateDepartment: asyncHandler(async (req, res) => {
+      const { name } = req.body;
+      if (!name) return res.status(400).json({ message: "Department name required" });
+      const dept = await adminRepository.updateDepartment(req.params.deptId, name);
+      res.json({ department: dept });
+    }),
+
+    deleteDepartment: asyncHandler(async (req, res) => {
+      await adminRepository.deleteDepartment(req.params.deptId);
+      await adminRepository.logAction(req.user.id, "DELETE_DEPARTMENT", "faculty", req.params.id, {});
+      res.json({ message: "Department deleted" });
+    }),
+
+    // ── Item Catalog ──────────────────────────────────────────────────
+
+    getCategories: asyncHandler(async (req, res) => {
+      const categories = await adminRepository.getAllCategories();
+      res.json({ categories });
+    }),
+
+    createCategory: asyncHandler(async (req, res) => {
+      const { name, item_type, description } = req.body;
+      if (!name || !item_type)
+        return res.status(400).json({ message: "name and item_type are required" });
+      const category = await adminRepository.createCategory(name, item_type, description);
+      await adminRepository.logAction(req.user.id, "CREATE_CATEGORY", "item_category", category.id, { name, item_type });
+      res.status(201).json({ category });
+    }),
+
+    updateCategory: asyncHandler(async (req, res) => {
+      const { name, item_type, description, is_active } = req.body;
+      const category = await adminRepository.updateCategory(req.params.id, name, item_type, description, is_active);
+      await adminRepository.logAction(req.user.id, "UPDATE_CATEGORY", "item_category", category.id, { name });
+      res.json({ category });
+    }),
+
+    deleteCategory: asyncHandler(async (req, res) => {
+      await adminRepository.deleteCategory(req.params.id);
+      await adminRepository.logAction(req.user.id, "DELETE_CATEGORY", "item_category", req.params.id, {});
+      res.json({ message: "Category deleted" });
+    }),
+
+    addCategoryItem: asyncHandler(async (req, res) => {
+      const { name, description } = req.body;
+      if (!name) return res.status(400).json({ message: "Item name is required" });
+      const item = await adminRepository.addCategoryItem(req.params.categoryId, name, description);
+      await adminRepository.logAction(req.user.id, "ADD_CATALOG_ITEM", "category_item", item.id, { name });
+      res.status(201).json({ item });
+    }),
+
+    updateCategoryItem: asyncHandler(async (req, res) => {
+      const { name, description, is_active } = req.body;
+      const item = await adminRepository.updateCategoryItem(req.params.itemId, name, description, is_active);
+      res.json({ item });
+    }),
+
+    deleteCategoryItem: asyncHandler(async (req, res) => {
+      await adminRepository.deleteCategoryItem(req.params.itemId);
+      await adminRepository.logAction(req.user.id, "DELETE_CATALOG_ITEM", "category_item", req.params.itemId, {});
+      res.json({ message: "Item deleted" });
+    }),
+
+    // ── Item Type Approvers ───────────────────────────────────────────
+
+    getItemTypeApprovers: asyncHandler(async (req, res) => {
+      const config = await adminRepository.getAllItemTypeApprovers();
+      res.json({ config });
+    }),
+
+    createItemTypeApprover: asyncHandler(async (req, res) => {
+      const { item_type, approver_role, description } = req.body;
+      if (!item_type || !approver_role)
+        return res.status(400).json({ message: "item_type and approver_role required" });
+      const row = await adminRepository.createItemTypeApprover(item_type, approver_role, description);
+      await adminRepository.logAction(req.user.id, "CREATE_ITEM_TYPE_APPROVER", "item_type_approver", row.id, { item_type, approver_role });
+      res.status(201).json({ row });
+    }),
+
+    updateItemTypeApprover: asyncHandler(async (req, res) => {
+      const { approver_role, description, is_active } = req.body;
+      const row = await adminRepository.updateItemTypeApprover(req.params.id, approver_role, description, is_active);
+      await adminRepository.logAction(req.user.id, "UPDATE_ITEM_TYPE_APPROVER", "item_type_approver", row.id, { approver_role });
+      res.json({ row });
+    }),
+    getCustomWorkflows: asyncHandler(async (req, res) => {
+    const workflows = await adminRepository.getAllCustomWorkflows();
     res.json({ workflows });
   }),
 
-  upsertWorkflow: asyncHandler(async (req, res) => {
-    const { requester_id, approver_role, approver_id } = req.body;
-    if (!requester_id || !approver_role)
-      return res.status(400).json({ message: "requester_id and approver_role required" });
-    const workflow = await adminRepository.upsertWorkflow(requester_id, approver_role, approver_id);
-    await adminRepository.logAction(req.user.id, "UPSERT_WORKFLOW", "workflow", workflow.id, { requester_id, approver_role });
-    res.json({ workflow });
+  saveCustomWorkflow: asyncHandler(async (req, res) => {
+    const { requester_id, item_type, approver_ids } = req.body;
+    if (!requester_id || !item_type || !Array.isArray(approver_ids) || approver_ids.length === 0)
+      return res.status(400).json({ message: "requester_id, item_type and approver_ids required" });
+    if (new Set(approver_ids).size !== approver_ids.length)
+      return res.status(400).json({ message: "Each approval step must use a different account" });
+    const workflow = await adminRepository.saveCustomWorkflow(requester_id, item_type, approver_ids);
+    await adminRepository.logAction(req.user.id, "SAVE_CUSTOM_WORKFLOW", "custom_workflow", workflow.id, { requester_id, item_type });
+    res.status(201).json({ workflow });
   }),
 
-  deleteWorkflow: asyncHandler(async (req, res) => {
-    await adminRepository.deleteWorkflow(req.params.id);
-    await adminRepository.logAction(req.user.id, "DELETE_WORKFLOW", "workflow", req.params.id, {});
+  deleteCustomWorkflow: asyncHandler(async (req, res) => {
+    await adminRepository.deleteCustomWorkflow(req.params.id);
+    await adminRepository.logAction(req.user.id, "DELETE_CUSTOM_WORKFLOW", "custom_workflow", req.params.id, {});
     res.json({ message: "Workflow deleted" });
   }),
-
-  // ── All Requests ──────────────────────────────────────────────────
-
-  getAllRequests: asyncHandler(async (req, res) => {
-    const requests = await adminRepository.getAllRequests();
-    res.json({ requests });
+  getItemTypes: asyncHandler(async (req, res) => {
+    const types = await adminRepository.getAllItemTypes();
+    res.json({ types });
   }),
 
-  // ── Audit Log ─────────────────────────────────────────────────────
-
-  getAuditLog: asyncHandler(async (req, res) => {
-    const limit = parseInt(req.query.limit) || 100;
-    const log = await adminRepository.getAuditLog(limit);
-    res.json({ log });
+  createItemType: asyncHandler(async (req, res) => {
+    const { type_key, display_name } = req.body;
+    if (!type_key || !display_name)
+      return res.status(400).json({ message: "type_key and display_name required" });
+    const type = await adminRepository.createItemType(type_key, display_name);
+    await adminRepository.logAction(req.user.id, "CREATE_ITEM_TYPE", "item_type", type.id, { type_key });
+    res.status(201).json({ type });
   }),
-  addDepartment: asyncHandler(async (req, res) => {
-  const { name } = req.body;
-  if (!name) return res.status(400).json({ message: "Department name required" });
-  const dept = await adminRepository.addDepartment(req.params.id, name);
-  await adminRepository.logAction(req.user.id, "ADD_DEPARTMENT", "faculty", req.params.id, { name });
-  res.status(201).json({ department: dept });
-}),
 
-updateDepartment: asyncHandler(async (req, res) => {
-  const { name } = req.body;
-  if (!name) return res.status(400).json({ message: "Department name required" });
-  const dept = await adminRepository.updateDepartment(req.params.deptId, name);
-  res.json({ department: dept });
-}),
+  updateItemType: asyncHandler(async (req, res) => {
+    const { display_name, is_active } = req.body;
+    const type = await adminRepository.updateItemType(req.params.id, display_name, is_active);
+    res.json({ type });
+  }),
 
-deleteDepartment: asyncHandler(async (req, res) => {
-  await adminRepository.deleteDepartment(req.params.deptId);
-  await adminRepository.logAction(req.user.id, "DELETE_DEPARTMENT", "faculty", req.params.id, {});
-  res.json({ message: "Department deleted" });
-}),
-};
+    // ── Request Number Configs ─────────────────────────────────────────
+
+    getRequestNumberConfigs: asyncHandler(async (req, res) => {
+      const configs = await adminRepository.getRequestNumberConfigs();
+      res.json({ configs });
+    }),
+
+    // Used by the "Add/Edit Workflow Route" modal to know which series
+    // already exist for a given requester, so the admin can reuse one
+    // for a new item type instead of being blocked or silently forced
+    // to reuse the wrong one.
+    getRequestNumberConfigsByRequester: asyncHandler(async (req, res) => {
+      const configs = await adminRepository.getRequestNumberConfigsByRequester(req.params.requesterId);
+      res.json({ configs });
+    }),
+
+    saveRequestNumberConfig: asyncHandler(async (req, res) => {
+      const { starting_number, requester_id, item_type, reuse_config_id } = req.body;
+
+      let config;
+
+      if (requester_id) {
+        if (!item_type) {
+          return res.status(400).json({ message: "item_type is required for a per-requester series" });
+        }
+
+        if (reuse_config_id) {
+          // Reuse an existing series (from another item type) for this item type
+          const existing = await adminRepository.getRequestNumberConfigsByRequester(requester_id);
+          const source = existing.find((c) => String(c.id) === String(reuse_config_id));
+          if (!source) return res.status(400).json({ message: "Selected series not found" });
+
+          config = await adminRepository.upsertRequestNumberConfigForRequester(
+            requester_id,
+            item_type,
+            source.faculty_code,
+            source.start_serial
+          );
+        } else {
+          // Create a brand new series for this requester + item type
+          if (!starting_number) return res.status(400).json({ message: "starting_number is required" });
+
+          const parts = starting_number.trim().toUpperCase().split("-");
+          const start_serial = parseInt(parts[parts.length - 1], 10);
+          if (isNaN(start_serial) || start_serial < 1) {
+            return res.status(400).json({ message: "Starting number must end in a valid number, e.g. 001" });
+          }
+
+          const prefix = parts.slice(0, parts.length - 1).join("-");
+          if (!prefix) return res.status(400).json({ message: "Enter a prefix before the number, e.g. VC-001" });
+
+          config = await adminRepository.upsertRequestNumberConfigForRequester(
+            requester_id,
+            item_type,
+            prefix,
+            start_serial
+          );
+        }
+      } else {
+        // Faculty/department-wide series (no specific requester override)
+        if (!starting_number) return res.status(400).json({ message: "starting_number is required" });
+
+        const parts = starting_number.trim().toUpperCase().split("-");
+        const start_serial = parseInt(parts[parts.length - 1], 10);
+        if (isNaN(start_serial) || start_serial < 1) {
+          return res.status(400).json({ message: "Starting number must end in a valid number, e.g. 001" });
+        }
+        if (parts.length < 3) {
+          return res.status(400).json({ message: "Format must be FACULTY-DEPT-001" });
+        }
+        const faculty_code = parts[0];
+        const department_code = parts.slice(1, parts.length - 1).join("-");
+        config = await adminRepository.upsertRequestNumberConfig(faculty_code, department_code, start_serial);
+      }
+
+      await adminRepository.logAction(req.user.id, "SAVE_REQUEST_NUMBER_CONFIG", "request_number_config", config.id, {
+        requester_id,
+        item_type,
+        starting_number,
+        reuse_config_id: reuse_config_id || null,
+      });
+      res.status(201).json({ config });
+    }),
+
+    deleteRequestNumberConfig: asyncHandler(async (req, res) => {
+      await adminRepository.deleteRequestNumberConfig(req.params.id);
+      await adminRepository.logAction(req.user.id, "DELETE_REQUEST_NUMBER_CONFIG", "request_number_config", req.params.id, {});
+      res.json({ message: "Config deleted" });
+    }),
+  };

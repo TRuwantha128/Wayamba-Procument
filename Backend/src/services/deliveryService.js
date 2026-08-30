@@ -2,10 +2,14 @@ import { deliveryRepository } from "../repositories/deliveryRepository.js";
 import { notificationService } from "./notificationService.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { ApiError } from "../utils/apiError.js";
-
+const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()).includes(p);
+const isSupplyBranch = (user) =>
+  hasPerm(user, "VIEW_PROCUREMENT") || hasPerm(user, "MANAGE_QUOTATIONS") || hasPerm(user, "MANAGE_SUPPLIERS");
+const isSubjectClerk = (user) => hasPerm(user, "MANAGE_DELIVERY");
+const isFinance = (user) => hasPerm(user, "VIEW_REPORTS");
 export const deliveryService = {
   async sendDeliveryLink(user, poId) {
-    if (!["SUPPLY_BRANCH", "SUBJECT_CLERK"].includes(user.role)) {
+    if (!isSupplyBranch(user) && !isSubjectClerk(user)) {
       throw new ApiError(403, "Access denied");
     }
 
@@ -200,6 +204,7 @@ export const deliveryService = {
     const allAccepted = await deliveryRepository.allPOsAcceptedForJob(confirmation.job_id);
 
     if (allAccepted) {
+      await deliveryRepository.updateRequestStatusesForJob(confirmation.job_id, "COMPLETED");
       if (supplyUsers.length > 0) {
         await notificationService.notifyUsers(
           supplyUsers.map((u) => u.id),
@@ -234,7 +239,7 @@ export const deliveryService = {
   },
 
   async getDeliveryNoteByPo(user, poId) {
-    if (!["SUPPLY_BRANCH", "SUBJECT_CLERK", "FINANCE_OFFICER"].includes(user.role)) {
+    if (!isSupplyBranch(user) && !isSubjectClerk(user) && !isFinance(user)) {
       throw new ApiError(403, "Access denied");
     }
     const note = await deliveryRepository.getDeliveryNoteByPoId(poId);
@@ -267,7 +272,7 @@ export const deliveryService = {
   },
 
   async getPaymentVoucherByPo(user, poId) {
-    if (!["SUPPLY_BRANCH", "SUBJECT_CLERK", "FINANCE_OFFICER"].includes(user.role)) {
+    if (!isSupplyBranch(user) && !isSubjectClerk(user) && !isFinance(user)) {
       throw new ApiError(403, "Access denied");
     }
     const voucher = await deliveryRepository.getPaymentVoucherByPoId(poId);
@@ -276,14 +281,14 @@ export const deliveryService = {
   },
 
   async getPaymentVouchersByJob(user, jobId) {
-    if (!["SUPPLY_BRANCH", "SUBJECT_CLERK", "FINANCE_OFFICER"].includes(user.role)) {
+    if (!isSupplyBranch(user) && !isSubjectClerk(user) && !isFinance(user)) {
       throw new ApiError(403, "Access denied");
     }
     return await deliveryRepository.getPaymentVouchersByJobId(jobId);
   },
 
 async getPOsWithDeliveryStatus(user, jobId) {
-    if (!["SUPPLY_BRANCH", "SUBJECT_CLERK", "FINANCE_OFFICER"].includes(user.role)) {
+   if (!isSupplyBranch(user) && !isSubjectClerk(user) && !isFinance(user)) {
       throw new ApiError(403, "Access denied");
     }
     const rows = await deliveryRepository.getPurchaseOrdersByJob(jobId);

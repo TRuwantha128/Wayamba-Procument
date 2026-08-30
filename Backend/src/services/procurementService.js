@@ -3,6 +3,7 @@ import { requestRepository } from "../repositories/requestRepository.js";
 import { supplierRepository } from "../repositories/supplierRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { ApiError } from "../utils/apiError.js";
+import { adminRepository } from "../repositories/adminRepository.js";
 import {
   PROCUREMENT_METHODS,
   REQUEST_STATUS,
@@ -10,37 +11,48 @@ import {
 } from "../utils/constants.js";
 import { notificationService } from "./notificationService.js";
 
+const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()).includes(p);
+const isSupplyBranch = (user) =>
+  hasPerm(user, "VIEW_PROCUREMENT") || hasPerm(user, "MANAGE_QUOTATIONS") || hasPerm(user, "MANAGE_SUPPLIERS");
+const isSubjectClerk = (user) => hasPerm(user, "MANAGE_DELIVERY");
+
+
+const isManageAssistant = async (roleKey) => {
+  const roles = await adminRepository.getAllRoles();
+  const found = roles.find((r) => r.role_key === roleKey && r.is_active);
+  return Array.isArray(found?.permissions) && found.permissions.map((p) => p.toUpperCase()).includes("MANAGE_ASSISTANT");
+};
 export const procurementService = {
   async createSupplier(user, payload) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch can register suppliers");
     }
     return supplierRepository.create(payload);
   },
 
   async listJobs(user) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch can view jobs");
     }
     return jobRepository.listAll();
   },
 
   async listAssignedJobs(user) {
-    if (user.role !== USER_ROLES.SUBJECT_CLERK) {
+    if (!isSubjectClerk(user)) {
       throw new ApiError(403, "Only subject clerks can view assigned jobs");
     }
     return jobRepository.listByClerkId(user.id);
   },
 
   async listClerks(user) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch can view clerks");
     }
-    return userRepository.findByRole(USER_ROLES.SUBJECT_CLERK);
+   return userRepository.findByPermission("MANAGE_ASSISTANT");
   },
 
   async listSuppliers(user, category) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch can view all suppliers");
     }
     if (category) {
@@ -50,7 +62,7 @@ export const procurementService = {
   },
 
   async createBulkJob(user, { requestIds, procurementMethod, clerkId }) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch can create jobs");
     }
 
@@ -63,8 +75,8 @@ export const procurementService = {
     }
 
     const clerk = await userRepository.findById(clerkId);
-    if (!clerk || clerk.role !== USER_ROLES.SUBJECT_CLERK) {
-      throw new ApiError(400, "Selected user is not a subject clerk");
+    if (!clerk || !(await isManageAssistant(clerk.role))) {
+      throw new ApiError(400, "Selected user is not a manage assistant");
     }
 
     for (const requestId of requestIds) {
@@ -105,7 +117,7 @@ export const procurementService = {
   },
 
   async chooseMethodAndCreateJob(user, requestId, procurementMethod) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch users can choose procurement method");
     }
 
@@ -145,7 +157,7 @@ export const procurementService = {
   },
 
   async assignSubjectClerk(user, jobId, clerkId) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch users can assign clerks");
     }
 
@@ -163,7 +175,7 @@ export const procurementService = {
   },
 
   async setProcurementMethod(user, jobId, procurementMethod) {
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch can set procurement method");
     }
 
@@ -185,7 +197,7 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+    if (!isSubjectClerk(user) && !isSupplyBranch(user)) {
       throw new ApiError(403, "Only subject clerk or supply branch can select supplier category");
     }
 
@@ -203,7 +215,7 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+    if (!isSubjectClerk(user) && !isSupplyBranch(user)) {
       throw new ApiError(403, "Only subject clerk or supply branch can select suppliers");
     }
 
@@ -220,7 +232,7 @@ export const procurementService = {
       throw new ApiError(404, "Job not found");
     }
 
-    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+    if (!isSubjectClerk(user) && !isSupplyBranch(user)) {
       throw new ApiError(403, "Only subject clerk or supply branch can generate quotation letters");
     }
 
@@ -272,7 +284,7 @@ export const procurementService = {
     };
   },
   async sendProcurementScheduleToTecBoard(user, jobId) {
-    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
+    if (!isSubjectClerk(user) && !isSupplyBranch(user)) {
       throw new ApiError(403, "Only subject clerk or supply branch can send schedule to TEC board");
     }
  

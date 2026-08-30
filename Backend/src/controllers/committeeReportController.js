@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import path from "path";
 import fs from "fs";
 import { committeeReportRepository } from "../repositories/committeeReportRepository.js";
+import ExcelJS from "exceljs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -30,8 +31,9 @@ export const committeeReportController = {
   generateReport: asyncHandler(async (req, res) => {
     const result = await committeeReportService.generateCommitteeReport(
       req.user,
-      Number(req.params.scheduleId)
-    );
+      Number(req.params.scheduleId),
+      req.body
+    );  
     res.status(201).json({
       data: result,
       message: "Committee report generated successfully",
@@ -46,357 +48,244 @@ export const committeeReportController = {
     res.json({ data: result });
   }),
 
-  downloadReportHtml: asyncHandler(async (req, res) => {
-    const result = await committeeReportService.getReportAsJson(
-      req.user,
-      Number(req.params.scheduleId)
-    );
+ downloadReportHtml: asyncHandler(async (req, res) => {
+  const result = await committeeReportService.getReportAsJson(req.user, Number(req.params.scheduleId));
+  const d = result.data;
+  const isMinor = d.committeeType !== "MAJOR";
 
-    const d = result.data;
-    const logoBase64 = getLogoBase64();
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Committee Report");
+  sheet.columns = [
+    { width: 15 }, { width: 6 }, { width: 5 }, { width: 20 },
+    { width: 10 }, { width: 10 }, { width: 10 }, { width: 10 }, { width: 11 },
+  ];
+ sheet.pageSetup = {
+    orientation: "portrait",
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+  };
 
-    const committeeColor = d.committeeType === "MAJOR" ? "#92400e" : "#1d4ed8";
-    const committeeBg   = d.committeeType === "MAJOR" ? "#fef3c7" : "#dbeafe";
+  const FONT = "Times New Roman";
+  const thin = { style: "thin" };
+  const allBorders = { top: thin, left: thin, bottom: thin, right: thin };
 
-    const fmtDate = (v) => v
-      ? new Date(v).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })
-      : "—";
+  let r = 1;
+  const addMergedText = (range, text, { size = 12, bold = true, align = "center", wrap = true } = {}) => {
+    sheet.mergeCells(range);
+    const anchor = range.split(":")[0];
+    const c = sheet.getCell(anchor);
+    c.value = text;
+    c.font = { name: FONT, size, bold };
+    c.alignment = { horizontal: align, vertical: "middle", wrapText: wrap };
+    return c;
+  };
 
-    const recommendedRows = (d.recommendedSuppliers || []).map(s => `
-      <tr>
-        <td>${s.supplierName}</td>
-        <td>${s.itemName}</td>
-        <td style="text-align:center">${s.quantity}</td>
-        <td style="text-align:right">Rs. ${parseFloat(s.unitPrice).toFixed(2)}</td>
-        <td style="text-align:right">Rs. ${parseFloat(s.totalPrice).toFixed(2)}</td>
-      </tr>`).join("");
+  if (isMinor) {
+    addMergedText(`A${r}:F${r}`, "Procurement Committee Meeting - Minor", { size: 13 }); r++;
+    addMergedText(`A${r}:F${r}`, "PROCUREMENT GUIDELINE REFERENCES: 2.11.3", { size: 11 }); r++;
+    if (d.itemsTitle) { addMergedText(`A${r}:F${r}`, `Purchasing of ${d.itemsTitle}`, { size: 11 }); r++; }
+    r += 2; // two blank rows (QR area in original form — left blank here)
 
-    const supplierTotalRows = (d.supplierTotals || []).map(s => `
-      <tr>
-        <td>${s.supplierName}</td>
-        <td style="text-align:right">Rs. ${parseFloat(s.total).toFixed(2)}</td>
-      </tr>`).join("");
+    addMergedText(`G${r}:I${r}`, `File No: ${d.jobNumber}`, { size: 11, align: "center" });
+    sheet.getCell(`G${r}`).border = allBorders;
+    r++;
+    r++; // blank row
 
-    const rejectedRows = (d.rejectedSuppliers || []).map(s => `
-      <tr>
-        <td>${s.supplierName}</td>
-        <td>${s.itemName}</td>
-        <td>${s.status}</td>
-        <td>${s.remarks}</td>
-      </tr>`).join("");
+    const pageRange = (d.tecReportPageFrom || d.tecReportPageTo)
+      ? `${d.tecReportPageFrom || "?"}-${d.tecReportPageTo || "?"}`
+      : "___-___";
+    const summaryLine = `Quotations are called from ${d.suppliersCalled} suppliers and responded only ${String(d.suppliersResponded).padStart(2, "0")}. The minor committee report is based on Technical Evalution Committee report Page No ${pageRange}. Forward for the approval of the DPC(Minor) Committee`;
+    sheet.mergeCells(`A${r}:I${r + 1}`);
+    const summaryCell = sheet.getCell(`A${r}`);
+    summaryCell.value = summaryLine;
+    summaryCell.font = { name: FONT, size: 11, bold: false };
+    summaryCell.alignment = { horizontal: "left", vertical: "top", wrapText: true };
+    r += 2;
 
-    const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8"/>
-  <title>Committee Report — ${d.jobNumber}</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Times New Roman', Times, serif;
-      color: #111;
-      background: #f0f2f5;
-      padding: 40px 24px;
-      font-size: 13pt;
-      line-height: 1.7;
+    r += 3; // three blank rows
+
+    addMergedText(`A${r}:E${r}`, "Deputy Bursar / Supplies", { size: 11, align: "left" }); r++;
+    r++; // blank row
+
+    sheet.mergeCells(`A${r}:I${r + 1}`);
+    const meetingCell = sheet.getCell(`A${r}`);
+    meetingCell.value = "The UPC (Minor) met on ……………………... at ………….. in the Vice Chancellor's Office decided to purchase the following Items;";
+    meetingCell.font = { name: FONT, size: 11, bold: false };
+    meetingCell.alignment = { horizontal: "left", vertical: "top", wrapText: true };
+    r += 2; // blank row
+
+  } else {
+    addMergedText(`A${r}:F${r}`, "Procurement Committee Meeting - MAJOR PROCUREMENT GUIDELINE REFERENCES: 2.11.3", { size: 12 }); r++;
+    r++; // blank
+
+    addMergedText(`G${r}:I${r}`, `File No: ${d.jobNumber}`, { size: 11, align: "center" });
+    sheet.getCell(`G${r}`).border = allBorders;
+    r++;
+    r++; // blank row
+
+    const pageRange = (d.tecReportPageFrom || d.tecReportPageTo)
+      ? `${d.tecReportPageFrom || "?"}-${d.tecReportPageTo || "?"}`
+      : "___-___";
+    const summaryLine = `Quotations were called from ${d.suppliersCalled} suppliers and responded only ${String(d.suppliersResponded).padStart(2, "0")}. The major committee report is based on Technical Evalution Committee report Page No ${pageRange}. Forwarded for the approval of the DPC (Major) Committee.`;
+    sheet.mergeCells(`A${r}:I${r + 1}`);
+    const summaryCell = sheet.getCell(`A${r}`);
+    summaryCell.value = summaryLine;
+    summaryCell.font = { name: FONT, size: 11, bold: false };
+    summaryCell.alignment = { horizontal: "left", vertical: "top", wrapText: true };
+    r += 2;
+
+    r += 2; // gap before header (no Deputy Bursar / meeting lines for Major)
+  }
+
+  const headers = [
+    "Company", "Item no", "Qty", "Description of Articles", "Rate\n(Rs.)",
+    "Unit Value with 18% VAT (Rs.)", "Total Value without 18% VAT\n(Rs.)",
+    "Total Value with 18% VAT\n(Rs.)", "Total Company Value with 18% VAT\n(Rs.)",
+  ];
+  headers.forEach((h, i) => {
+    const cell = sheet.getCell(r, i + 1);
+    cell.value = h;
+    cell.font = { name: FONT, bold: true, size: 11 };
+    cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+    cell.border = allBorders;
+  });
+  sheet.getRow(r).height = 95;
+  r++;
+
+  // Group recommended suppliers by company
+  const groups = [];
+  const groupMap = {};
+  for (const s of d.recommendedSuppliers || []) {
+    if (!groupMap[s.supplierName]) {
+      groupMap[s.supplierName] = { supplierName: s.supplierName, items: [] };
+      groups.push(groupMap[s.supplierName]);
+    }
+    groupMap[s.supplierName].items.push(s);
+  }
+
+  let itemNo = 1;
+  for (const group of groups) {
+    const startRow = r;
+    let companyTotal = 0;
+
+    for (const item of group.items) {
+      const rate = parseFloat(item.unitPrice || 0);
+      const qty = parseFloat(item.quantity || 1);
+      const vatPct = item.vatReceived ? parseFloat(item.vatPercentage || 0) : 0;
+      const unitWithVat = rate * (1 + vatPct / 100);
+      const totalWithoutVat = rate * qty;
+      const totalWithVat = totalWithoutVat * (1 + vatPct / 100);
+      companyTotal += totalWithVat;
+
+      const rowVals = [
+        group.items[0] === item ? group.supplierName : "",
+        itemNo++, qty, item.itemName,
+        rate, unitWithVat, totalWithoutVat, totalWithVat, "",
+      ];
+     rowVals.forEach((v, i) => {
+        const cell = sheet.getCell(r, i + 1);
+        cell.value = v;
+        cell.font = { name: FONT, size: 11 };
+        cell.border = allBorders;
+        if (i >= 4 && i <= 7 && typeof v === "number") cell.numFmt = "#,##0.00";
+        cell.alignment = { vertical: "middle", wrapText: true, horizontal: i === 3 ? "left" : "center" };
+      });
+      sheet.getRow(r).height = 90;
+      r++;
     }
 
-    .page {
-      background: white;
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 48px 56px;
-      box-shadow: 0 4px 32px rgba(0,0,0,0.15);
-      border-radius: 4px;
+    if (group.items.length > 1) {
+      sheet.mergeCells(`A${startRow}:A${r - 1}`);
     }
 
-    /* ── Header ── */
-    .letter-header-block {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding-bottom: 14px;
-      border-bottom: 2px solid #1a3a6e;
-      margin-bottom: 6px;
-      text-align: center;
-    }
-    .letter-header-block img {
-      width: 80px; height: 80px;
-      object-fit: contain; margin-bottom: 8px;
-    }
-    .logo-placeholder {
-      width: 80px; height: 80px;
-      background: #1a3a6e; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      color: white; font-weight: 700; font-size: 20px;
-      margin-bottom: 8px;
-    }
-    .uni-name {
-      font-size: 16pt; font-weight: 700;
-      color: #1a3a6e; letter-spacing: 0.4px;
-    }
-    .uni-sub { font-size: 10pt; color: #555; margin-top: 4px; }
-    .header-underline {
-      border: none; border-top: 1px solid #1a3a6e;
-      margin-bottom: 20px;
-    }
+    sheet.mergeCells(`A${r}:H${r}`);
+    const blankCell = sheet.getCell(`A${r}`);
+    blankCell.border = { top: thin, bottom: thin };
+    const totalCell = sheet.getCell(`I${r}`);
+    totalCell.value = companyTotal;
+    totalCell.numFmt = "#,##0.00";
+    totalCell.font = { name: FONT, bold: true, size: 10 };
+    totalCell.border = allBorders;
+    totalCell.alignment = { horizontal: "center", vertical: "middle" };
+    r++;
+  }
 
-    /* ── Job number + committee badge row ── */
-    .ref-row {
-      display: flex; justify-content: space-between;
-      align-items: flex-start; margin-bottom: 22px; font-size: 11pt;
-    }
-    .ref-left .doc-title {
-      font-size: 13pt; font-weight: 700; color: #1a3a6e; margin-bottom: 4px;
-    }
-    .ref-left .doc-sub { font-size: 10pt; color: #555; }
-    .ref-right { text-align: right; }
-    .job-number { font-size: 16pt; font-weight: 700; color: #1a3a6e; }
-    .committee-badge {
-      display: inline-block; padding: 3px 14px; border-radius: 20px;
-      font-weight: 600; font-size: 10pt; margin-top: 6px;
-      background: ${committeeBg}; color: ${committeeColor};
-    }
+  if (groups.length > 1) {
+    sheet.mergeCells(`A${r}:G${r}`);
+    const label = sheet.getCell(`A${r}`);
+    label.value = "Grand Total";
+    label.font = { name: FONT, bold: true, size: 11 };
+    label.alignment = { horizontal: "right", vertical: "middle" };
+    const hCell = sheet.getCell(`H${r}`);
+    hCell.value = d.totalAmountJob;
+    hCell.numFmt = "#,##0.00";
+    hCell.font = { name: FONT, bold: true, size: 10 };
+    hCell.border = allBorders;
+    const iCell = sheet.getCell(`I${r}`);
+    iCell.value = d.totalAmountJob;
+    iCell.numFmt = "#,##0.00";
+    iCell.font = { name: FONT, bold: true, size: 10 };
+    iCell.border = allBorders;
+    r++;
+  }
 
-    /* ── Info box (section) ── */
-    .info-box {
-      border: 1px solid #b0b8cc; border-radius: 4px;
-      margin-bottom: 22px; overflow: hidden;
-    }
-    .info-box-title {
-      background: #1a3a6e; color: white;
-      font-size: 10pt; font-weight: 700;
-      letter-spacing: 0.8px; text-transform: uppercase;
-      padding: 6px 12px;
-    }
-    .info-grid {
-      display: grid; grid-template-columns: 220px 1fr;
-    }
-    .ig-label {
-      padding: 7px 12px; font-weight: 700; font-size: 11pt;
-      border-bottom: 1px solid #dde; background: #f3f5f9; color: #1a3a6e;
-    }
-    .ig-value {
-      padding: 7px 12px; font-size: 11pt;
-      border-bottom: 1px solid #dde; border-left: 1px solid #dde;
-    }
-    .ig-label:last-of-type, .ig-value:last-child { border-bottom: none; }
+  r += 4;
+  sheet.mergeCells(`A${r}:C${r}`);
+  sheet.getCell(`A${r}`).value = "Prepared By:";
+  sheet.getCell(`A${r}`).font = { name: FONT, bold: true, size: 11 };
+  sheet.mergeCells(`G${r}:I${r}`);
+  sheet.getCell(`G${r}`).value = "Checked By:";
+  sheet.getCell(`G${r}`).font = { name: FONT, bold: true, size: 11 };
+  r += 4;
 
-    /* ── Tables ── */
-    .data-table {
-      width: 100%; border-collapse: collapse; font-size: 11pt;
-    }
-    .data-table th {
-      background: #1a3a6e; color: white;
-      padding: 8px 10px; text-align: left;
-      font-weight: 700; font-size: 10pt;
-    }
-    .data-table td {
-      padding: 7px 10px; border-bottom: 1px solid #dde;
-      vertical-align: middle;
-    }
-    .data-table tbody tr:nth-child(even) td { background: #f5f7fb; }
-    .data-table .total-row td {
-      background: #e8edf5 !important;
-      font-weight: 700; border-top: 2px solid #1a3a6e;
-    }
+  if (isMinor) {
+    sheet.mergeCells(`A${r}:B${r}`);
+    const vcDashCell = sheet.getCell(`A${r}`);
+    vcDashCell.value = "----------------------";
+    vcDashCell.alignment = { horizontal: "right", vertical: "bottom" };
 
-    /* ── Grand total box ── */
-    .grand-total {
-      background: #f0fdf4; border: 2px solid #86efac;
-      border-radius: 8px; padding: 14px 18px; margin-top: 14px;
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .grand-total-label { font-size: 12pt; color: #166534; font-weight: 600; }
-    .grand-total-amount { font-size: 18pt; font-weight: 700; color: #15803d; }
+    sheet.mergeCells(`E${r}:F${r}`);
+    sheet.getCell(`E${r}`).value = "-------------------------";
 
-    /* ── Empty ── */
-    .empty { color: #94a3b8; font-style: italic; padding: 12px 0; font-size: 11pt; }
+    sheet.mergeCells(`H${r}:I${r}`);
+    const bursarDashCell = sheet.getCell(`H${r}`);
+    bursarDashCell.value = "------------------";
+    bursarDashCell.alignment = { horizontal: "center", vertical: "bottom" };
+    r++;
+    sheet.mergeCells(`A${r}:C${r}`);
+    sheet.getCell(`A${r}`).value = "Vice Chancellor";
+    sheet.mergeCells(`E${r}:F${r}`);
+    sheet.getCell(`E${r}`).value = "Registrar";
+    sheet.mergeCells(`H${r}:I${r}`);
+    sheet.getCell(`H${r}`).value = "Bursar";
+    ["A", "E", "H"].forEach((col) => {
+      sheet.getCell(`${col}${r}`).font = { name: FONT, size: 10 };
+      sheet.getCell(`${col}${r}`).alignment = { horizontal: "center" };
+    });
+  }
 
-    /* ── Signature ── */
-    .sig-block { margin-top: 48px; }
-    .sig-row {
-      display: flex; justify-content: space-between; gap: 40px; margin-top: 10px;
-    }
-    .sig-col { flex: 1; }
-    .sig-line {
-      border-bottom: 1.5px solid #333; width: 240px; height: 50px; margin-bottom: 6px;
-    }
-    .sig-name { font-size: 11pt; font-weight: 700; color: #1a3a6e; }
-    .sig-title { font-size: 10pt; color: #333; margin-top: 2px; }
-    .sig-subtitle { font-size: 10pt; color: #444; }
-
-    /* ── Footer ── */
-    .footer {
-      margin-top: 40px; border-top: 1px solid #dde;
-      padding-top: 12px; display: flex;
-      justify-content: space-between; font-size: 10pt; color: #94a3b8;
-      font-family: Arial, sans-serif;
-    }
-
-    @page { margin: 0; size: A4; }
-    @media print {
-      body { background: white; padding: 0; }
-      .page { box-shadow: none; padding: 28px 36px; }
-      .data-table th,
-      .info-box-title,
-      .data-table .total-row td {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-    }
-  </style>
-</head>
-<body>
-<div class="page">
-
-  <!-- University Header -->
-  <div class="letter-header-block">
-    ${logoBase64
-      ? `<img src="${logoBase64}" alt="Wayamba University" />`
-      : `<div class="logo-placeholder">WU</div>`}
-    <div>
-      <div class="uni-name">WAYAMBA UNIVERSITY OF SRI LANKA</div>
-      <div class="uni-sub">Procurement Department &mdash; Supply Branch</div>
-    </div>
-  </div>
-  <hr class="header-underline" />
-
-  <!-- Job Number + Committee Badge -->
-  <div class="ref-row">
-    <div class="ref-left">
-      <div class="doc-title">Procurement Committee Report</div>
-      <div class="doc-sub">Technical Evaluation Committee &mdash; Official Document</div>
-    </div>
-    <div class="ref-right">
-      <div class="job-number">${d.jobNumber}</div>
-      <div class="committee-badge">${d.committeeType || "MINOR"} Committee</div>
-    </div>
-  </div>
-
-  <!-- Report Information -->
-  <div class="info-box">
-    <div class="info-box-title">1. Report Information</div>
-    <div class="info-grid">
-      <div class="ig-label">Procurement Method</div>
-      <div class="ig-value">${d.procurementMethod || "—"}</div>
-      <div class="ig-label">TEC Decision</div>
-      <div class="ig-value">${d.status || "—"}</div>
-      <div class="ig-label">Requester</div>
-      <div class="ig-value">${d.requesterName || "—"}</div>
-      <div class="ig-label">Requester Email</div>
-      <div class="ig-value">${d.requesterEmail || "—"}</div>
-      <div class="ig-label">Decided By</div>
-      <div class="ig-value">${d.decidedBy || "—"}</div>
-      <div class="ig-label">Decided At</div>
-      <div class="ig-value">${fmtDate(d.decidedAt)}</div>
-      <div class="ig-label">Decision Notes</div>
-      <div class="ig-value">${d.decisionNotes || "—"}</div>
-      <div class="ig-label">Generated At</div>
-      <div class="ig-value">${fmtDate(d.generatedAt)}</div>
-    </div>
-  </div>
-
-  <!-- Recommended Suppliers -->
-  <div class="info-box">
-    <div class="info-box-title">2. Recommended Suppliers</div>
-    ${recommendedRows
-      ? `<table class="data-table">
-          <thead>
-            <tr>
-              <th>Supplier</th><th>Item</th>
-              <th style="text-align:center">Qty</th>
-              <th style="text-align:right">Unit Price</th>
-              <th style="text-align:right">Total Price</th>
-            </tr>
-          </thead>
-          <tbody>${recommendedRows}</tbody>
-        </table>`
-      : `<p class="empty" style="padding:12px">No recommended suppliers.</p>`}
-  </div>
-
-  <!-- Total Per Supplier -->
-  <div class="info-box">
-    <div class="info-box-title">3. Total Amount Per Supplier</div>
-    ${supplierTotalRows
-      ? `<table class="data-table">
-          <thead>
-            <tr>
-              <th>Supplier</th>
-              <th style="text-align:right">Total Amount</th>
-            </tr>
-          </thead>
-          <tbody>${supplierTotalRows}</tbody>
-        </table>`
-      : `<p class="empty" style="padding:12px">—</p>`}
-    <div class="grand-total" style="margin:14px">
-      <span class="grand-total-label">Total Amount of Job</span>
-      <span class="grand-total-amount">Rs. ${parseFloat(d.totalAmountJob || 0).toFixed(2)}</span>
-    </div>
-  </div>
-
-  <!-- Rejected Suppliers -->
-  <div class="info-box">
-    <div class="info-box-title">4. Rejected / Other Suppliers</div>
-    ${rejectedRows
-      ? `<table class="data-table">
-          <thead>
-            <tr>
-              <th>Supplier</th><th>Item</th><th>Status</th><th>Remarks</th>
-            </tr>
-          </thead>
-          <tbody>${rejectedRows}</tbody>
-        </table>`
-      : `<p class="empty" style="padding:12px">No rejected suppliers.</p>`}
-  </div>
-
-  <!-- Compliance note -->
-  <p style="margin-top:1.5rem; font-size:11pt; font-style:italic; color:#333; line-height:1.6">
-    This committee report is prepared in accordance with the Wayamba University of Sri Lanka
-    procurement procedures. All decisions recorded herein are final pending higher authority approval.
-  </p>
-
-  <!-- Signatures -->
-  <div class="sig-block">
-    <div class="sig-row">
-      <div class="sig-col">
-        <div class="sig-line"></div>
-        <div class="sig-name">${d.decidedBy || "TEC Board"}</div>
-        <div class="sig-title">TEC Board Decision</div>
-        <div class="sig-subtitle">Technical Evaluation Committee</div>
-      </div>
-      <div class="sig-col">
-        <div class="sig-line"></div>
-        <div class="sig-title">Approved by</div>
-        <div class="sig-subtitle"><strong>${d.committeeType || "MINOR"} Committee</strong></div>
-        <div class="sig-subtitle">Procurement Committee</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Footer -->
-  <div class="footer">
-    <span>Wayamba University of Sri Lanka &mdash; Procurement System</span>
-    <span>Report: ${d.jobNumber} &mdash; Generated ${fmtDate(d.generatedAt)}</span>
-  </div>
-
-</div>
-</body>
-</html>`;
-
-    res.setHeader("Content-Type", "text/html");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="committee-report-${d.jobNumber}.html"`
-    );
-    res.send(html);
-  }),
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="committee-report-${d.jobNumber}.xlsx"`
+  );
+  await workbook.xlsx.write(res);
+  res.end();
+}),
 
   getPendingForCommittee: asyncHandler(async (req, res) => {
     const result = await committeeReportService.getPendingForCommittee(req.user);
     res.json({ data: result });
   }),
+  getCommitteeHistory: asyncHandler(async (req, res) => {
+  const result = await committeeReportService.getCommitteeHistory(req.user);
+  res.json({ data: result });
+}),
 
   getCommitteeApprovalDetail: asyncHandler(async (req, res) => {
     const result = await committeeReportService.getCommitteeApprovalDetail(
@@ -431,7 +320,6 @@ generatePurchaseOrders: asyncHandler(async (req, res) => {
     message: "Purchase Orders generated successfully",
   });
 }),
-
 downloadPurchaseOrder: asyncHandler(async (req, res) => {
   const pos = await committeeReportRepository.getPurchaseOrdersByJob(
     Number(req.params.jobId)
@@ -440,163 +328,238 @@ downloadPurchaseOrder: asyncHandler(async (req, res) => {
     return res.status(404).json({ message: "No purchase orders found" });
   }
 
+  const UNIVERSITY_VAT_NO = "409157602-2525";
   const logoBase64 = getLogoBase64();
-  const fmtDate = (v) => v
-    ? new Date(v).toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })
-    : "—";
+  const FONT = "Times New Roman";
+  const thin = { style: "thin" };
+  const allBorders = { top: thin, left: thin, bottom: thin, right: thin };
+  const fmtDate = (v) =>
+    v
+      ? new Date(v).toLocaleDateString("en-GB", {
+          day: "2-digit", month: "short", year: "numeric",
+        })
+      : "";
 
-  const allPoHtml = pos.map((po) => {
+  const workbook = new ExcelJS.Workbook();
+
+  let logoImageId = null;
+  if (logoBase64) {
+    const match = logoBase64.match(/^data:image\/(\w+);base64,(.+)$/);
+    if (match) {
+      const ext = match[1] === "jpg" ? "jpeg" : match[1];
+      logoImageId = workbook.addImage({ base64: match[2], extension: ext });
+    }
+  }
+
+  for (const po of pos) {
     const items = typeof po.items === "string" ? JSON.parse(po.items) : po.items;
-    const itemRows = items.map((it) => `
-      <tr>
-        <td>${it.itemName}</td>
-        <td style="text-align:center">${it.quantity}</td>
-        <td style="text-align:right">Rs. ${parseFloat(it.unitPrice || 0).toFixed(2)}</td>
-        <td style="text-align:right">Rs. ${parseFloat(it.totalPrice || 0).toFixed(2)}</td>
-      </tr>`).join("");
+    const sheet = workbook.addWorksheet(po.po_number.slice(0, 31));
 
-    return `
-    <div class="page">
-      <div class="letter-header-block">
-        ${logoBase64
-          ? `<img src="${logoBase64}" alt="Wayamba University" />`
-          : `<div class="logo-placeholder">WU</div>`}
-        <div>
-          <div class="uni-name">WAYAMBA UNIVERSITY OF SRI LANKA</div>
-          <div class="uni-sub">Procurement Department — Supply Branch</div>
-        </div>
-      </div>
-      <hr class="header-underline" />
-      <div class="ref-row">
-        <div class="ref-left">
-          <div class="doc-title">PURCHASE ORDER</div>
-          <div class="doc-sub">Official Procurement Document</div>
-        </div>
-        <div class="ref-right">
-          <div class="po-number">${po.po_number}</div>
-          <div class="po-date">Date: ${fmtDate(po.created_at)}</div>
-        </div>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">1. Supplier Details</div>
-        <div class="info-grid">
-          <div class="ig-label">To (Supplier)</div>
-          <div class="ig-value"><strong>${po.supplier_name}</strong></div>
-          <div class="ig-label">Email</div>
-          <div class="ig-value">${po.supplier_email || "—"}</div>
-          <div class="ig-label">Address</div>
-          <div class="ig-value">${po.supplier_address || "—"}</div>
-        </div>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">2. Order Information</div>
-        <div class="info-grid">
-          <div class="ig-label">PO Number</div>
-          <div class="ig-value">${po.po_number}</div>
-          <div class="ig-label">Requesting Office</div>
-          <div class="ig-value">${po.requesting_office}</div>
-          <div class="ig-label">Delivery Location</div>
-          <div class="ig-value">${po.delivery_location}</div>
-          <div class="ig-label">Delivery Deadline</div>
-          <div class="ig-value">${fmtDate(po.delivery_deadline)}</div>
-          <div class="ig-label">Payment Terms</div>
-          <div class="ig-value">${po.payment_terms}</div>
-        </div>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">3. Item Details</div>
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Item Description</th>
-              <th style="text-align:center">Qty</th>
-              <th style="text-align:right">Unit Price</th>
-              <th style="text-align:right">Total Price</th>
-            </tr>
-          </thead>
-          <tbody>${itemRows}</tbody>
-          <tfoot>
-            <tr class="total-row">
-              <td colspan="3" style="text-align:right;font-weight:700">Total Amount</td>
-              <td style="text-align:right;font-weight:700">Rs. ${parseFloat(po.total_amount).toFixed(2)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      ${po.notes ? `
-      <div class="info-box">
-        <div class="info-box-title">4. Additional Notes</div>
-        <div style="padding:12px 16px;font-size:11pt">${po.notes}</div>
-      </div>` : ""}
-      <div class="sig-block">
-        <div class="sig-row">
-          <div class="sig-col">
-            <div class="sig-line"></div>
-            <div class="sig-title">Authorized by</div>
-            <div class="sig-subtitle">Supply Branch</div>
-            <div class="sig-subtitle">Wayamba University of Sri Lanka</div>
-          </div>
-          <div class="sig-col">
-            <div class="sig-line"></div>
-            <div class="sig-title">Received by</div>
-            <div class="sig-subtitle">${po.supplier_name}</div>
-          </div>
-        </div>
-      </div>
-      <div class="footer">
-        <span>Wayamba University of Sri Lanka — Procurement System</span>
-        <span>${po.po_number} — Generated ${fmtDate(po.created_at)}</span>
-      </div>
-    </div>`;
-  }).join('<div style="page-break-after:always"></div>');
+    sheet.columns = [
+      { width: 12 }, { width: 14 }, { width: 30 },
+      { width: 14 }, { width: 18 }, { width: 18 }, { width: 18 },
+    ];
+    sheet.pageSetup = {
+      orientation: "portrait",
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+      margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 },
+    };
 
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8"/>
-  <title>Purchase Orders</title>
-  <style>
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body { font-family:'Times New Roman',Times,serif; color:#111; background:#f0f2f5; padding:40px 24px; font-size:13pt; line-height:1.7; }
-    .page { background:white; max-width:860px; margin:0 auto 40px; padding:48px 56px; box-shadow:0 4px 32px rgba(0,0,0,0.15); border-radius:4px; }
-    .letter-header-block { display:flex; flex-direction:column; align-items:center; padding-bottom:14px; border-bottom:2px solid #1a3a6e; margin-bottom:6px; text-align:center; }
-    .letter-header-block img { width:80px; height:80px; object-fit:contain; margin-bottom:8px; }
-    .logo-placeholder { width:80px; height:80px; background:#1a3a6e; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:20px; margin-bottom:8px; }
-    .uni-name { font-size:16pt; font-weight:700; color:#1a3a6e; }
-    .uni-sub { font-size:10pt; color:#555; margin-top:4px; }
-    .header-underline { border:none; border-top:1px solid #1a3a6e; margin-bottom:20px; }
-    .ref-row { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:22px; }
-    .ref-left .doc-title { font-size:14pt; font-weight:700; color:#1a3a6e; margin-bottom:4px; }
-    .ref-left .doc-sub { font-size:10pt; color:#555; }
-    .ref-right { text-align:right; }
-    .po-number { font-size:16pt; font-weight:700; color:#1a3a6e; }
-    .po-date { font-size:10pt; color:#555; margin-top:4px; }
-    .info-box { border:1px solid #b0b8cc; border-radius:4px; margin-bottom:22px; overflow:hidden; }
-    .info-box-title { background:#1a3a6e; color:white; font-size:10pt; font-weight:700; letter-spacing:0.8px; text-transform:uppercase; padding:6px 12px; }
-    .info-grid { display:grid; grid-template-columns:220px 1fr; }
-    .ig-label { padding:7px 12px; font-weight:700; font-size:11pt; border-bottom:1px solid #dde; background:#f3f5f9; color:#1a3a6e; }
-    .ig-value { padding:7px 12px; font-size:11pt; border-bottom:1px solid #dde; border-left:1px solid #dde; }
-    .data-table { width:100%; border-collapse:collapse; font-size:11pt; }
-    .data-table th { background:#1a3a6e; color:white; padding:8px 10px; text-align:left; font-weight:700; font-size:10pt; }
-    .data-table td { padding:7px 10px; border-bottom:1px solid #dde; }
-    .data-table tbody tr:nth-child(even) td { background:#f5f7fb; }
-    .total-row td { background:#e8edf5 !important; font-weight:700; border-top:2px solid #1a3a6e; }
-    .sig-block { margin-top:48px; }
-    .sig-row { display:flex; justify-content:space-between; gap:40px; margin-top:10px; }
-    .sig-col { flex:1; }
-    .sig-line { border-bottom:1.5px solid #333; width:240px; height:50px; margin-bottom:6px; }
-    .sig-title { font-size:10pt; color:#333; }
-    .sig-subtitle { font-size:10pt; color:#444; }
-    .footer { margin-top:40px; border-top:1px solid #dde; padding-top:12px; display:flex; justify-content:space-between; font-size:10pt; color:#94a3b8; }
-    @media print { body { background:white; padding:0; } .page { box-shadow:none; } }
-  </style>
-</head>
-<body>${allPoHtml}</body>
-</html>`;
+    const merge = (range, value, { size = 11, bold = false, italic = false, align = "left", wrap = false, color = null, underline = false } = {}) => {
+      sheet.mergeCells(range);
+      const c = sheet.getCell(range.split(":")[0]);
+      c.value = value;
+      c.font = { name: FONT, size, bold, italic, underline, color: color ? { argb: color } : undefined };
+      c.alignment = { horizontal: align, vertical: "middle", wrapText: wrap };
+      return c;
+    };
 
-  res.setHeader("Content-Type", "text/html");
-  res.setHeader("Content-Disposition", `attachment; filename="purchase-orders-${Date.now()}.html"`);
-  res.send(html);
+    let r = 1;
+
+    // ── Row 1-2: Order No / VAT No (left) + Logo + University name (right) ──
+    merge(`A${r}:A${r}`, "Order No", { bold: true });
+    merge(`B${r}:C${r}`, po.po_number, { bold: true, italic: true });
+    if (logoImageId !== null) {
+      sheet.addImage(logoImageId, {
+        tl: { col: 3.1, row: r - 0.9 },
+        ext: { width: 65, height: 65 },
+      });
+    }
+    merge(`E${r}:G${r}`, "WAYAMBA UNIVERSITY OF SRI LANKA", { size: 14, bold: true, align: "center" });
+    r++;
+
+    merge(`A${r}:A${r}`, "VAT No", { bold: true });
+    merge(`B${r}:C${r}`, UNIVERSITY_VAT_NO);
+    merge(`E${r}:G${r}`, po.university_campus || "", { size: 12, bold: true, align: "center" });
+    r++;
+
+    merge(`E${r}:G${r}`, "PURCHASE ORDER FOR STORES & SERVICES", { size: 11, bold: true, align: "center" });
+    r += 2;
+
+    merge(`A${r}:G${r}`,
+      `All invoices for goods supplied or services performed on this indent should be sent in duplicate direct to the bursar, Wayamba University of Sri Lanka${po.university_campus ? ", " + po.university_campus : ""}.`,
+      { size: 10, wrap: true });
+    r += 2;
+
+    // ── Supplier box (left, red italic) + For Office Use box (right) ──
+    const boxStartRow = r;
+    merge(`A${r}:D${r}`, po.supplier_name || "", { bold: true, italic: true, color: "FFCC0000" });
+    merge(`E${r}:E${r}`, "For Office Use", { bold: true, underline: true });
+    r++;
+    merge(`A${r}:D${r}`, po.supplier_address || "", { italic: true, color: "FFCC0000", wrap: true });
+    merge(`E${r}:E${r}`, "File No", { bold: true });
+    merge(`F${r}:G${r}`, `:- ${po.job_number}`);
+    r++;
+    merge(`A${r}:D${r}`, po.supplier_mobile ? `Tel:-${po.supplier_mobile}` : "", { italic: true, color: "FFCC0000" });
+    merge(`E${r}:E${r}`, "Approval", { bold: true });
+    merge(`F${r}:G${r}`, ":-");
+    r++;
+    merge(`A${r}:D${r}`, "", {});
+    merge(`E${r}:E${r}`, "Supply committee No", { bold: true });
+    merge(`F${r}:G${r}`, `:- ${po.job_number}`);
+    r++;
+    merge(`A${r}:D${r}`, "", {});
+    merge(`E${r}:E${r}`, "Funded by", { bold: true, color: "FFCC0000" });
+    merge(`F${r}:G${r}`, "", { color: "FFCC0000" });
+    r++;
+    merge(`A${r}:D${r}`, "", {});
+    merge(`E${r}:E${r}`, "P.O Book Ref", { bold: true });
+    merge(`F${r}:G${r}`, "(Page No.        )");
+    r++;
+    for (let br = boxStartRow; br < r; br++) {
+      sheet.getCell(`A${br}`).border = { top: thin, left: thin, bottom: thin };
+      sheet.getCell(`D${br}`).border = { top: thin, right: thin, bottom: thin };
+      sheet.getCell(`E${br}`).border = { top: thin, left: thin, bottom: thin };
+      sheet.getCell(`G${br}`).border = { top: thin, right: thin, bottom: thin };
+    }
+    r++;
+
+    merge(`A${r}:G${r}`, "Please supply the under mentioned goods/ Services together with your advice to;", { size: 10 });
+    r += 2;
+
+    merge(`A${r}:G${r}`, po.requesting_office_title || "", { bold: true, italic: true, align: "center", color: "FFCC0000" });
+    r++;
+    merge(`A${r}:G${r}`, `Wayamba University of Sri Lanka${po.university_campus ? ", " + po.university_campus : ""}`, { bold: true, italic: true, align: "center" });
+    r += 2;
+
+    merge(`A${r}:G${r}`, `This order has the reference to your response for our quotation No :- ${po.job_number}`, { bold: true });
+    r++;
+
+    const headers = ["Item\nNo.", "Quantity", "Description of Articles", "Rate", "Unit Value with\n18% VAT", "Total Value without\n18% VAT", "Total with VAT\n(Rs.)"];
+    headers.forEach((h, i) => {
+      const cell = sheet.getCell(r, i + 1);
+      cell.value = h;
+      cell.font = { name: FONT, bold: true, size: 10 };
+      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      cell.border = allBorders;
+    });
+    sheet.getRow(r).height = 40;
+    r++;
+
+    let totalWithoutVat = 0;
+    items.forEach((it, idx) => {
+      const rate = parseFloat(it.unitPrice || 0);
+      const qty = parseFloat(it.quantity || 1);
+      const unitWithVat = rate * 1.18;
+      const totalNoVat = rate * qty;
+      const totalWithVat = unitWithVat * qty;
+      totalWithoutVat += totalNoVat;
+
+      const rowVals = [idx + 1, qty, it.itemName, rate, unitWithVat, totalNoVat, totalWithVat];
+      rowVals.forEach((v, i) => {
+        const cell = sheet.getCell(r, i + 1);
+        cell.value = v;
+        cell.font = { name: FONT, size: 10 };
+        cell.border = allBorders;
+        if (i >= 3) cell.numFmt = "#,##0.00";
+        cell.alignment = { vertical: "middle", wrapText: true, horizontal: i === 2 ? "left" : "center" };
+      });
+      r++;
+    });
+
+    merge(`C${r}:G${r}`, "Note:-01  This Item/s to be supplied within the delivery deadline stated below.", { size: 9 });
+    r++;
+    merge(`C${r}:G${r}`, "Note:-02  If you are registered for VAT, please send a Tax Invoice and show the VAT value separately.", { size: 9 });
+    r++;
+
+    const vat = totalWithoutVat * 0.18;
+    const totalWithVat = totalWithoutVat + vat;
+
+    merge(`A${r}:E${r}`, "Total without 18% VAT", { bold: true, align: "right" });
+    sheet.getCell(`F${r}`).value = totalWithoutVat;
+    sheet.getCell(`F${r}`).numFmt = "#,##0.00";
+    sheet.getCell(`F${r}`).font = { name: FONT, bold: true };
+    sheet.getCell(`F${r}`).border = allBorders;
+    r++;
+
+    merge(`A${r}:E${r}`, "18% VAT", { bold: true, align: "right" });
+    sheet.getCell(`F${r}`).value = vat;
+    sheet.getCell(`F${r}`).numFmt = "#,##0.00";
+    sheet.getCell(`F${r}`).font = { name: FONT, bold: true };
+    sheet.getCell(`F${r}`).border = allBorders;
+    r++;
+
+    merge(`A${r}:E${r}`, "Total with VAT", { bold: true, align: "right" });
+    sheet.getCell(`F${r}`).value = totalWithVat;
+    sheet.getCell(`F${r}`).numFmt = "#,##0.00";
+    sheet.getCell(`F${r}`).font = { name: FONT, bold: true };
+    sheet.getCell(`F${r}`).border = allBorders;
+    sheet.getCell(`G${r}`).value = totalWithVat;
+    sheet.getCell(`G${r}`).numFmt = "#,##0.00";
+    sheet.getCell(`G${r}`).font = { name: FONT, bold: true };
+    sheet.getCell(`G${r}`).border = allBorders;
+    r += 2;
+
+    merge(`A${r}:B${r}`, "Delivery Location:", { bold: true });
+    merge(`C${r}:D${r}`, po.delivery_location || "");
+    merge(`E${r}:E${r}`, "Delivery Deadline:", { bold: true });
+    merge(`F${r}:G${r}`, fmtDate(po.delivery_deadline));
+    r++;
+    merge(`A${r}:B${r}`, "Payment Terms:", { bold: true });
+    merge(`C${r}:D${r}`, po.payment_terms || "");
+    r++;
+    if (po.notes) {
+      merge(`A${r}:B${r}`, "Notes:", { bold: true });
+      merge(`C${r}:G${r}`, po.notes, { wrap: true });
+      r++;
+    }
+    r += 2;
+
+    merge(`A${r}:A${r}`, "..................", {});
+    merge(`C${r}:C${r}`, "..................", {});
+    merge(`E${r}:E${r}`, "..................", {});
+    merge(`F${r}:G${r}`, "..................", {});
+    r++;
+    merge(`A${r}:A${r}`, "Prepared By", { size: 9 });
+    merge(`C${r}:C${r}`, "Checked By", { size: 9 });
+    merge(`E${r}:E${r}`, "Purchasing Officer", { size: 9 });
+    merge(`F${r}:G${r}`, "Deputy Bursar/Supplies", { size: 9 });
+    r++;
+    merge(`F${r}:G${r}`, fmtDate(po.created_at), { size: 9 });
+    r += 2;
+
+    merge(`A${r}:G${r}`, `Copy:- ${po.requesting_office || ""}`, { size: 9 });
+    r++;
+    merge(`A${r}:G${r}`, "If not delivered within the specified period, please inform to supplies division.", { size: 9, bold: true });
+    r++;
+    ["Office Copy", "Payment Copy", "File Copy", "P/O"].forEach((label) => {
+      merge(`B${r}:B${r}`, label, { size: 9 });
+      r++;
+    });
+  }
+
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="purchase-orders-${req.params.jobId}.xlsx"`
+  );
+  await workbook.xlsx.write(res);
+  res.end();
 }),
 getCommitteeApprovedJobDetail: asyncHandler(async (req, res) => {
   const result = await committeeReportService.getCommitteeApprovedJobDetail(

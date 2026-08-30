@@ -6,32 +6,17 @@ const getYYMMDD = (date) => {
   return `${year}${month}${day}`;
 };
 
-export const buildJobNumber = ({ method, year, serial, date }) => {
-  const ymd = date ? getYYMMDD(date) : getYYMMDD(new Date());
-  return `${method}-${ymd}-${String(serial).padStart(3, "0")}`;
+// New format: {Year}/WU/{ProcurementMethod}/{Serial}
+// e.g. 2026/WU/SQ/013
+// `serial` keeps incrementing per (procurement_method, year) as already
+// handled in jobRepository.js — this function only changes the display format.
+export const buildJobNumber = ({ method, year, serial }) => {
+  const y = year || new Date().getFullYear();
+  return `${y}/WU/${method}/${String(serial).padStart(3, "0")}`;
 };
 
-export const buildRequestNumber = ({ year, facultyCode, departmentCode, serial, date }) => {
-  const d = date instanceof Date ? date : new Date();
-  const fullYear = d.getFullYear();
-  return `${fullYear}-${facultyCode}-${departmentCode}-${String(serial).padStart(3, "0")}`;
-};
-
-export const buildICTDirectorRequestNumber = ({ year, premises, serial, date }) => {
-  const d = date instanceof Date ? date : new Date();
-  const fullYear = d.getFullYear();
-  const prefix = premises === "KULIYAPITIYA" ? "KID" : "MID";
-  return `${fullYear}-${prefix}-${String(serial).padStart(3, "0")}`;
-};
-
-export const buildRegistrarRequestNumber = ({ serial, date }) => {
-  const d = date instanceof Date ? date : new Date();
-  const fullYear = d.getFullYear();
-  return `${fullYear}-REGISTRAR-${String(serial).padStart(3, "0")}`;
-};
-
-export const buildVCRequestNumber = ({ serial, date }) => {
-  const d = date instanceof Date ? date : new Date();
-  const fullYear = d.getFullYear();
-  return `${fullYear}-VC-${String(serial).padStart(3, "0")}`;
+export const buildRequestNumber = ({ facultyCode, departmentCode, serial, date }) => {
+  const ymd = getYYMMDD(date);
+  const prefix = departmentCode ? `${facultyCode}-${departmentCode}` : facultyCode;
+  return `${prefix}-${ymd}-${String(serial).padStart(3, "0")}`;
 };

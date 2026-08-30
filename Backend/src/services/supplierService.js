@@ -2,6 +2,10 @@ import { supplierRepository } from "../repositories/supplierRepository.js";
 import { ApiError } from "../utils/apiError.js";
 import { USER_ROLES } from "../utils/constants.js";
 
+const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()).includes(p);
+const isSupplyBranch = (user) =>
+  hasPerm(user, "VIEW_PROCUREMENT") || hasPerm(user, "MANAGE_QUOTATIONS") || hasPerm(user, "MANAGE_SUPPLIERS");
+
 const SUPPLIER_CATEGORIES = [
   "IT Equipment",
   "Electrical Equipment",
@@ -12,7 +16,7 @@ const SUPPLIER_CATEGORIES = [
 
 export const supplierService = {
   async registerSupplier(user, { name, email, mobileNo, whatsappNo, category, address, notes }) {
-    if (user.role !== USER_ROLES.ADMIN && user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only admin or supply branch can register suppliers");
     }
 
@@ -56,7 +60,7 @@ export const supplierService = {
   },
 
   async updateSupplier(user, supplierId, updateData) {
-    if (user.role !== USER_ROLES.ADMIN && user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only admin or supply branch can update suppliers");
     }
 
@@ -68,7 +72,7 @@ export const supplierService = {
   },
 
   async deactivateSupplier(user, supplierId) {
-    if (user.role !== USER_ROLES.ADMIN && user.role !== USER_ROLES.SUPPLY_BRANCH) {
+    if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only admin or supply branch can deactivate suppliers");
     }
 

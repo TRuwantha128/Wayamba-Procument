@@ -9,9 +9,9 @@ const ROLE_HIERARCHY = ["REGISTRAR", "BURSAR", "VICE_CHANCELLOR"];
 
 export const approvalService = {
   async selectApprovers(user, requestId, payload) {
-    if (user.role !== USER_ROLES.DEAN) {
-      throw new ApiError(403, "Only Dean can select next approvers");
-    }
+    if (!user.permissions?.includes("MPP_VERIFICATION_CHECKS")) {
+  throw new ApiError(403, "You do not have permission to route approvers");
+}
 
     const request = await requestRepository.findById(requestId);
     if (!request) {
@@ -89,9 +89,7 @@ export const approvalService = {
   },
 
   async decide(user, requestId, payload) {
-    if (!APPROVER_ROLES.includes(user.role)) {
-      throw new ApiError(403, "Only approval officials can make this decision");
-    }
+    
 
     const request = await requestRepository.findById(requestId);
     if (!request) {
@@ -215,4 +213,52 @@ export const approvalService = {
     if (!request) throw new ApiError(404, "Request not found");
     return approvalRepository.getRejectionReason(request.id);
   },
+  async decideTypeApproval(user, requestId, payload) {
+  const request = await requestRepository.findById(requestId);
+  if (!request) throw new ApiError(404, "Request not found");
+
+  await approvalRepository.decideTypeApproval({
+    purchaseRequestId: request.id,
+    approverId: user.id,
+    itemType: payload.itemType,
+    decision: payload.decision,
+    comments: payload.comments || payload.notes || null,
+  });
+
+  const complete = await approvalRepository.checkAllTypeApprovalsComplete(request.id);
+
+  if (complete.allApproved) {
+    await requestRepository.updateStatus(request.id, REQUEST_STATUS.APPROVAL_PENDING);
+    await approvalRepository.activateFirstApprover(request.id);
+  } else if (complete.rejectedCount > 0) {
+    await requestRepository.updateStatus(request.id, REQUEST_STATUS.SPEC_REWORK_REQUESTED);
+  }
+
+  return { success: true };
+},
+async myHistory(userId) {
+  const { specificationRepository } = await import("../repositories/specificationRepository.js");
+  const [approvalHistory, specHistory] = await Promise.all([
+    approvalRepository.listHistoryByApprover(userId),
+    specificationRepository.listHistoryByChecker(userId),
+  ]);
+
+  const normalizedApprovals = approvalHistory.map((r) => ({
+    source_type: "APPROVAL",
+    record_id: r.approval_id,
+    decision: r.decision,
+    comments: r.comments,
+    decided_at: r.decided_at,
+    request_id_num: r.request_id_num,
+    request_id: r.request_id,
+    item_name: r.item_name,
+    department: r.department,
+    estimated_cost: r.estimated_cost,
+    items: r.items,
+  }));
+
+  const combined = [...normalizedApprovals, ...specHistory];
+  combined.sort((a, b) => new Date(b.decided_at || 0) - new Date(a.decided_at || 0));
+  return combined;
+},
 };

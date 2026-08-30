@@ -7,11 +7,6 @@ import Button from "../components/Button";
 import Alert from "../components/Alert";
 import "./Dashboard.css";
 
-const ICT_DIRECTOR_ROLES = [
-  "DIRECTOR_ICT_KULIYAPITIYA",
-  "DIRECTOR_ICT_MAKANDURA",
-];
-
 const ROLE_LABELS = {
   DEAN: "Dean",
   REGISTRAR: "Registrar",
@@ -22,9 +17,17 @@ const ROLE_LABELS = {
   SPECIFICATION_CHECKER: "Specification Checker",
   MAINTENANCE_ENGINEER: "Maintenance Engineer",
   SUPPLY_BRANCH: "Supply Branch",
+  WORKS_ENGINEER: "Works Engineer",
 };
 
-const getRoleLabel = (role) => ROLE_LABELS[role] || role;
+const getRoleLabel = (role) => {
+  if (ROLE_LABELS[role]) return ROLE_LABELS[role];
+  if (!role) return role;
+  return role
+    .split("_")
+    .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
+    .join(" ");
+};
 
 const getSmartStatus = (req) => {
   const { status, active_approver_role, rejected_by_role, clarification_by_role } = req;
@@ -32,9 +35,15 @@ const getSmartStatus = (req) => {
     case "SUBMITTED":
       return { label: "Submitted", badge: "badge-info" };
     case "SPEC_REVIEW_PENDING":
-      return { label: "Pending ICT Director Review", badge: "badge-warning" };
+      if (req.specification_checker_role) {
+        return { label: `Awaiting ${getRoleLabel(req.specification_checker_role)} Approval`, badge: "badge-warning" };
+      }
+      return { label: "Pending Specification Review", badge: "badge-warning" };
     case "SPEC_REWORK_REQUESTED":
-      return { label: "Rework Requested by ICT Director", badge: "badge-warning" };
+      if (req.specification_checker_role) {
+        return { label: `Rework Requested by ${getRoleLabel(req.specification_checker_role)}`, badge: "badge-warning" };
+      }
+      return { label: "Rework Requested", badge: "badge-warning" };
     case "SPEC_RETURNED_TO_REQUESTER":
       return { label: "Returned — Action Required", badge: "badge-purple" };
     case "SPEC_CONFIRMED_BY_REQUESTER":
@@ -94,53 +103,78 @@ export default function Dashboard({ user, forceEndpoint }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [lastEndpoint, setLastEndpoint] = useState("");
 
-  const isICTDirector = ICT_DIRECTOR_ROLES.includes(user?.role);
-  const isDean = user?.role === "DEAN";
+  // ── Permission-based flags (no hardcoded roles) ──────────────────────────
+  const permissions = user?.permissions || [];
+  const hasPerm = (p) => permissions.map((x) => x.toUpperCase()).includes(p.toUpperCase());
+
   const isMyRequestsView = !!forceEndpoint;
-  const isTecBoard = user?.role === "TEC_BOARD_MEMBER";
-  const isCommitteeMember =
-    user?.role === "MINOR_COMMITTEE_MEMBER" || user?.role === "MAJOR_COMMITTEE_MEMBER";
+  const isRequesterPerm = hasPerm("SUBMIT_REQUESTS");
+  const isApprover = hasPerm("APPROVE_REQUESTS");
+  const isSpecChecker = hasPerm("MANAGE_SPECIFICATIONS");
+  const isSupplyBranch = user?.work_queue_type === "PROCUREMENT";
+  const isTecBoard = user?.work_queue_type === "TEC_BOARD";
+  const isCommitteeMember = user?.work_queue_type === "COMMITTEE";
+  const isSubjectClerk = user?.work_queue_type === "DELIVERY";
+
+  // Requester status is derived from permissions/endpoint, not a hardcoded role list —
+  // so any admin-created role with SUBMIT_REQUESTS works automatically.
+  const isRequester = isMyRequestsView || isRequesterPerm || lastEndpoint === "/requests/mine";
 
   useEffect(() => {
     loadRequests();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.role, forceEndpoint]);
 
   const loadRequests = async () => {
+    setLoading(true);
+    setError("");
     try {
       let endpoint = forceEndpoint || "/requests/mine";
+      let preloadedData = null;
 
-      if (!forceEndpoint) {
-        if (user?.role === "REQUESTING_OFFICER") {
-          endpoint = "/requests/mine";
-        } else if (["DEAN", "REGISTRAR", "BURSAR", "VICE_CHANCELLOR"].includes(user?.role)) {
+     if (!forceEndpoint) {
+        const wq = user?.work_queue_type;
+
+        if (wq === "APPROVALS") {
+          try {
+            const pendingRes = await api.get("/approvals/mine/pending");
+            preloadedData = pendingRes.data.data || pendingRes.data || [];
+          } catch {
+            preloadedData = [];
+          }
           endpoint = "/approvals/mine/pending";
-        } else if ([
-          "DIRECTOR_ICT_KULIYAPITIYA",
-          "DIRECTOR_ICT_MAKANDURA",
-          "MAINTENANCE_ENGINEER",
-          "SPECIFICATION_CHECKER",
-        ].includes(user?.role)) {
+        } else if (wq === "SPEC_REVIEW") {
+          try {
+            const specRes = await api.get("/requests/assigned/specification");
+            const specData = specRes.data.data || specRes.data || [];
+            preloadedData = Array.isArray(specData) ? specData : [];
+          } catch {
+            preloadedData = [];
+          }
           endpoint = "/requests/assigned/specification";
-        } else if (user?.role === "SUPPLY_BRANCH") {
+        } else if (wq === "PROCUREMENT") {
           endpoint = "/requests/approved/without-jobs";
-        } else if (user?.role === "SUBJECT_CLERK") {
+        } else if (wq === "DELIVERY") {
           endpoint = "/procurement/jobs/assigned";
-        } else if (user?.role === "TEC_BOARD_MEMBER") {
+        } else if (wq === "TEC_BOARD") {
           endpoint = "/tec-board/schedules/all";
-        } else if (isCommitteeMember) {
+        } else if (wq === "COMMITTEE") {
           endpoint = "/committee-reports/pending";
+        } else {
+          endpoint = "/requests/mine";
         }
       }
 
-      const response = await api.get(endpoint);
+      setLastEndpoint(endpoint);
+
+      const response = preloadedData
+        ? { data: { data: preloadedData } }
+        : await api.get(endpoint);
       let data = response.data.data || response.data;
 
-      if (
-        user?.role === "SUBJECT_CLERK" ||
-        user?.role === "TEC_BOARD_MEMBER" ||
-        isCommitteeMember
-      ) {
+      if (isSubjectClerk || isTecBoard || isCommitteeMember) {
         setRequests(Array.isArray(data) ? data : []);
       } else if (Array.isArray(data)) {
         const requestsWithItems = await Promise.all(
@@ -169,19 +203,19 @@ export default function Dashboard({ user, forceEndpoint }) {
     if (isMyRequestsView) return "My Submitted Requests";
     if (isTecBoard) return "TEC Schedules";
     if (isCommitteeMember) return "Pending Committee Reports";
-    if (user?.role === "SUBJECT_CLERK") return "My Assigned Jobs";
-    if (isICTDirector) return "Pending Work";
-    if (isDean) return "Pending Approvals";
-    if (["REGISTRAR", "BURSAR", "VICE_CHANCELLOR"].includes(user?.role)) return "Pending Approvals";
-    if (user?.role === "SUPPLY_BRANCH") return "Pending Work";
-    if (user?.role === "MAINTENANCE_ENGINEER" || user?.role === "SPECIFICATION_CHECKER") return "Pending Work";
+    if (isSubjectClerk) return "My Assigned Jobs";
+    if (requests.some((r) => r.decision === "PENDING" || r.approver_role)) return "Pending Approvals";
+    if (isSpecChecker) return "Pending Work";
+    if (isApprover) return "Pending Approvals";
+    if (isSupplyBranch) return "Pending Work";
+    if (lastEndpoint === "/requests/assigned/specification") return "Pending Work";
+    if (lastEndpoint === "/approvals/mine/pending") return "Pending Approvals";
+    if (isRequester) return "My Requests";
     return "My Work";
   };
 
-  const showNewRequestBtn =
-    user?.role === "REQUESTING_OFFICER" ||
-    (isICTDirector && isMyRequestsView) ||
-    (isDean && isMyRequestsView);
+  // Any requester-type view gets the New Request button
+  const showNewRequestBtn = isRequester;
 
   return (
     <div className="dashboard">
@@ -239,7 +273,7 @@ export default function Dashboard({ user, forceEndpoint }) {
                     <th>Sent At</th>
                     <th>Status</th>
                   </>
-                ) : user?.role === "SUBJECT_CLERK" ? (
+                ) : isSubjectClerk ? (
                   <>
                     <th>Job Number</th>
                     <th>Method</th>
@@ -273,7 +307,7 @@ export default function Dashboard({ user, forceEndpoint }) {
                             {req.committeeType}
                           </span>
                         </td>
-                        <td>MYR {parseFloat(req.totalAmountJob || 0).toFixed(2)}</td>
+                        <td>Rs. {parseFloat(req.totalAmountJob || 0).toFixed(2)}</td>
                         <td>
                           {req.generatedAt
                             ? new Date(req.generatedAt).toLocaleDateString("en-GB", {
@@ -313,7 +347,7 @@ export default function Dashboard({ user, forceEndpoint }) {
                           </span>
                         </td>
                       </>
-                    ) : user?.role === "SUBJECT_CLERK" ? (
+                    ) : isSubjectClerk ? (
                       <>
                         <td><strong>{req.job_number}</strong></td>
                         <td>{req.procurement_method}</td>

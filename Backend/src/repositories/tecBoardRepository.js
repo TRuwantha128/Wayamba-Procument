@@ -43,10 +43,10 @@ export const tecBoardRepository = {
     return result.rows;
   },
 
-  async listAllMembers() {
+ async listAllMembers() {
     const result = await db.query(
       `SELECT tbm.id, tbm.user_id, tbm.specialization, tbm.designation, tbm.department, tbm.member_type,
-              tbm.is_active, u.full_name, u.email, u.role, tbm.created_at
+              tbm.is_active, u.full_name, u.email, u.role, u.status, tbm.created_at
        FROM tec_board_members tbm
        JOIN users u ON tbm.user_id = u.id
        ORDER BY tbm.is_active DESC, u.full_name ASC`
@@ -239,4 +239,35 @@ export const tecBoardRepository = {
     );
     return result.rows;
   },
+  async upsertMemberDecision(scheduleId, memberId, decision, notes) {
+  const result = await db.query(
+    `INSERT INTO tec_schedule_decisions (tec_schedule_id, tec_member_id, decision, notes, decided_at)
+     VALUES ($1, $2, $3, $4, NOW())
+     ON CONFLICT (tec_schedule_id, tec_member_id)
+     DO UPDATE SET decision = $3, notes = $4, decided_at = NOW()
+     RETURNING *`,
+    [scheduleId, memberId, decision, notes]
+  );
+  return result.rows[0];
+},
+
+async getMemberDecisionsBySchedule(scheduleId) {
+  const result = await db.query(
+    `SELECT tsd.tec_member_id, tsd.decision, tsd.notes, tsd.decided_at, u.full_name, tbm.user_id
+     FROM tec_schedule_decisions tsd
+     JOIN tec_board_members tbm ON tbm.id = tsd.tec_member_id
+     JOIN users u ON u.id = tbm.user_id
+     WHERE tsd.tec_schedule_id = $1
+     ORDER BY tsd.decided_at ASC`,
+    [scheduleId]
+  );
+  return result.rows;
+},
+
+async countActiveMembers() {
+  const result = await db.query(
+    `SELECT COUNT(*) as count FROM tec_board_members WHERE is_active = TRUE`
+  );
+  return parseInt(result.rows[0].count, 10);
+},
 };

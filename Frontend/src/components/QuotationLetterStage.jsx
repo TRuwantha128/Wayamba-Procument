@@ -4,6 +4,21 @@ import Alert from "../components/Alert";
 import universityLogo from "../assets/1.jpeg";
 import "./QuotationLetterStage.css";
 
+const TERMS_HTML = [
+  "Please indicate the TAXES separately if you are quoting for same.",
+  "Please ensure to indicate the Trade Name and Country of Origin, failing which the quotation will not be entertained.",
+  "State the maximum validity period of your quotation. <strong>(Minimum of 02 months' validity period should be given).</strong>",
+  "Free transport to the University by the supplier.",
+  "Fax quotations are not entertained if the originals are not submitted before the due date.",
+  "Any alteration in the rates should be authenticated by the supplier.",
+  "For further details, contact who has signed above, over the Telephone No. 037-2283617.",
+  "<strong>Quotation No, and the Closing Date should be marked on the top left corner of the envelope.</strong>",
+  "Price in both figures and word should clearly be indicated in the annexed form.",
+  "Supplier should be prepared to supply the quoted items <strong>within one month after placing the order.</strong> If not action will be taken to black-list, the Registered Suppliers list in future.",
+  "Please indicate the Warranty period.",
+  "University of Wayamba VAT No. 4091-57602-2525. <em><u>Please indicate your VAT Number in your quotation</u></em>. <strong>Declaration of VAT registration number is a mandatory requirement for determination of tenders and any tendered who do not declare his/her VAT registration number will be liable for rejection of the tender. If any Tender is not registered for VAT he/she should indicate the net value of the tender. Under these category tenderers should obtain a letter from the Commissioner of Inland Revenue Department, certifying that the Company has not been registered for VAT should be attached to the tender.</strong>",
+];
+
 export default function QuotationLetterStage({ selectedJob, selectedSupplierIds, suppliers }) {
   const [showPreview, setShowPreview] = useState(false);
   const [letterData, setLetterData] = useState({
@@ -36,11 +51,60 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
 
   const getSelectedSuppliers = () => suppliers.filter(s => selectedSupplierIds.includes(s.id));
 
+  // Splits "Name" + "Address, Part2, Part3" into separate lines:
+  // ["Name", "Address", "Part2", "Part3"] — matches the 4-line
+  // dotted placeholder format instead of cramming everything onto one line.
+  const getSupplierAddressLines = (s) => {
+    const parts = [s.name];
+    if (s.address) {
+      s.address.split(",").map(p => p.trim()).filter(Boolean).forEach(p => parts.push(p));
+    }
+    return parts;
+  };
+
   const formatDate = (dateString) => {
     if (!dateString) return "";
-    return new Date(dateString).toLocaleDateString("en-GB", {
-      year: "numeric", month: "long", day: "numeric",
-    });
+    const d = new Date(dateString);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}.${month}.${year}`;
+  };
+
+  // ── Ordinal-day date formatting (e.g. "14th August 2026") ──
+  const getOrdinalSuffix = (day) => {
+    if (day > 3 && day < 21) return "th";
+    switch (day % 10) {
+      case 1: return "st";
+      case 2: return "nd";
+      case 3: return "rd";
+      default: return "th";
+    }
+  };
+
+  // For the print window (raw HTML string) — uses a real <sup> tag
+  const formatDateHTML = (dateString) => {
+    if (!dateString) return "";
+    const d = new Date(dateString);
+    const day = d.getDate();
+    const month = d.toLocaleDateString("en-GB", { month: "long" });
+    const year = d.getFullYear();
+    return `${day}<sup>${getOrdinalSuffix(day)}</sup> ${month} ${year}`;
+  };
+
+  // For the React preview (JSX) — returns actual elements, not a string
+  const formatDateJSX = (dateString) => {
+    if (!dateString) return "";
+    const d = new Date(dateString);
+    const day = d.getDate();
+    const month = d.toLocaleDateString("en-GB", { month: "long" });
+    const year = d.getFullYear();
+    return (
+      <>
+        {day}
+        <sup>{getOrdinalSuffix(day)}</sup> {month} {year}
+      </>
+    );
   };
 
   const handleFieldChange = (e) => {
@@ -62,145 +126,178 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     body {
       font-family: 'Times New Roman', Times, serif;
       color: #111; background: white;
-      padding: 48px 56px; font-size: 13pt; line-height: 1.7;
+      width: 794px;
+      min-height: 1123px;
+      padding: 50px 55px 40px;
+      font-size: 12pt; line-height: 1.55;
     }
-    .letter-header-block {
-      display: flex; flex-direction: column; align-items: center;
-      text-align: center; padding-bottom: 14px;
-      border-bottom: 2px solid #1a3a6e; margin-bottom: 6px;
+    .letterhead-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+    .ref-box, .contact-box { font-size: 8pt; width: 148px; flex-shrink: 0; }
+    .ref-row, .contact-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; gap: 4px; }
+    .ref-row-date { justify-content: flex-start; gap: 6px; }
+    .ref-date-value { font-size: 8pt; white-space: nowrap; }
+    .ref-label-group { display: flex; flex-direction: column; }
+    .ref-label-si { font-size: 7pt; color: #333; }
+    .ref-label { font-weight: 700; white-space: nowrap; font-size: 8pt; }
+    .ref-dots {
+      font-family: 'Times New Roman', Times, serif;
+      letter-spacing: 1px;
+      align-self: flex-end;
+      white-space: nowrap;
     }
-    .letter-header-block img { width: 80px; height: 80px; object-fit: contain; margin-bottom: 8px; }
-    .uni-name { font-size: 16pt; font-weight: 700; color: #1a3a6e; letter-spacing: 0.4px; }
-    .uni-sub { font-size: 10pt; color: #555; margin-top: 4px; }
-    .header-underline { border: none; border-top: 1px solid #1a3a6e; margin-bottom: 20px; }
-    .ref-date { display: flex; justify-content: space-between; margin-bottom: 22px; font-size: 11pt; }
-    .to-block { margin-bottom: 16px; font-size: 11pt; line-height: 1.6; }
-    .subject-block { margin-bottom: 18px; }
-    .subject-text { font-size: 12pt; font-weight: 700; color: #1a3a6e; text-transform: uppercase; letter-spacing: 0.5px; }
-    .salutation { margin-bottom: 12px; font-size: 12pt; }
-    .body-para { margin-bottom: 14px; text-align: justify; font-size: 12pt; }
-    .info-box { border: 1px solid #b0b8cc; border-radius: 4px; margin: 18px 0; overflow: hidden; }
-    .info-box-title { background: #1a3a6e; color: white; font-size: 10pt; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; padding: 6px 12px; }
-    .info-grid { display: grid; grid-template-columns: 200px 1fr; }
-    .info-grid .ig-label { padding: 7px 12px; font-weight: 700; font-size: 11pt; border-bottom: 1px solid #dde; background: #f3f5f9; color: #1a3a6e; }
-    .info-grid .ig-value { padding: 7px 12px; font-size: 11pt; border-bottom: 1px solid #dde; border-left: 1px solid #dde; }
-    .deadline-value { color: #c0392b; font-weight: 700; }
-    .items-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
-    .items-table th { background: #1a3a6e; color: white; padding: 8px 10px; text-align: left; font-weight: 700; font-size: 10pt; }
-    .items-table td { padding: 7px 10px; border-bottom: 1px solid #dde; vertical-align: top; }
-    .items-table tbody tr:nth-child(even) td { background: #f5f7fb; }
-    .items-table .total-row td { background: #e8edf5 !important; font-weight: 700; border-top: 2px solid #1a3a6e; }
-    .contact-inner { padding: 12px 16px; background: #f3f5f9; font-size: 11pt; line-height: 1.8; }
-    .contact-inner strong { display: block; color: #1a3a6e; font-size: 11pt; margin-bottom: 2px; }
-    .notes-inner { padding: 12px 16px; font-style: italic; font-size: 11pt; }
-    .closing-block { margin-top: 24px; font-size: 12pt; }
+    .letterhead-center { text-align: center; flex: 1 1 auto; padding: 0 6px; min-width: 0; }
+    .letterhead-center img { width: 58px; height: 58px; object-fit: contain; margin-bottom: 2px; }
+    .sinhala-name { font-size: 10pt; margin: 2px 0; white-space: nowrap; }
+    .uni-name { font-size: 12.5pt; font-weight: 700; white-space: nowrap; letter-spacing: 0.2px; }
+    .branch-line-row { display: flex; justify-content: space-between; margin: 6px 0 4px; font-size: 10.5pt; font-weight: 700; }
+    .branch-line-row span { text-decoration: underline; }
+    .header-underline { border: none; border-top: 1px solid #333; margin-bottom: 14px; }
+    .important-note { float: right; width: 195px; border: 1px solid #333; border-radius: 10px; padding: 10px 13px; font-size: 8pt; text-align: center; margin: 0 0 12px 18px; font-style: italic; line-height: 1.5; }
+    .important-title { font-weight: 700; text-decoration: underline; font-style: normal; margin-bottom: 6px; font-size: 8.5pt; }
+    .to-block { margin-bottom: 18px; font-size: 11pt; line-height: 1.85; }
+    .salutation { margin-bottom: 16px; font-size: 12pt; clear: both; }
+    .quotation-no-line { margin-bottom: 20px; font-size: 11pt; }
+    .subject-line { text-align: center; font-weight: 700; text-decoration: underline; text-transform: uppercase; margin-bottom: 18px; font-size: 12pt; }
+    .body-para { margin-bottom: 14px; text-align: justify; font-size: 11.5pt; }
+    .body-para sup, .quotation-no-line sup { font-size: 0.7em; }
+    .closing-block { margin-top: 28px; font-size: 12pt; }
     .closing-block p { margin-bottom: 10px; }
-    .sig-block { margin-top: 40px; font-size: 12pt; line-height: 1.8; }
-    .sig-line { margin-top: 4px; border-bottom: 1.5px solid #333; width: 240px; height: 50px; margin-bottom: 6px; }
+    .sig-block { margin-top: 55px; font-size: 12pt; }
+    .pto-note { text-align: right; margin-top: 40px; font-size: 11pt; font-style: italic; }
+    .footer-address { text-align: center; margin-top: 60px; padding-top: 12px; font-size: 8pt; color: #333; line-height: 1.6; }
+    .terms-page { page-break-before: always; padding-top: 60px; }
+    .terms-list { list-style: none; counter-reset: term-counter; font-size: 11pt; line-height: 1.9; }
+    .terms-list li { counter-increment: term-counter; margin-bottom: 12px; padding-left: 28px; position: relative; text-align: justify; }
+    .terms-list li::before { content: counter(term-counter) ") "; position: absolute; left: 0; font-weight: 700; }
     @page { margin: 0; size: A4; }
-    @media print { body { padding: 28px 36px; } }
+    @media print { body { padding: 50px 55px 40px; width: auto; min-height: auto; } }
   `;
 
   const buildLetterHTML = (logoDataUrl) => {
-    const selectedSuppliersList = getSelectedSuppliers();
     const items = selectedJob.items || [];
-    const totalQty = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+    const itemNames = items.map(i => i.item_name).join(", ") || "ITEMS";
+    const selectedSuppliersList = getSelectedSuppliers();
 
-    const itemRows = items.map((item, idx) => `
-      <tr>
-        <td style="text-align:center">${idx + 1}</td>
-        <td>${item.item_name || "—"}</td>
-        <td style="text-align:center">${item.quantity ?? "—"}</td>
-        <td>${item.technical_specifications || "—"}</td>
-      </tr>
-    `).join("");
+    const toBlockContent = selectedSuppliersList.length > 0
+      ? selectedSuppliersList.map(s => getSupplierAddressLines(s).join("<br/>")).join("<br/><br/>")
+      : `……………………………<br/>……………………………<br/>……………………………<br/>……………………………`;
+
+    const termsHtml = TERMS_HTML.map(t => `<li>${t}</li>`).join("");
 
     return `
-      <div class="letter-header-block">
-        ${logoDataUrl ? `<img src="${logoDataUrl}" alt="University Logo" />` : ""}
-        <div>
-          <div class="uni-name">WAYAMBA UNIVERSITY OF SRI LANKA</div>
-          <div class="uni-sub">Procurement Department &mdash; Supply Branch</div>
+      <div class="letterhead-top">
+        <div class="ref-box">
+          <div class="ref-row">
+            <div class="ref-label-group">
+              <span class="ref-label-si">ඔබේ අංකය</span>
+              <span class="ref-label">Your No.</span>
+            </div>
+            <span class="ref-dots"></span>
+          </div>
+          <div class="ref-row">
+            <div class="ref-label-group">
+              <span class="ref-label-si">මගේ අංකය</span>
+              <span class="ref-label">My No.</span>
+            </div>
+            <span class="ref-dots"></span>
+          </div>
+          <div class="ref-row ref-row-date">
+            <div class="ref-label-group">
+              <span class="ref-label-si">දිනය</span>
+              <span class="ref-label">Date</span>
+            </div>
+            <span class="ref-date-value">${formatDate(new Date().toISOString())}</span>
+          </div>
         </div>
+        <div class="letterhead-center">
+          ${logoDataUrl ? `<img src="${logoDataUrl}" alt="University Logo" />` : ""}
+          <div class="sinhala-name">ශ්‍රී ලංකා වයඹ විශ්වවිද්‍යාලය</div>
+          <div class="uni-name">WAYAMBA UNIVERSITY OF SRI LANKA</div>
+        </div>
+        <div class="contact-box">
+          <div class="contact-row">
+            <div class="ref-label-group">
+              <span class="ref-label-si">දුරකථන</span>
+              <span class="ref-label">Telephone</span>
+            </div>
+            <span>+94 (0)37 2283617</span>
+          </div>
+          <div class="contact-row">
+            <div class="ref-label-group">
+              <span class="ref-label-si">ෆැක්ස්</span>
+              <span class="ref-label">Fax</span>
+            </div>
+            <span>+94 (0)37 2284217</span>
+          </div>
+          <div class="contact-row">
+            <div class="ref-label-group">
+              <span class="ref-label-si">ඊ-මේල්</span>
+              <span class="ref-label">e-mail</span>
+            </div>
+            <span>supplies@wyb.ac.lk</span>
+          </div>
+        </div>
+      </div>
+      <div class="branch-line-row">
+        <span>සැපයුම් අංශය</span>
+        <span>Supplies Branch</span>
       </div>
       <hr class="header-underline" />
-      <div class="ref-date">
-        <span><strong>Ref:</strong> ${selectedJob.job_number}</span>
-        <span><strong>Date:</strong> ${formatDate(new Date().toISOString())}</span>
+
+      <div class="important-note">
+        <div class="important-title">IMPORTANT</div>
+        When sending quotations please ensure to indicate the <em>Quotation no. and the closing date of the tender</em> at the top left hand corner of the envelope and address all documents to the Chairman, Tender Board, Wayamba University Kuliyapitiya.
       </div>
+
       <div class="to-block">
-        <strong>To:</strong><br/>
-        ${selectedSuppliersList.map(s => `${s.name} &lt;${s.email}&gt;`).join("<br/>") || "Selected Supplier(s)"}
+        The Manager,<br/>
+        ${toBlockContent}
       </div>
-      <div class="subject-block">
-        <strong>Subject: </strong>
-        <span class="subject-text">Quotation Request &mdash; ${selectedJob.job_number} (${selectedJob.procurement_method || "Open Tender"})</span>
-      </div>
-      <p class="salutation">Dear Sir / Madam,</p>
-      <p class="body-para">We kindly request you to submit a quotation for the supply of the items listed below, in accordance with the procurement requirements of Wayamba University of Sri Lanka.</p>
-      <div class="info-box">
-        <div class="info-box-title">1. Job Details</div>
-        <div class="info-grid">
-          <div class="ig-label">Job Number</div><div class="ig-value">${selectedJob.job_number}</div>
-          <div class="ig-label">Procurement Method</div><div class="ig-value">${selectedJob.procurement_method || "Open Tender"}</div>
-          <div class="ig-label">Department</div><div class="ig-value">${items[0]?.department || "—"}</div>
-        </div>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">2. Items &amp; Technical Specifications</div>
-        <table class="items-table">
-          <thead>
-            <tr>
-              <th style="width:40px">#</th>
-              <th>Item Description</th>
-              <th style="width:80px;text-align:center">Qty</th>
-              <th>Technical Specifications</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${itemRows}
-            <tr class="total-row">
-              <td colspan="2">Total Quantity</td>
-              <td style="text-align:center">${totalQty}</td>
-              <td></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">3. Submission Deadline</div>
-        <div class="info-grid">
-          <div class="ig-label">Quotation Deadline</div>
-          <div class="ig-value deadline-value">${formatDate(letterData.quotationDeadline)}</div>
-          ${letterData.requestedDeliveryDate ? `
-          <div class="ig-label">Requested Delivery</div>
-          <div class="ig-value">${formatDate(letterData.requestedDeliveryDate)}</div>` : ""}
-        </div>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">4. Contact Information</div>
-        <div class="contact-inner">
-          <strong>Supply Branch &mdash; Procurement Department</strong>
-          Wayamba University of Sri Lanka<br/>
-          Kuliyapitiya, Sri Lanka<br/>
-          Tel: +94 37 228 1000
-        </div>
-      </div>
+
+      <p class="salutation">Dear Sir,</p>
+
+      <p class="quotation-no-line"><strong>Quotation No.:</strong> ${selectedJob.job_number}</p>
+
+      <div class="subject-line">Purchasing of ${itemNames}</div>
+
+      <p class="body-para">
+        Sealed Quotations are invited for the supply of the items included in the annexed form.
+        The duly completed quotations marked <strong>"Quotation No &amp; Closing date"</strong> on the
+        <strong>top left hand corner of the envelope</strong> should be sent under registered cover to reach the
+        Chairman, Tender Board, Wayamba University of Sri Lanka, Kuliyapitiya on or before
+        <strong>${formatDateHTML(letterData.quotationDeadline)}</strong>
+        (<em>Quotation should be reach to University</em>).
+      </p>
+
+      <p class="body-para">
+        The University may at its discretion increase or reduce the quantity to be actually purchased.
+        Any special <strong>DISCOUNT</strong> allowed to the University should also be indicated.
+        Successful suppliers should be prepared to extent <strong>ONE MONTH</strong> credit facility.
+      </p>
+
       ${letterData.additionalNotes ? `
-      <div class="info-box">
-        <div class="info-box-title">5. Additional Instructions</div>
-        <div class="notes-inner">${letterData.additionalNotes}</div>
-      </div>` : ""}
+      <p class="body-para"><em>${letterData.additionalNotes}</em></p>` : ""}
+
+      <p class="body-para">The decision of the Tender Board shall be final.</p>
+
       <div class="closing-block">
-        <p>Please ensure your quotation is submitted before the deadline stated above. Quotations received after the deadline will not be considered.</p>
-        <p>We look forward to your favourable response.</p>
+        <p>Yours faithfully,</p>
       </div>
+
       <div class="sig-block">
-        Yours faithfully,<br/><br/><br/>
-        <div class="sig-line"></div>
-        <div><strong>Director / Deputy Registrar</strong></div>
-        <div>Procurement Department</div>
-        <div>Wayamba University of Sri Lanka</div>
+        Deputy Bursar / Supplies
+      </div>
+
+      <div class="pto-note">(PTO)</div>
+
+      <div class="footer-address">
+        <div>ලයනල් ජයතිලක මාවත, කණදුල්ල, කුලියාපිටිය, ශ්‍රී ලංකා - 60200</div>
+        <div>Lionel Jayathilake Mawatha, Kanadulla, Kuliyapitiya, Sri Lanka &ndash; 60200</div>
+        <div>Web: www.wyb.ac.lk</div>
+      </div>
+
+      <div class="terms-page">
+        <ol class="terms-list">${termsHtml}</ol>
       </div>
     `;
   };
@@ -241,12 +338,10 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     setSendingEmail(true);
     setError("");
     try {
-      // First save suppliers to job_suppliers table
       await api.post(`/procurement/jobs/${selectedJob.id}/select-suppliers`, {
         supplierIds: selectedSupplierIds,
       });
 
-      // Then generate letters (this sets status to IN_PROCUREMENT)
       await api.post(`/procurement/jobs/${selectedJob.id}/generate-letters`, {
         submissionDeadline: letterData.quotationDeadline,
         requestedDeliveryDate: letterData.requestedDeliveryDate,
@@ -263,58 +358,54 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     }
   };
 
-  const items = selectedJob.items || [];
-  const totalQty = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
   const selectedSuppliersList = getSelectedSuppliers();
   const minDeadlineDate = new Date();
   minDeadlineDate.setDate(minDeadlineDate.getDate() + 7);
 
-const handleSubmit = async () => {
-  if (!letterData.quotationDeadline) {
-    setError("Please set quotation deadline before submitting");
-    return;
-  }
-  if (emailRecipients.length === 0) {
-    setError("No suppliers selected for email");
-    return;
-  }
-  setSendingEmail(true);
-  setError("");
-  try {
-    await api.post(`/procurement/jobs/${selectedJob.id}/select-suppliers`, {
-      supplierIds: selectedSupplierIds,
-    });
+  const handleSubmit = async () => {
+    if (!letterData.quotationDeadline) {
+      setError("Please set quotation deadline before submitting");
+      return;
+    }
+    if (emailRecipients.length === 0) {
+      setError("No suppliers selected for email");
+      return;
+    }
+    setSendingEmail(true);
+    setError("");
+    try {
+      await api.post(`/procurement/jobs/${selectedJob.id}/select-suppliers`, {
+        supplierIds: selectedSupplierIds,
+      });
 
-    await api.post(`/procurement/jobs/${selectedJob.id}/generate-letters`, {
-      submissionDeadline: letterData.quotationDeadline,
-      requestedDeliveryDate: letterData.requestedDeliveryDate,
-      additionalNotes: letterData.additionalNotes,
-      supplierIds: emailRecipients.map(s => s.id),
-    });
+      await api.post(`/procurement/jobs/${selectedJob.id}/generate-letters`, {
+        submissionDeadline: letterData.quotationDeadline,
+        requestedDeliveryDate: letterData.requestedDeliveryDate,
+        additionalNotes: letterData.additionalNotes,
+        supplierIds: emailRecipients.map(s => s.id),
+      });
 
-    // Auto open print
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      canvas.getContext("2d").drawImage(img, 0, 0);
-      openPrint(canvas.toDataURL("image/jpeg"));
-    };
-    img.onerror = () => openPrint(null);
-    img.src = universityLogo;
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        openPrint(canvas.toDataURL("image/jpeg"));
+      };
+      img.onerror = () => openPrint(null);
+      img.src = universityLogo;
 
-    // Reload page to refresh job status
-    setTimeout(() => {
-      window.location.reload();
-    }, 800);
+      setTimeout(() => {
+        window.location.reload();
+      }, 800);
 
-  } catch (err) {
-    setError(err.response?.data?.message || "Failed to send emails");
-    setSendingEmail(false);
-  }
-};
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to send emails");
+      setSendingEmail(false);
+    }
+  };
 
   return (
     <div className="quotation-stage">
@@ -359,17 +450,17 @@ const handleSubmit = async () => {
         </div>
 
         <div className="ql-form-actions">
-  <button className="ql-btn-preview" onClick={handlePreviewClick}>
-    📄 Preview Letter
-  </button>
-  <button
-    className="ql-btn-submit"
-    onClick={handleSubmit}
-    disabled={sendingEmail || !letterData.quotationDeadline}
-  >
-    {sendingEmail ? "Submitting..." : "✉️ Submit & Send to Suppliers"}
-  </button>
-</div>
+          <button className="ql-btn-preview" onClick={handlePreviewClick}>
+            📄 Preview Letter
+          </button>
+          <button
+            className="ql-btn-submit"
+            onClick={handleSubmit}
+            disabled={sendingEmail || !letterData.quotationDeadline}
+          >
+            {sendingEmail ? "Submitting..." : "✉️ Submit & Send to Suppliers"}
+          </button>
+        </div>
       </div>
 
       {showPreview && (
@@ -399,126 +490,150 @@ const handleSubmit = async () => {
             <div className="ql-modal-body">
               <div className="ql-page">
 
-                <div className="ql-header">
-                  <img src={universityLogo} alt="University Logo" className="ql-logo" />
-                  <div className="ql-header-text">
-                    <h1>WAYAMBA UNIVERSITY OF SRI LANKA</h1>
-                    <p>Procurement Department — Supply Branch</p>
+                <div className="ql-letterhead-top">
+                  <div className="ql-ref-box">
+                    <div className="ql-ref-row">
+                      <div className="ql-ref-label-group">
+                        <span className="ql-ref-label-si">ඔබේ අංකය</span>
+                        <span className="ql-ref-label">Your No.</span>
+                      </div>
+                      <span className="ql-ref-dots"></span>
+                    </div>
+                    <div className="ql-ref-row">
+                      <div className="ql-ref-label-group">
+                        <span className="ql-ref-label-si">මගේ අංකය</span>
+                        <span className="ql-ref-label">My No.</span>
+                      </div>
+                      <span className="ql-ref-dots"></span>
+                    </div>
+                    <div className="ql-ref-row ql-ref-row-date">
+                      <div className="ql-ref-label-group">
+                        <span className="ql-ref-label-si">දිනය</span>
+                        <span className="ql-ref-label">Date</span>
+                      </div>
+                      <span className="ql-ref-date-value">{formatDate(new Date().toISOString())}</span>
+                    </div>
                   </div>
+                  <div className="ql-letterhead-center">
+                    <img src={universityLogo} alt="University Logo" className="ql-logo" />
+                    <div className="ql-sinhala-name">ශ්‍රී ලංකා වයඹ විශ්වවිද්‍යාලය</div>
+                    <div className="ql-uni-name-only">WAYAMBA UNIVERSITY OF SRI LANKA</div>
+                  </div>
+                  <div className="ql-contact-box">
+                    <div className="ql-ref-row">
+                      <div className="ql-ref-label-group">
+                        <span className="ql-ref-label-si">දුරකථන</span>
+                        <span className="ql-ref-label">Telephone</span>
+                      </div>
+                      <span>+94 (0)37 2283617</span>
+                    </div>
+                    <div className="ql-ref-row">
+                      <div className="ql-ref-label-group">
+                        <span className="ql-ref-label-si">ෆැක්ස්</span>
+                        <span className="ql-ref-label">Fax</span>
+                      </div>
+                      <span>+94 (0)37 2284217</span>
+                    </div>
+                    <div className="ql-ref-row">
+                      <div className="ql-ref-label-group">
+                        <span className="ql-ref-label-si">ඊ-මේල්</span>
+                        <span className="ql-ref-label">e-mail</span>
+                      </div>
+                      <span>supplies@wyb.ac.lk</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="ql-branch-line-row">
+                  <span>සැපයුම් අංශය</span>
+                  <span>Supplies Branch</span>
                 </div>
                 <hr className="ql-header-line" />
 
-                <div className="ql-ref-date">
-                  <span><strong>Ref:</strong> {selectedJob.job_number}</span>
-                  <span><strong>Date:</strong> {formatDate(new Date().toISOString())}</span>
+                <div className="ql-important-note">
+                  <div className="ql-important-title">IMPORTANT</div>
+                  When sending quotations please ensure to indicate the <em>Quotation no. and the closing date of the tender</em> at the top left hand corner of the envelope and address all documents to the Chairman, Tender Board, Wayamba University Kuliyapitiya.
                 </div>
 
                 <div className="ql-to-block">
-                  <strong>To:</strong><br />
-                  {selectedSuppliersList.map(s => (
-                    <span key={s.id}>{s.name} &lt;{s.email}&gt;<br /></span>
-                  ))}
+                  The Manager,<br />
+                  {selectedSuppliersList.length > 0
+                    ? selectedSuppliersList.map((s, idx) => (
+                        <span key={s.id}>
+                          {getSupplierAddressLines(s).map((line, i) => (
+                            <span key={i}>{line}<br /></span>
+                          ))}
+                          {idx < selectedSuppliersList.length - 1 && <br />}
+                        </span>
+                      ))
+                    : <>
+                        ……………………………<br />
+                        ……………………………<br />
+                        ……………………………<br />
+                        ……………………………<br />
+                      </>
+                  }
                 </div>
 
-                <div className="ql-subject-block">
-                  <strong>Subject: </strong>
-                  <span className="ql-subject-text">
-                    Quotation Request — {selectedJob.job_number} ({selectedJob.procurement_method || "Open Tender"})
-                  </span>
-                </div>
+                <p className="ql-salutation">Dear Sir,</p>
 
-                <p className="ql-salutation">Dear Sir / Madam,</p>
-                <p className="ql-body-para">
-                  We kindly request you to submit a quotation for the supply of the items listed below,
-                  in accordance with the procurement requirements of Wayamba University of Sri Lanka.
+                <p style={{ marginBottom: "1.25rem", fontSize: "11pt" }}>
+                  <strong>Quotation No.:</strong> {selectedJob.job_number}
                 </p>
 
-                <div className="ql-section">
-                  <div className="ql-section-title">1. Job Details</div>
-                  <table className="ql-info-table">
-                    <tbody>
-                      <tr><td className="ql-info-label">Job Number</td><td>{selectedJob.job_number}</td></tr>
-                      <tr><td className="ql-info-label">Procurement Method</td><td>{selectedJob.procurement_method || "Open Tender"}</td></tr>
-                      <tr><td className="ql-info-label">Department</td><td>{items[0]?.department || "—"}</td></tr>
-                    </tbody>
-                  </table>
+                <div style={{
+                  textAlign: "center", fontWeight: 700, textDecoration: "underline",
+                  textTransform: "uppercase", marginBottom: "1.25rem", fontSize: "12pt"
+                }}>
+                  Purchasing of {(selectedJob.items || []).map(i => i.item_name).join(", ") || "Items"}
                 </div>
 
-                <div className="ql-section">
-                  <div className="ql-section-title">2. Items &amp; Technical Specifications</div>
-                  <table className="ql-items-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "40px" }}>#</th>
-                        <th>Item Description</th>
-                        <th style={{ width: "70px", textAlign: "center" }}>Qty</th>
-                        <th>Technical Specifications</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((item, idx) => (
-                        <tr key={idx}>
-                          <td style={{ textAlign: "center" }}>{idx + 1}</td>
-                          <td>{item.item_name}</td>
-                          <td style={{ textAlign: "center" }}>{item.quantity ?? "—"}</td>
-                          <td>{item.technical_specifications || "—"}</td>
-                        </tr>
-                      ))}
-                      <tr className="ql-total-row">
-                        <td colSpan="2"><strong>Total Quantity</strong></td>
-                        <td style={{ textAlign: "center" }}><strong>{totalQty}</strong></td>
-                        <td></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                <p className="ql-body-para">
+                  Sealed Quotations are invited for the supply of the items included in the annexed form.
+                  The duly completed quotations marked <strong>"Quotation No &amp; Closing date"</strong> on the{" "}
+                  <strong>top left hand corner of the envelope</strong> should be sent under registered cover to
+                  reach the Chairman, Tender Board, Wayamba University of Sri Lanka, Kuliyapitiya on or before{" "}
+                  <strong>{formatDateJSX(letterData.quotationDeadline)}</strong>{" "}
+                  (<em>Quotation should be reach to University</em>).
+                </p>
 
-                <div className="ql-section">
-                  <div className="ql-section-title">3. Submission Deadline</div>
-                  <table className="ql-info-table">
-                    <tbody>
-                      <tr>
-                        <td className="ql-info-label">Quotation Deadline</td>
-                        <td className="ql-deadline-value">{formatDate(letterData.quotationDeadline)}</td>
-                      </tr>
-                      {letterData.requestedDeliveryDate && (
-                        <tr>
-                          <td className="ql-info-label">Requested Delivery</td>
-                          <td>{formatDate(letterData.requestedDeliveryDate)}</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="ql-section">
-                  <div className="ql-section-title">4. Contact Information</div>
-                  <div className="ql-contact-block">
-                    <strong>Supply Branch — Procurement Department</strong>
-                    <span>Wayamba University of Sri Lanka</span>
-                    <span>Kuliyapitiya, Sri Lanka</span>
-                    <span>Tel: +94 37 228 1000</span>
-                  </div>
-                </div>
+                <p className="ql-body-para">
+                  The University may at its discretion increase or reduce the quantity to be actually purchased.
+                  Any special <strong>DISCOUNT</strong> allowed to the University should also be indicated.
+                  Successful suppliers should be prepared to extent <strong>ONE MONTH</strong> credit facility.
+                </p>
 
                 {letterData.additionalNotes && (
-                  <div className="ql-section">
-                    <div className="ql-section-title">5. Additional Instructions</div>
-                    <div className="ql-notes-box">{letterData.additionalNotes}</div>
-                  </div>
+                  <p className="ql-body-para" style={{ fontStyle: "italic" }}>{letterData.additionalNotes}</p>
                 )}
 
-                <p className="ql-body-para" style={{ marginTop: "1.5rem" }}>
-                  Please ensure your quotation is submitted before the deadline stated above.
-                  Quotations received after the deadline will not be considered.
-                </p>
+                <p className="ql-body-para">The decision of the Tender Board shall be final.</p>
 
                 <div className="ql-closing">
-                  Yours faithfully,<br /><br /><br />
-                  <div className="ql-sig-line"></div>
-                  <div><strong>Director / Deputy Registrar</strong></div>
-                  <div>Procurement Department</div>
-                  <div>Wayamba University of Sri Lanka</div>
+                  Yours faithfully,
+                </div>
+
+                <div style={{ marginTop: "55px", fontSize: "12pt" }}>Deputy Bursar / Supplies</div>
+
+                <div className="ql-pto-note">(PTO)</div>
+
+                <div className="ql-footer-address">
+                  <div>ලයනල් ජයතිලක මාවත, කණදුල්ල, කුලියාපිටිය, ශ්‍රී ලංකා - 60200</div>
+                  <div>Lionel Jayathilake Mawatha, Kanadulla, Kuliyapitiya, Sri Lanka &ndash; 60200</div>
+                  <div>Web: www.wyb.ac.lk</div>
+                </div>
+
+                <div style={{ marginTop: "2.5rem", paddingTop: "1.5rem", borderTop: "1px dashed #ccc" }}>
+                  <ol style={{ listStyle: "none", fontSize: "11pt", lineHeight: 1.9 }}>
+                    {TERMS_HTML.map((termHtml, i) => (
+                      <li
+                        key={i}
+                        style={{ marginBottom: "0.75rem", paddingLeft: "1.75rem", position: "relative", textAlign: "justify" }}
+                      >
+                        <span style={{ position: "absolute", left: 0, fontWeight: 700 }}>{i + 1})</span>
+                        <span dangerouslySetInnerHTML={{ __html: termHtml }} />
+                      </li>
+                    ))}
+                  </ol>
                 </div>
 
               </div>

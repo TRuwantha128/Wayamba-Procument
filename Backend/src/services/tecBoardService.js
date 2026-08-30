@@ -1,54 +1,55 @@
 import { tecBoardRepository } from "../repositories/tecBoardRepository.js";
 import { jobRepository } from "../repositories/jobRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
+import { adminRepository } from "../repositories/adminRepository.js";
 import { ApiError } from "../utils/apiError.js";
 import { USER_ROLES } from "../utils/constants.js";
 import { notificationService } from "./notificationService.js";
 import { committeeReportService } from "../services/committeeReportService.js";
+import { authService } from "./authService.js";
 
+const hasPermission = async (user, permKey) => {
+  if (user.is_admin) return true;
+  const roles = await adminRepository.getAllRoles();
+  const found = roles.find((r) => r.role_key === user.role && r.is_active);
+  const permissions = Array.isArray(found?.permissions)
+    ? found.permissions.map((p) => p.toUpperCase())
+    : [];
+  return permissions.includes(permKey.toUpperCase());
+};
 
 export const tecBoardService = {
-async registerTecMember(user, { userId, specialization, designation, department, memberType }) {
-    if (user.role !== USER_ROLES.ADMIN && user.role !== USER_ROLES.SUPPLY_BRANCH) {
-      throw new ApiError(403, "Only admin or supply branch can register TEC members");
-    }
+  async registerTecMember(user, { fullName, email, password, specialization, designation, department, memberType }) {
+  if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+    throw new ApiError(403, "You don't have permission to register TEC members");
+  }
 
-    const targetUser = await userRepository.findById(userId);
-    if (!targetUser) {
-      throw new ApiError(404, "User not found");
-    }
+  const newUser = await authService.registerTecOrCommitteeMember(user, {
+    fullName, email, password, memberType: memberType || "TEC_BOARD",
+  });
 
-    const existing = await tecBoardRepository.findMemberByUserId(userId);
-    if (existing) {
-      throw new ApiError(409, "User is already a TEC board member");
-    }
+  const member = await tecBoardRepository.createMember(
+    newUser.id, specialization, designation, department, memberType || "TEC_BOARD"
+  );
 
-    const member = await tecBoardRepository.createMember(
-  userId,
-  specialization,
-  designation,
-  department,
-  memberType || "TEC_BOARD"
-);
+  await notificationService.notifyUsers([newUser.id], {
+    eventType: "TEC_MEMBER_REGISTERED",
+    subject: "You have been registered as TEC Board Member",
+    message: `You have been registered as a TEC Board member with specialization: ${specialization}.`,
+  });
 
-    await notificationService.notifyUsers([userId], {
-      eventType: "TEC_MEMBER_REGISTERED",
-      subject: "You have been registered as TEC Board Member",
-      message: `You have been registered as a TEC Board member with specialization: ${specialization}.`,
-    });
-
-    return {
-      id: member.id,
-      userId: member.user_id,
-      userName: targetUser.full_name,
-      userEmail: targetUser.email,
-      specialization: member.specialization,
-      designation: member.designation,
-      department: member.department,
-      isActive: member.is_active,
-      createdAt: member.created_at,
-    };
-  },
+  return {
+    id: member.id,
+    userId: member.user_id,
+    userName: newUser.full_name,
+    userEmail: newUser.email,
+    specialization: member.specialization,
+    designation: member.designation,
+    department: member.department,
+    isActive: member.is_active,
+    createdAt: member.created_at,
+  };
+},
 
   async getTecMember(user, memberId) {
     const member = await tecBoardRepository.findMemberById(memberId);
@@ -74,17 +75,18 @@ async registerTecMember(user, { userId, specialization, designation, department,
   async listTecMembers(user) {
     const members = await tecBoardRepository.listAllMembers();
     return members.map((m) => ({
-  id: m.id,
-  userId: m.user_id,
-  userName: m.full_name,
-  userEmail: m.email,
-  specialization: m.specialization,
-  designation: m.designation,
-  department: m.department,
-  memberType: m.member_type,
-  isActive: m.is_active,
-  createdAt: m.created_at,
-}));
+      id: m.id,
+      userId: m.user_id,
+      userName: m.full_name,
+      userEmail: m.email,
+      specialization: m.specialization,
+      designation: m.designation,
+      department: m.department,
+      memberType: m.member_type,
+      isActive: m.is_active && m.status === "active",
+      accountStatus: m.status,
+      createdAt: m.created_at,
+    }));
   },
 
   async listActiveTecMembers(user) {
@@ -101,8 +103,8 @@ async registerTecMember(user, { userId, specialization, designation, department,
   },
 
   async updateTecMember(user, memberId, updateData) {
-    if (user.role !== USER_ROLES.ADMIN && user.role !== USER_ROLES.SUPPLY_BRANCH) {
-      throw new ApiError(403, "Only admin or supply branch can update TEC members");
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to update TEC members");
     }
 
     const member = await tecBoardRepository.findMemberById(memberId);
@@ -126,8 +128,8 @@ async registerTecMember(user, { userId, specialization, designation, department,
   },
 
   async deactivateTecMember(user, memberId) {
-    if (user.role !== USER_ROLES.ADMIN && user.role !== USER_ROLES.SUPPLY_BRANCH) {
-      throw new ApiError(403, "Only admin or supply branch can deactivate TEC members");
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to deactivate TEC members");
     }
 
     const member = await tecBoardRepository.findMemberById(memberId);
@@ -144,13 +146,18 @@ async registerTecMember(user, { userId, specialization, designation, department,
   },
 
   async sendScheduleToTecBoard(user, jobId, payload) {
-    if (![USER_ROLES.SUBJECT_CLERK, USER_ROLES.SUPPLY_BRANCH].includes(user.role)) {
-      throw new ApiError(403, "Only subject clerk or supply branch can send schedule to TEC board");
-    }
-
     const job = await jobRepository.findById(jobId);
     if (!job) {
       throw new ApiError(404, "Job not found");
+    }
+
+    const isAssignedClerk = job.assigned_clerk_id === user.id;
+    const allowed =
+      isAssignedClerk ||
+      (await hasPermission(user, "MANAGE_QUOTATIONS")) ||
+      (await hasPermission(user, "MANAGE_TEC_BOARD"));
+    if (!allowed) {
+      throw new ApiError(403, "You don't have permission to send schedules to TEC board");
     }
 
     const existing = await tecBoardRepository.findScheduleByJobId(jobId);
@@ -187,6 +194,9 @@ async registerTecMember(user, { userId, specialization, designation, department,
       throw new ApiError(404, "TEC schedule not found for this job");
     }
 
+    const memberDecisions = await tecBoardRepository.getMemberDecisionsBySchedule(schedule.id);
+    const activeMemberCount = await tecBoardRepository.countActiveMembers();
+
     return {
       id: schedule.id,
       jobId: schedule.job_id,
@@ -198,6 +208,15 @@ async registerTecMember(user, { userId, specialization, designation, department,
       decidedBy: schedule.decided_by_name,
       createdAt: schedule.created_at,
       updatedAt: schedule.updated_at,
+      memberDecisions: memberDecisions.map((d) => ({
+  memberId: d.tec_member_id,
+  userId: d.user_id,
+  name: d.full_name,
+  decision: d.decision,
+  notes: d.notes,
+  decidedAt: d.decided_at,
+})),
+      activeMemberCount,
     };
   },
 
@@ -217,34 +236,47 @@ async registerTecMember(user, { userId, specialization, designation, department,
       throw new ApiError(400, "Invalid decision status");
     }
 
-    const updated = await tecBoardRepository.updateScheduleStatus(
-      scheduleId,
-      status,
-      notes,
-      user.id
-    );
+    await tecBoardRepository.upsertMemberDecision(scheduleId, member.id, status, notes);
 
+    const activeCount = await tecBoardRepository.countActiveMembers();
+    const allDecisions = await tecBoardRepository.getMemberDecisionsBySchedule(scheduleId);
+
+    let overallStatus = "PENDING";
     const job = await jobRepository.findById(schedule.job_id);
 
-    const messageMap = {
-      APPROVED: `Your procurement schedule (Job ${job.job_number}) has been APPROVED by TEC Board.`,
-      REJECTED: `Your procurement schedule (Job ${job.job_number}) has been REJECTED by TEC Board.`,
-      CLARIFICATION_REQUESTED: `TEC Board requires clarification for procurement schedule (Job ${job.job_number}).`,
-    };
+    if (allDecisions.some((d) => d.decision === "REJECTED")) {
+      overallStatus = "REJECTED";
+    } else if (allDecisions.some((d) => d.decision === "CLARIFICATION_REQUESTED")) {
+      overallStatus = "CLARIFICATION_REQUESTED";
+    } else if (allDecisions.length >= activeCount && allDecisions.every((d) => d.decision === "APPROVED")) {
+      overallStatus = "APPROVED";
+    }
 
-    await notificationService.notifyUsers([schedule.schedule_sent_by], {
-      eventType: "TEC_DECISION_MADE",
-      subject: `TEC Board Decision: ${status}`,
-      message: messageMap[status],
-    });
+    let updated = schedule;
+    if (overallStatus !== "PENDING") {
+      updated = await tecBoardRepository.updateScheduleStatus(scheduleId, overallStatus, notes, user.id);
+
+      const messageMap = {
+        APPROVED: `Your procurement schedule (Job ${job.job_number}) has been APPROVED by TEC Board.`,
+        REJECTED: `Your procurement schedule (Job ${job.job_number}) has been REJECTED by TEC Board.`,
+        CLARIFICATION_REQUESTED: `TEC Board requires clarification for procurement schedule (Job ${job.job_number}).`,
+      };
+      await notificationService.notifyUsers([schedule.schedule_sent_by], {
+        eventType: "TEC_DECISION_MADE",
+        subject: `TEC Board Decision: ${overallStatus}`,
+        message: messageMap[overallStatus],
+      });
+    }
 
     return {
       id: updated.id,
       jobId: updated.job_id,
-      status: updated.tec_decision_status,
+      status: overallStatus,
       notes: updated.tec_decision_notes,
       decidedBy: user.full_name,
       decidedAt: updated.decided_at,
+      memberDecisions: allDecisions,
+      activeMemberCount: activeCount,
     };
   },
 
@@ -338,28 +370,31 @@ async registerTecMember(user, { userId, specialization, designation, department,
       remarks: d.remarks,
     }));
   },
+
   async generateCommitteeReport(user, scheduleId) {
-     return await committeeReportService.generateCommitteeReport(user, scheduleId);
-   },
- 
-   async getCommitteeReport(user, scheduleId) {
-     return await committeeReportService.getCommitteeReport(user, scheduleId);
-   },
-   async getReportAsJson(user, scheduleId) {
-  return await committeeReportService.getReportAsJson(user, scheduleId);
-},
-async listAllSchedules(user) {
-  const schedules = await tecBoardRepository.listAllSchedules();
-  return schedules.map((s) => ({
-    id: s.id,
-    jobId: s.job_id,
-    jobNumber: s.job_number,
-    procurementMethod: s.procurement_method,
-    sentAt: s.schedule_sent_at,
-    sentBy: s.sent_by_name,
-    requesterName: s.requester_name,
-    requesterEmail: s.requester_email,
-    status: s.tec_decision_status,
-  }));
-},
+    return await committeeReportService.generateCommitteeReport(user, scheduleId);
+  },
+
+  async getCommitteeReport(user, scheduleId) {
+    return await committeeReportService.getCommitteeReport(user, scheduleId);
+  },
+
+  async getReportAsJson(user, scheduleId) {
+    return await committeeReportService.getReportAsJson(user, scheduleId);
+  },
+
+  async listAllSchedules(user) {
+    const schedules = await tecBoardRepository.listAllSchedules();
+    return schedules.map((s) => ({
+      id: s.id,
+      jobId: s.job_id,
+      jobNumber: s.job_number,
+      procurementMethod: s.procurement_method,
+      sentAt: s.schedule_sent_at,
+      sentBy: s.sent_by_name,
+      requesterName: s.requester_name,
+      requesterEmail: s.requester_email,
+      status: s.tec_decision_status,
+    }));
+  },
 };

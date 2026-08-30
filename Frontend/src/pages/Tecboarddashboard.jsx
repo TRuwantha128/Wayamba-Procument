@@ -67,6 +67,9 @@ export default function TecBoardDashboard({ user }) {
   const [committeeReport, setCommitteeReport] = useState(null);
   const [downloadingReport, setDownloadingReport] = useState(false);
 
+  const [reportPageFrom, setReportPageFrom] = useState("");
+const [reportPageTo, setReportPageTo] = useState("");
+
   useEffect(() => {
     loadNotifications();
   }, []);
@@ -152,7 +155,19 @@ export default function TecBoardDashboard({ user }) {
       if (tecRes) {
         const ts = tecRes.data.data || tecRes.data;
         setTecSchedule(ts);
-        if (ts?.id) loadItemDecisions(ts.id);
+        if (ts?.id) {
+          loadItemDecisions(ts.id);
+          if (ts.status !== "PENDING") {
+            try {
+              const repRes = await getCommitteeReport(ts.id);
+              const repData = repRes.data.data || repRes.data;
+              setCommitteeReport(repData.data || repData);
+              setReportGenerated(true);
+            } catch {
+              setReportGenerated(false);
+            }
+          }
+        }
       }
     } catch {
       setError("Failed to load schedule details");
@@ -199,12 +214,17 @@ export default function TecBoardDashboard({ user }) {
     setSubmitting(true);
     setError("");
     try {
+      await handleSaveItemDecisions();
       await submitTecDecision(tecSchedule.id, {
         status: decision,
         notes: decisionNotes,
       });
       showSuccess(`Decision submitted: ${decision.replace(/_/g, " ")}`);
-      setTecSchedule((prev) => ({ ...prev, status: decision, notes: decisionNotes }));
+
+      const res = await getTecSchedule(selectedNotif.jobId);
+      const ts = res.data.data || res.data;
+      setTecSchedule(ts);
+
       setDecision("");
       setDecisionNotes("");
       loadNotifications();
@@ -220,7 +240,10 @@ export default function TecBoardDashboard({ user }) {
     setGeneratingReport(true);
     setError("");
     try {
-      const res = await generateCommitteeReport(tecSchedule.id);
+      const res = await generateCommitteeReport(tecSchedule.id, {
+        reportPageFrom,
+        reportPageTo,
+      });
       const reportData = res.data.data;
       setCommitteeReport(reportData);
       setReportGenerated(true);
@@ -238,11 +261,13 @@ export default function TecBoardDashboard({ user }) {
     setError("");
     try {
       const res = await downloadCommitteeReport(tecSchedule.id);
-      const blob = new Blob([res.data], { type: "text/html" });
+      const blob = new Blob([res.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `committee-report-${selectedNotif?.jobNumber || tecSchedule.id}.html`;
+      a.download = `committee-report-${selectedNotif?.jobNumber || tecSchedule.id}.xlsx`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -414,7 +439,7 @@ export default function TecBoardDashboard({ user }) {
                             return (
                               <td key={item.id} className="tec-price-cell">
                                 {ip?.unit_price
-                                  ? `MYR ${parseFloat(ip.unit_price).toFixed(2)}`
+                                  ? `Rs. ${parseFloat(ip.unit_price).toFixed(2)}`
                                   : "—"}
                                 {ip?.quantity && (
                                   <div className="tec-qty-note">×{ip.quantity}</div>
@@ -423,7 +448,7 @@ export default function TecBoardDashboard({ user }) {
                             );
                           })}
                           <td className="tec-total-cell">
-                            {total > 0 ? `MYR ${total.toFixed(2)}` : "—"}
+                            {total > 0 ? `Rs. ${total.toFixed(2)}` : "—"}
                           </td>
                           <td className="tec-center">
                             {sup.quotation_received ? "✅" : "❌"}
@@ -480,8 +505,42 @@ export default function TecBoardDashboard({ user }) {
             </div>
           )}
 
-          {tecSchedule?.status === "PENDING" && (
-            <div className="tec-decision-section">
+          {tecSchedule?.memberDecisions?.length > 0 && (
+            <div className="tec-section">
+              <div className="tec-section-title">
+                👥 TEC Member Decisions ({tecSchedule.memberDecisions.length}/{tecSchedule.activeMemberCount} responded)
+              </div>
+              <div className="tec-schedule-table-wrap">
+                <table className="tec-schedule-table">
+                  <thead>
+                    <tr>
+                      <th>Member</th>
+                      <th>Decision</th>
+                      <th>Notes</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tecSchedule.memberDecisions.map((d) => (
+                      <tr key={d.memberId}>
+                        <td>{d.name}</td>
+                        <td>
+                          <span className={`tec-badge ${getStatusBadge(d.decision).cls}`}>
+                            {getStatusBadge(d.decision).label}
+                          </span>
+                        </td>
+                        <td>{d.notes || "—"}</td>
+                        <td>{formatDate(d.decidedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+         {tecSchedule?.status === "PENDING" && !tecSchedule.memberDecisions?.some(d => d.userId === user.id) && (
+  <div className="tec-decision-section">
               <div className="tec-section-title">⚖️ TEC Decision Entry — Per Item</div>
               <div className="tec-decision-body">
                 {loadingItemDecisions ? (
@@ -525,11 +584,11 @@ export default function TecBoardDashboard({ user }) {
                                   )}
                                 </td>
                                 <td className="tec-price-cell">
-                                  {unit > 0 ? `MYR ${unit.toFixed(2)}` : "—"}
+                                  {unit > 0 ? `Rs. ${unit.toFixed(2)}` : "—"}
                                   {ip?.quantity && <div className="tec-qty-note">×{qty}</div>}
                                 </td>
                                 <td className="tec-total-cell">
-                                  {unit > 0 ? `MYR ${(unit * qty).toFixed(2)}` : "—"}
+                                  {unit > 0 ? `Rs. ${(unit * qty).toFixed(2)}` : "—"}
                                 </td>
                                 <td>
                                   <select
@@ -613,6 +672,14 @@ export default function TecBoardDashboard({ user }) {
             </div>
           )}
 
+          {tecSchedule?.status === "PENDING" && tecSchedule.memberDecisions?.some(d => d.userId === user.id) && (
+            <div className="tec-decided-banner">
+              <div className="tec-decided-title">
+                Your decision has been recorded. Waiting for other TEC members ({tecSchedule.memberDecisions.length}/{tecSchedule.activeMemberCount} responded).
+              </div>
+            </div>
+          )}
+
           {tecSchedule?.status && tecSchedule.status !== "PENDING" && (
             <div className="tec-decided-banner">
               <div className="tec-decided-title">
@@ -624,28 +691,47 @@ export default function TecBoardDashboard({ user }) {
               {tecSchedule.decidedAt && (
                 <div className="tec-decided-meta">on {formatDate(tecSchedule.decidedAt)}</div>
               )}
-              <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-                <button
-                  className="tec-excel-btn"
-                  onClick={handleGenerateReport}
-                  disabled={generatingReport}
-                  style={{ background: "#2563eb" }}
-                >
-                  {generatingReport ? "⏳ Generating..." : "📋 Generate Committee Report"}
-                </button>
-                {reportGenerated && (
-                  <button
-                    className="tec-excel-btn"
-                    onClick={handleDownloadReport}
-                    disabled={downloadingReport}
-                  >
-                    {downloadingReport ? "⏳ Downloading..." : "⬇ Download Report"}
-                  </button>
-                )}
-              </div>
             </div>
           )}
-
+   {!reportGenerated ? (
+  <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+    <input
+      type="text"
+      placeholder="TEC Report Page From"
+      value={reportPageFrom}
+      onChange={(e) => setReportPageFrom(e.target.value)}
+      style={{ padding: "0.5rem", border: "1px solid #cbd5e1", borderRadius: 6, width: 140 }}
+    />
+    <input
+      type="text"
+      placeholder="TEC Report Page To"
+      value={reportPageTo}
+      onChange={(e) => setReportPageTo(e.target.value)}
+      style={{ padding: "0.5rem", border: "1px solid #cbd5e1", borderRadius: 6, width: 140 }}
+    />
+    <button
+      className="tec-excel-btn"
+      onClick={handleGenerateReport}
+      disabled={generatingReport}
+      style={{ background: "#2563eb" }}
+    >
+      {generatingReport ? "⏳ Generating..." : "📋 Generate Committee Report"}
+    </button>
+  </div>
+) : (
+  <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+    <span style={{ color: "#166534", fontWeight: 600 }}>
+      ✅ Report generated{committeeReport?.committeeType ? ` — sent to ${committeeReport.committeeType} Committee` : ""}
+    </span>
+    <button
+      className="tec-excel-btn"
+      onClick={handleDownloadReport}
+      disabled={downloadingReport}
+    >
+      {downloadingReport ? "⏳ Downloading..." : "⬇ Download Report"}
+    </button>
+  </div>
+)}
           {reportGenerated && committeeReport && (
             <div style={{
               background: "#f0fdf4",
@@ -659,7 +745,7 @@ export default function TecBoardDashboard({ user }) {
               </div>
               <div style={{ fontSize: "0.875rem", color: "#166534", lineHeight: "1.6" }}>
                 <p><strong>Job:</strong> {committeeReport.jobNumber}</p>
-                <p><strong>Total Amount:</strong> MYR {committeeReport.totalAmountJob.toFixed(2)}</p>
+                <p><strong>Total Amount:</strong> Rs. {committeeReport.totalAmountJob.toFixed(2)}</p>
                 <p><strong>Recommended Suppliers:</strong> {committeeReport.recommendedSuppliers.length}</p>
                 <p><strong>Rejected Suppliers:</strong> {committeeReport.rejectedSuppliers.length}</p>
               </div>

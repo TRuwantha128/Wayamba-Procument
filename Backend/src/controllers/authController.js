@@ -1,6 +1,7 @@
 import { authService } from "../services/authService.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { adminRepository } from "../repositories/adminRepository.js";
 
 export const authController = {
   register: asyncHandler(async (req, res) => {
@@ -18,7 +19,17 @@ export const authController = {
       return res.status(401).json({ message: "Unauthorized" });
     }
     const me = await userRepository.findById(req.user.id);
-    res.json(me);
+    let permissions = [];
+    let work_queue_type = null;
+    try {
+      const roles = await adminRepository.getAllRoles();
+      const found = roles.find((r) => r.role_key === me.role && r.is_active);
+      permissions = Array.isArray(found?.permissions)
+        ? found.permissions.map((p) => p.toUpperCase())
+        : [];
+      work_queue_type = found?.work_queue_type || null;
+    } catch {}
+    res.json({ ...me, permissions, work_queue_type });
   }),
 
   usersByRole: asyncHandler(async (req, res) => {
@@ -55,5 +66,42 @@ export const authController = {
       users = [...minor, ...major];
     }
     res.json(users);
+  }),
+   myPermissions: asyncHandler(async (req, res) => {
+  try {
+    const roles = await adminRepository.getAllRoles();
+    const found = roles.find(
+      (r) => r.role_key === req.user.role && r.is_active
+    );
+    const permissions = Array.isArray(found?.permissions)
+      ? found.permissions.map((p) => p.toUpperCase())
+      : [];
+
+    const me = await userRepository.findById(req.user.id);
+    let departments = [];
+    if (me?.faculty) {
+      const faculties = await adminRepository.getAllFaculties();
+      const facultyRow = faculties.find((f) => f.name === me.faculty);
+      departments = (facultyRow?.departments || []).map((d) => d.name);
+    }
+
+    const monitorScope = {
+      facultyName: me?.faculty || null,
+      departments,
+    };
+    res.json({ permissions, monitorScope });
+  } catch {
+    res.json({ permissions: [], monitorScope: { facultyName: null, departments: [] } });
+  }
+}),
+
+registerAssistant: asyncHandler(async (req, res) => {
+    const data = await authService.registerManageAssistant(req.user, req.body);
+    res.status(201).json(data);
+  }),
+
+  listManageAssistants: asyncHandler(async (req, res) => {
+    const list = await authService.listManageAssistants(req.user);
+    res.json(list);
   }),
 };

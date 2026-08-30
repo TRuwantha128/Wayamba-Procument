@@ -12,7 +12,7 @@ import {
 } from "../api/quotationEndpoints";
 import { sendScheduleToTecBoard, getTecSchedule } from "../api/tecBoardEndpoints";
 import "./ProcurementSchedule.css";
-
+import { hasPerm, PERM } from "../utils/permissions";
 const emptyEntry = () => ({
   quotationReceived: false,
   submissionDate: "",
@@ -64,6 +64,8 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
         ip[s.id][item.id] = {
           unitPrice: existing?.unit_price ?? "",
           quantity: existing?.quantity ?? item.quantity ?? 1,
+          vatPercentage: existing?.vat_percentage ?? 0,
+          vatReceived: existing?.vat_received ?? false,
         };
       });
     });
@@ -166,6 +168,8 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
         purchaseRequestId: item.purchase_request_id,
         unitPrice: supplierPrices[item.id]?.unitPrice || null,
         quantity: supplierPrices[item.id]?.quantity || item.quantity || 1,
+        vatPercentage: supplierPrices[item.id]?.vatPercentage || 0,
+        vatReceived: supplierPrices[item.id]?.vatReceived || false,
       }));
 
       const formData = new FormData();
@@ -221,32 +225,6 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
       setError(err.response?.data?.message || "Failed to save quotation");
     } finally {
       setSaving((prev) => ({ ...prev, [supplierId]: false }));
-    }
-  };
-
-  const handleToggleWinner = async (supplierId) => {
-    setError("");
-    const winnerIds = schedule?.winner_supplier_ids || [];
-    const isWinner = winnerIds.includes(Number(supplierId));
-    try {
-      if (isWinner) {
-        await removeQuotationWinner(jobId, supplierId);
-        setSchedule((prev) => ({
-          ...prev,
-          winner_supplier_ids: prev.winner_supplier_ids.filter((id) => Number(id) !== Number(supplierId)),
-        }));
-        showSuccess("Supplier removed from selection");
-      } else {
-        await addQuotationWinner(jobId, supplierId);
-        setSchedule((prev) => ({
-          ...prev,
-          winner_supplier_ids: [...(prev.winner_supplier_ids || []), Number(supplierId)],
-        }));
-        showSuccess("Supplier selected successfully");
-        if (onWinnerSelected) onWinnerSelected();
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to update selection");
     }
   };
 
@@ -311,8 +289,12 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
   const allTotals = Object.values(supplierTotals).filter((t) => t > 0);
   const lowestTotal = allTotals.length ? Math.min(...allTotals) : null;
 
-  const allEntered = suppliers.length > 0 && suppliers.every((s) => s.quoted_price || supplierTotals[s.id] > 0);
-  const hasWinner = winnerIds.length > 0;
+  const allEntered =
+  suppliers.length > 0 &&
+  suppliers.every((s) => {
+    if (!s.quotation_received) return true;
+    return s.quoted_price || supplierTotals[s.id] > 0;
+  });
 
   if (loading) {
     return (
@@ -383,8 +365,7 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
 
       {allEntered && !sentToTec && (
         <div className="ps-hint">
-          ✅ All quotations entered. Suppliers sorted lowest to highest. Click{" "}
-          <strong>Select as Winner</strong> to mark the best supplier(s).
+          ✅ All quotations entered. Suppliers sorted lowest to highest.
         </div>
       )}
 
@@ -432,7 +413,9 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
                       <th>Description</th>
                       <th>Qty</th>
                       <th>Unit Price (Rs.)</th>
-<th>Total (Rs.)</th>
+                      <th>VAT Received</th>
+                      <th>VAT %</th>
+                      <th>Total (Rs.)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -477,6 +460,30 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
                               disabled={sentToTec}
                             />
                           </td>
+                          <td className="ps-vat-received-cell">
+                            <input
+                              type="checkbox"
+                              checked={!!ip.vatReceived}
+                              onChange={(e) =>
+                                handleItemPriceChange(supplier.id, item.id, "vatReceived", e.target.checked)
+                              }
+                              disabled={sentToTec}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="number"
+                              className="ps-input ps-input-vat"
+                              placeholder="0"
+                              min="0"
+                              step="0.01"
+                              value={ip.vatPercentage ?? 0}
+                              onChange={(e) =>
+                                handleItemPriceChange(supplier.id, item.id, "vatPercentage", e.target.value)
+                              }
+                              disabled={sentToTec || !ip.vatReceived}
+                            />
+                          </td>
                           <td className="ps-item-total">
                             {rowTotal > 0 ? `Rs. ${rowTotal.toFixed(2)}` : "—"}
                           </td>
@@ -484,7 +491,7 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
                       );
                     })}
                     <tr className="ps-grand-total-row">
-                      <td colSpan={4}>Grand Total</td>
+                      <td colSpan={6}>Grand Total</td>
                       <td className="ps-item-total">
                         {total > 0 ? `Rs. ${total.toFixed(2)}` : "—"}
                       </td>
@@ -584,15 +591,6 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
               >
                 {isSaving ? <><span className="ps-btn-spinner" /> Saving…</> : "💾 Save Quotation"}
               </button>
-              {allEntered && !sentToTec && (
-                <button
-                  type="button"
-                  className={isWinner ? "ps-deselect-btn" : "ps-select-btn"}
-                  onClick={() => handleToggleWinner(supplier.id)}
-                >
-                  {isWinner ? "✕ Deselect" : "🏆 Select as Winner"}
-                </button>
-              )}
             </div>
           </div>
         );
@@ -616,7 +614,6 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
         </div>
 
         <div className="ps-tec-body">
-          {/* Already sent — show status */}
           {sentToTec && tecSchedule ? (
             <div className="ps-tec-status-wrap">
               <div className="ps-tec-status-row">
@@ -638,36 +635,34 @@ export default function ProcurementSchedule({ user, jobId, jobNumber, jobTitle, 
                 </div>
               )}
             </div>
-          ) : !hasWinner ? (
-            /* No winner yet */
+          ) : suppliers.length === 0 ? (
             <div className="ps-tec-not-ready">
               <span className="ps-tec-not-ready-icon">🔒</span>
-              <span>Select a winning supplier above before sending to TEC Board.</span>
+              <span>No suppliers linked to this job yet.</span>
             </div>
           ) : (
-            /* Winner selected — ready to send */
             <div className="ps-tec-ready">
-              <div className="ps-tec-ready-info">
-                <span className="ps-tec-ready-info-icon">✅</span>
-                <div className="ps-tec-ready-info-text">
-                  <p className="ps-tec-ready-info-title">Supplier selected — ready for TEC review</p>
-                  <p className="ps-tec-ready-info-sub">
-                    All TEC Board members will be notified once you send the schedule.
-                  </p>
-                </div>
-              </div>
-              <button
-                className="ps-tec-send-btn"
-                onClick={handleSendToTecBoard}
-                disabled={sendingToTec}
-              >
-                {sendingToTec ? (
-                  <><span className="ps-tec-send-btn-spinner" /> Sending to TEC Board...</>
-                ) : (
-                  <>🛡️ Send to TEC Board</>
-                )}
-              </button>
-            </div>
+  <div className="ps-tec-ready-info">
+    <span className="ps-tec-ready-info-icon">✅</span>
+    <div className="ps-tec-ready-info-text">
+      <p className="ps-tec-ready-info-title">Ready for TEC review</p>
+      <p className="ps-tec-ready-info-sub">
+        All TEC Board members will be notified once you send the schedule.
+      </p>
+    </div>
+  </div>
+  <button
+    className="ps-tec-send-btn"
+    onClick={handleSendToTecBoard}
+    disabled={sendingToTec}
+  >
+    {sendingToTec ? (
+      <><span className="ps-tec-send-btn-spinner" /> Sending to TEC Board...</>
+    ) : (
+      <>🛡️ Send to TEC Board</>
+    )}
+  </button>
+</div>
           )}
         </div>
       </div>

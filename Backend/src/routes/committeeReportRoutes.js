@@ -19,6 +19,7 @@ router.get("/schedules/:scheduleId", committeeReportController.getReport);
 router.get("/schedules/:scheduleId/download", committeeReportController.downloadReportHtml);
 
 router.get("/pending", committeeReportController.getPendingForCommittee);
+router.get("/history", committeeReportController.getCommitteeHistory);
 router.get("/approvals/:approvalId", committeeReportController.getCommitteeApprovalDetail);
 router.post("/approvals/:approvalId/decision", committeeReportController.submitCommitteeDecision);
 router.get("/approved-for-po", committeeReportController.getCommitteeApprovedForPO);

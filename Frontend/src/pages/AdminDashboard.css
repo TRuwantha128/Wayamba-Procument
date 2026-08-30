@@ -267,7 +267,11 @@
 
 /* Misc */
 .adm-empty { text-align: center; padding: 40px; color: #bbb; font-size: 14px; }
-.adm-actions-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.adm-actions-row {
+  display: flex;
+  gap: 30px;
+  flex-wrap: nowrap;
+}
 .adm-reminder-box {
   background: #fff8e1; border: 1px solid #ffe082;
   border-radius: 8px; padding: 10px 14px;

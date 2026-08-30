@@ -74,7 +74,9 @@ const EMPTY_SUPPLIER_FORM = {
 };
 
 const EMPTY_MEMBER_FORM = {
-  userId: "",
+  fullName: "",
+  email: "",
+  password: "",
   specialization: "",
   designation: "",
   department: "",
@@ -91,6 +93,7 @@ export default function SupplyBranchDashboard({ user }) {
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [selectedItems, setSelectedItems] = useState([]);
+  const [detailItem, setDetailItem] = useState(null);
   const [dragOverRight, setDragOverRight] = useState(false);
   const [dragOverLeft, setDragOverLeft] = useState(false);
   const [draggingId, setDraggingId] = useState(null);
@@ -104,7 +107,6 @@ export default function SupplyBranchDashboard({ user }) {
   const [tecLoading, setTecLoading] = useState(false);
   const [tecError, setTecError] = useState("");
   const [tecSuccess, setTecSuccess] = useState("");
-  const [tecUsers, setTecUsers] = useState([]);
   const [showAddTec, setShowAddTec] = useState(false);
   const [editTec, setEditTec] = useState(null);
   const [tecForm, setTecForm] = useState({ ...EMPTY_MEMBER_FORM });
@@ -115,7 +117,6 @@ export default function SupplyBranchDashboard({ user }) {
   const [committeeLoading, setCommitteeLoading] = useState(false);
   const [committeeError, setCommitteeError] = useState("");
   const [committeeSuccess, setCommitteeSuccess] = useState("");
-  const [committeeUsers, setCommitteeUsers] = useState([]);
   const [showAddCommittee, setShowAddCommittee] = useState(false);
   const [editCommittee, setEditCommittee] = useState(null);
   const [committeeForm, setCommitteeForm] = useState({
@@ -136,29 +137,32 @@ export default function SupplyBranchDashboard({ user }) {
   const [supplierFormLoading, setSupplierFormLoading] = useState(false);
   const [filterCategory, setFilterCategory] = useState("");
 
+  // ── Manage Assistants ──
+  const [assistants, setAssistants] = useState([]);
+  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [assistantError, setAssistantError] = useState("");
+  const [assistantSuccess, setAssistantSuccess] = useState("");
+  const [showAddAssistant, setShowAddAssistant] = useState(false);
+  const [assistantForm, setAssistantForm] = useState({ fullName: "", email: "", password: "" });
+  const [assistantFormLoading, setAssistantFormLoading] = useState(false);
+
   // ── Load on mount ──
   useEffect(() => { loadData(); }, []);
 
   useEffect(() => {
     if (activeTab === "tec-members") {
       loadTecMembers();
-      loadUsers("TEC_BOARD", setTecUsers);
     }
     if (activeTab === "committee-members") {
       loadCommitteeMembers();
-      loadUsers(committeeForm.memberType, setCommitteeUsers);
     }
     if (activeTab === "suppliers") {
       loadSuppliers();
     }
-  }, [activeTab]);
-
-  // Reload committee users when type changes
-  useEffect(() => {
-    if (activeTab === "committee-members" && showAddCommittee) {
-      loadUsers(committeeForm.memberType, setCommitteeUsers);
+    if (activeTab === "assistants") {
+      loadAssistants();
     }
-  }, [committeeForm.memberType]);
+  }, [activeTab]);
 
   // ════════════ DATA LOADERS ════════════
 
@@ -178,7 +182,13 @@ export default function SupplyBranchDashboard({ user }) {
               requestDbId: req.id,
               request_id: req.request_id,
               item_name: item.item_name,
+              item_description: item.item_description,
+              technical_specifications: item.technical_specifications,
+              specification_reference: item.specification_reference,
+              drawing_reference: item.drawing_reference,
               estimated_cost: item.estimated_cost,
+              quantity: item.quantity,
+              item_type: item.item_type,
               department: req.department,
               item_id: item.id,
             }))
@@ -187,7 +197,13 @@ export default function SupplyBranchDashboard({ user }) {
               requestDbId: req.id,
               request_id: req.request_id,
               item_name: req.item_name,
+              item_description: req.item_description,
+              technical_specifications: req.technical_specifications,
+              specification_reference: null,
+              drawing_reference: null,
               estimated_cost: req.estimated_cost,
+              quantity: req.quantity,
+              item_type: req.item_type,
               department: req.department,
               item_id: null,
             }]
@@ -201,21 +217,6 @@ export default function SupplyBranchDashboard({ user }) {
       setError("Failed to load data");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const loadUsers = async (memberType, setter) => {
-    try {
-      let res;
-      if (memberType === "TEC_BOARD") {
-        res = await api.get("/auth/users/tec-eligible");
-      } else {
-        res = await api.get(`/auth/users/committee-eligible?type=${memberType}`);
-      }
-      const data = res.data.data || res.data;
-      setter(Array.isArray(data) ? data : []);
-    } catch {
-      setter([]);
     }
   };
 
@@ -250,15 +251,17 @@ export default function SupplyBranchDashboard({ user }) {
 
   const handleAddTec = async (e) => {
     e.preventDefault();
-    if (!tecForm.userId || !tecForm.specialization) {
-      setTecError("User and specialization are required");
+    if (!tecForm.fullName || !tecForm.email || !tecForm.password || !tecForm.specialization) {
+      setTecError("Full name, email, password and specialization are required");
       return;
     }
     setTecFormLoading(true);
     setTecError("");
     try {
       await registerTecMember({
-        userId: Number(tecForm.userId),
+        fullName: tecForm.fullName,
+        email: tecForm.email,
+        password: tecForm.password,
         specialization: tecForm.specialization,
         designation: tecForm.designation,
         department: tecForm.department,
@@ -278,7 +281,7 @@ export default function SupplyBranchDashboard({ user }) {
   const handleEditTec = (member) => {
     setEditTec(member);
     setTecForm({
-      userId: member.userId,
+      ...EMPTY_MEMBER_FORM,
       specialization: member.specialization || "",
       designation: member.designation || "",
       department: member.department || "",
@@ -345,24 +348,22 @@ export default function SupplyBranchDashboard({ user }) {
 
   const handleCommitteeFormChange = (e) => {
     const { name, value } = e.target;
-    setCommitteeForm((prev) => ({
-      ...prev,
-      [name]: value,
-      ...(name === "memberType" ? { userId: "" } : {}),
-    }));
+    setCommitteeForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleAddCommittee = async (e) => {
     e.preventDefault();
-    if (!committeeForm.userId || !committeeForm.specialization) {
-      setCommitteeError("User and specialization are required");
+    if (!committeeForm.fullName || !committeeForm.email || !committeeForm.password || !committeeForm.specialization) {
+      setCommitteeError("Full name, email, password and specialization are required");
       return;
     }
     setCommitteeFormLoading(true);
     setCommitteeError("");
     try {
       await registerTecMember({
-        userId: Number(committeeForm.userId),
+        fullName: committeeForm.fullName,
+        email: committeeForm.email,
+        password: committeeForm.password,
         specialization: committeeForm.specialization,
         designation: committeeForm.designation,
         department: committeeForm.department,
@@ -382,7 +383,7 @@ export default function SupplyBranchDashboard({ user }) {
   const handleEditCommittee = (member) => {
     setEditCommittee(member);
     setCommitteeForm({
-      userId: member.userId,
+      ...EMPTY_MEMBER_FORM,
       specialization: member.specialization || "",
       designation: member.designation || "",
       department: member.department || "",
@@ -524,7 +525,51 @@ export default function SupplyBranchDashboard({ user }) {
     setFilterCategory(cat);
     loadSuppliers(cat);
   };
+// ════════════ MANAGE ASSISTANTS ════════════
 
+  const loadAssistants = async () => {
+    setAssistantLoading(true);
+    try {
+      const res = await api.get("/auth/manage-assistants");
+      const data = res.data.data || res.data;
+      setAssistants(Array.isArray(data) ? data : []);
+    } catch {
+      setAssistantError("Failed to load assistants");
+    } finally {
+      setAssistantLoading(false);
+    }
+  };
+
+  const showAssistantSuccess = (msg) => {
+    setAssistantSuccess(msg);
+    setTimeout(() => setAssistantSuccess(""), 3500);
+  };
+
+  const handleAssistantFormChange = (e) => {
+    const { name, value } = e.target;
+    setAssistantForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAddAssistant = async (e) => {
+    e.preventDefault();
+    if (!assistantForm.fullName || !assistantForm.email || !assistantForm.password) {
+      setAssistantError("Full name, email and password are required");
+      return;
+    }
+    setAssistantFormLoading(true);
+    setAssistantError("");
+    try {
+      await api.post("/auth/register-assistant", assistantForm);
+      showAssistantSuccess("Manage assistant registered. Waiting for admin approval.");
+      setShowAddAssistant(false);
+      setAssistantForm({ fullName: "", email: "", password: "" });
+      loadAssistants();
+    } catch (err) {
+      setAssistantError(err.response?.data?.message || "Failed to register assistant");
+    } finally {
+      setAssistantFormLoading(false);
+    }
+  };
   // ════════════ DnD JOBS ════════════
 
   const availableItems = pendingRequests.filter(
@@ -650,6 +695,12 @@ export default function SupplyBranchDashboard({ user }) {
         >
           🏢 Suppliers
         </button>
+        <button
+          className={`sb-tab ${activeTab === "assistants" ? "sb-tab-active" : ""}`}
+          onClick={() => setActiveTab("assistants")}
+        >
+          🧑‍💼 Manage Assistants
+        </button>
       </div>
 
       {/* ════════════════════ JOBS TAB ════════════════════ */}
@@ -696,12 +747,14 @@ export default function SupplyBranchDashboard({ user }) {
                         <span className="dnd-item-id">{item.request_id}</span>
                         <span className="dnd-item-name">{item.item_name}</span>
                       </div>
-                      <div className="dnd-item-meta">
+              <div className="dnd-item-meta">
                         <span className="dnd-item-dept">{item.department}</span>
+                        <span className="dnd-item-qty">Qty: {item.quantity ?? "—"}</span>
                         <span className="dnd-item-cost">
                           Rs. {parseFloat(item.estimated_cost || 0).toFixed(2)}
                         </span>
                       </div>
+                      <button className="dnd-item-info" onClick={(e) => { e.stopPropagation(); setDetailItem(item); }} title="View details">ⓘ</button>
                       <button className="dnd-item-add" onClick={() => moveToRight(item)} title="Add to job">→</button>
                     </div>
                   ))}
@@ -742,12 +795,14 @@ export default function SupplyBranchDashboard({ user }) {
                         <span className="dnd-item-id">{item.request_id}</span>
                         <span className="dnd-item-name">{item.item_name}</span>
                       </div>
-                      <div className="dnd-item-meta">
+                     <div className="dnd-item-meta">
                         <span className="dnd-item-dept">{item.department}</span>
+                        <span className="dnd-item-qty">Qty: {item.quantity ?? "—"}</span>
                         <span className="dnd-item-cost">
                           Rs. {parseFloat(item.estimated_cost || 0).toFixed(2)}
                         </span>
                       </div>
+                      <button className="dnd-item-info" onClick={(e) => { e.stopPropagation(); setDetailItem(item); }} title="View details">ⓘ</button>
                       <button className="dnd-item-remove" onClick={() => removeFromRight(item.id)} title="Remove from job">×</button>
                     </div>
                   ))}
@@ -765,9 +820,9 @@ export default function SupplyBranchDashboard({ user }) {
                     </select>
                   </div>
                   <div className="dnd-config-row">
-                    <label className="dnd-config-label">Assign Clerk</label>
+                    <label className="dnd-config-label">Manage Assistant</label>
                     <select className="dnd-config-select" value={selectedClerkId} onChange={(e) => setSelectedClerkId(e.target.value)}>
-                      <option value="">Select clerk...</option>
+                      <option value="">Select assistant...</option>
                       {clerks.map((c) => (
                         <option key={c.id} value={c.id}>{c.full_name}</option>
                       ))}
@@ -830,7 +885,7 @@ export default function SupplyBranchDashboard({ user }) {
                         <td>
                           {!job.assigned_clerk_id && (
                             <Button size="sm" onClick={() => { setAssignModalJob(job); setAssignClerkId(""); }}>
-                              Assign Clerk
+                              Manage Assistant
                             </Button>
                           )}
                         </td>
@@ -846,13 +901,13 @@ export default function SupplyBranchDashboard({ user }) {
             <div className="modal-overlay" onClick={() => setAssignModalJob(null)}>
               <div className="modal-box" onClick={(e) => e.stopPropagation()}>
                 <div className="modal-box-header">
-                  <h3>Assign Clerk — {assignModalJob.job_number}</h3>
+                  <h3>Manage Assistant — {assignModalJob.job_number}</h3>
                   <button className="modal-close" onClick={() => setAssignModalJob(null)}>×</button>
                 </div>
                 <div className="modal-box-body">
-                  <label className="dnd-config-label">Select Clerk</label>
+                  <label className="dnd-config-label">Select Assistant</label>
                   <select className="dnd-config-select" value={assignClerkId} onChange={(e) => setAssignClerkId(e.target.value)}>
-                    <option value="">Select clerk...</option>
+                    <option value="">Select assistant...</option>
                     {clerks.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}
                   </select>
                 </div>
@@ -906,25 +961,19 @@ export default function SupplyBranchDashboard({ user }) {
                 </div>
 
                 {!editTec && (
-                  <div className="tec-mgmt-field">
-                    <label className="tec-mgmt-label">Select User (TEC Board Member Account)</label>
-                    <select
-                      name="userId"
-                      className="tec-mgmt-select"
-                      value={tecForm.userId}
-                      onChange={handleTecFormChange}
-                      required
-                    >
-                      <option value="">Choose a user...</option>
-                      {tecUsers.map((u) => (
-                        <option key={u.id} value={u.id}>{u.full_name} ({u.email})</option>
-                      ))}
-                    </select>
-                    {tecUsers.length === 0 && (
-                      <div className="tec-mgmt-hint">
-                        No accounts found with "TEC Board Member" role. Users must register with that role first.
-                      </div>
-                    )}
+                  <div className="tec-mgmt-row">
+                    <div className="tec-mgmt-field">
+                      <label className="tec-mgmt-label">Full Name *</label>
+                      <input type="text" name="fullName" className="tec-mgmt-input" value={tecForm.fullName} onChange={handleTecFormChange} required />
+                    </div>
+                    <div className="tec-mgmt-field">
+                      <label className="tec-mgmt-label">Email *</label>
+                      <input type="email" name="email" className="tec-mgmt-input" value={tecForm.email} onChange={handleTecFormChange} required />
+                    </div>
+                    <div className="tec-mgmt-field">
+                      <label className="tec-mgmt-label">Password *</label>
+                      <input type="password" name="password" className="tec-mgmt-input" value={tecForm.password} onChange={handleTecFormChange} required />
+                    </div>
                   </div>
                 )}
 
@@ -987,10 +1036,10 @@ export default function SupplyBranchDashboard({ user }) {
                           {member.isActive ? "Active" : "Inactive"}
                         </span>
                       </td>
-                     <td className="tec-member-actions">
-  <button className="tec-action-edit" onClick={() => handleEditCommittee(member)} title="Edit">✏️</button>
+                 <td className="tec-member-actions">
+  <button className="tec-action-edit" onClick={() => handleEditTec(member)} title="Edit">✏️</button>
   {member.isActive ? (
-    <button className="tec-action-deactivate" onClick={() => handleDeactivateCommittee(member.id)} title="Deactivate">🚫</button>
+    <button className="tec-action-deactivate" onClick={() => handleDeactivateTec(member.id)} title="Deactivate">🚫</button>
   ) : (
     <button className="tec-action-edit" onClick={() => handleReactivateCommittee(member.id)} title="Reactivate">✅</button>
   )}
@@ -1022,7 +1071,6 @@ export default function SupplyBranchDashboard({ user }) {
                   setShowAddCommittee(true);
                   setCommitteeForm({ ...EMPTY_MEMBER_FORM, memberType: "MINOR_COMMITTEE" });
                   setCommitteeError("");
-                  loadUsers("MINOR_COMMITTEE", setCommitteeUsers);
                 }}
               >
                 + Register Committee Member
@@ -1056,27 +1104,19 @@ export default function SupplyBranchDashboard({ user }) {
                 </div>
 
                 {!editCommittee && (
-                  <div className="tec-mgmt-field">
-                    <label className="tec-mgmt-label">
-                      Select User ({getCommitteeTypeLabel(committeeForm.memberType)} Account)
-                    </label>
-                    <select
-                      name="userId"
-                      className="tec-mgmt-select"
-                      value={committeeForm.userId}
-                      onChange={handleCommitteeFormChange}
-                      required
-                    >
-                      <option value="">Choose a user...</option>
-                      {committeeUsers.map((u) => (
-                        <option key={u.id} value={u.id}>{u.full_name} ({u.email})</option>
-                      ))}
-                    </select>
-                    {committeeUsers.length === 0 && (
-                      <div className="tec-mgmt-hint">
-                        No accounts found with "{getCommitteeTypeLabel(committeeForm.memberType)}" role. Users must register with that role first.
-                      </div>
-                    )}
+                  <div className="tec-mgmt-row">
+                    <div className="tec-mgmt-field">
+                      <label className="tec-mgmt-label">Full Name *</label>
+                      <input type="text" name="fullName" className="tec-mgmt-input" value={committeeForm.fullName} onChange={handleCommitteeFormChange} required />
+                    </div>
+                    <div className="tec-mgmt-field">
+                      <label className="tec-mgmt-label">Email *</label>
+                      <input type="email" name="email" className="tec-mgmt-input" value={committeeForm.email} onChange={handleCommitteeFormChange} required />
+                    </div>
+                    <div className="tec-mgmt-field">
+                      <label className="tec-mgmt-label">Password *</label>
+                      <input type="password" name="password" className="tec-mgmt-input" value={committeeForm.password} onChange={handleCommitteeFormChange} required />
+                    </div>
                   </div>
                 )}
 
@@ -1308,6 +1348,121 @@ export default function SupplyBranchDashboard({ user }) {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {/* ════════════════════ MANAGE ASSISTANTS TAB ════════════════════ */}
+      {activeTab === "assistants" && (
+        <div className="tec-management">
+          {assistantError && <Alert type="error" onClose={() => setAssistantError("")}>{assistantError}</Alert>}
+          {assistantSuccess && <Alert type="success" onClose={() => setAssistantSuccess("")}>{assistantSuccess}</Alert>}
+
+          <div className="tec-mgmt-header">
+            <div>
+              <h2 className="tec-mgmt-title">Manage Assistants</h2>
+              <p className="tec-mgmt-sub">Register supply branch clerks who assist with procurement jobs</p>
+            </div>
+            {!showAddAssistant && (
+              <button className="tec-mgmt-add-btn" onClick={() => { setShowAddAssistant(true); setAssistantError(""); }}>
+                + Register Assistant
+              </button>
+            )}
+          </div>
+
+          {showAddAssistant && (
+            <div className="tec-mgmt-form-card">
+              <div className="tec-mgmt-form-title">Register New Manage Assistant</div>
+              <form onSubmit={handleAddAssistant} className="tec-mgmt-form">
+                <div className="tec-mgmt-row">
+                  <div className="tec-mgmt-field">
+                    <label className="tec-mgmt-label">Full Name *</label>
+                    <input type="text" name="fullName" className="tec-mgmt-input" value={assistantForm.fullName} onChange={handleAssistantFormChange} required />
+                  </div>
+                  <div className="tec-mgmt-field">
+                    <label className="tec-mgmt-label">Email *</label>
+                    <input type="email" name="email" className="tec-mgmt-input" value={assistantForm.email} onChange={handleAssistantFormChange} required />
+                  </div>
+                  <div className="tec-mgmt-field">
+                    <label className="tec-mgmt-label">Password *</label>
+                    <input type="password" name="password" className="tec-mgmt-input" value={assistantForm.password} onChange={handleAssistantFormChange} required />
+                  </div>
+                </div>
+                <div className="tec-mgmt-form-actions">
+                  <button type="submit" className="tec-mgmt-save-btn" disabled={assistantFormLoading}>
+                    {assistantFormLoading ? "Registering..." : "Register Assistant"}
+                  </button>
+                  <button type="button" className="tec-mgmt-cancel-btn" onClick={() => setShowAddAssistant(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {assistantLoading ? (
+            <div className="tec-mgmt-loading">Loading assistants...</div>
+          ) : assistants.length === 0 ? (
+            <div className="tec-mgmt-empty">
+              <div className="tec-mgmt-empty-icon">🧑‍💼</div>
+              <p>No manage assistants registered yet</p>
+            </div>
+          ) : (
+            <div className="tec-members-table-wrap">
+              <table className="tec-members-table">
+                <thead>
+                  <tr><th>Name</th><th>Email</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {assistants.map((a) => (
+                    <tr key={a.id}>
+                      <td className="tec-member-name">{a.full_name}</td>
+                      <td className="tec-member-email">{a.email}</td>
+                      <td>
+                        <span className={`tec-status-badge ${a.status === "active" ? "tec-status-active" : "tec-status-inactive"}`}>
+                          {a.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+{detailItem && (
+        <div className="modal-overlay" onClick={() => setDetailItem(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-box-header">
+              <h3>{detailItem.item_name}</h3>
+              <button className="modal-close" onClick={() => setDetailItem(null)}>×</button>
+            </div>
+            <div className="modal-box-body">
+              <div className="item-detail-row"><span className="item-detail-label">Request ID</span><span>{detailItem.request_id}</span></div>
+              <div className="item-detail-row"><span className="item-detail-label">Department</span><span>{detailItem.department}</span></div>
+              <div className="item-detail-row"><span className="item-detail-label">Item Type</span><span>{detailItem.item_type || "—"}</span></div>
+              <div className="item-detail-row"><span className="item-detail-label">Quantity</span><span>{detailItem.quantity ?? "—"}</span></div>
+              <div className="item-detail-row"><span className="item-detail-label">Estimated Cost</span><span>Rs. {parseFloat(detailItem.estimated_cost || 0).toFixed(2)}</span></div>
+              <div className="item-detail-row item-detail-block">
+                <span className="item-detail-label">Description</span>
+                <p>{detailItem.item_description || "—"}</p>
+              </div>
+              <div className="item-detail-row item-detail-block">
+                <span className="item-detail-label">Technical Specifications</span>
+                <p>{detailItem.technical_specifications || "—"}</p>
+              </div>
+              {detailItem.specification_reference && (
+                <div className="item-detail-row"><span className="item-detail-label">Spec Reference</span><span>{detailItem.specification_reference}</span></div>
+              )}
+              {detailItem.drawing_reference && (
+                <div className="item-detail-row"><span className="item-detail-label">Drawing Reference</span><span>{detailItem.drawing_reference}</span></div>
+              )}
+            </div>
+            <div className="modal-box-footer">
+              <Button variant="secondary" onClick={() => setDetailItem(null)}>Close</Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

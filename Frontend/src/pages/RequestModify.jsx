@@ -21,46 +21,7 @@ const fundingOptions = [
   { label: "Special Fund", value: "SPECIAL_FUND" },
 ];
 
-const DEPARTMENTS_BY_FACULTY = {
-  FAPM: [
-    { value: "AGRI", label: "Agriculture" },
-    { value: "PLANT", label: "Plantation Management" },
-    { value: "SOIL", label: "Soil Science" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FAS: [
-    { value: "CMIS", label: "CMIS" },
-    { value: "ELEC", label: "ELEC" },
-    { value: "MATHS", label: "MATH" },
-    { value: "IMGT", label: "IMGT" },
-  ],
-  BSF: [
-    { value: "ACCT", label: "Accountancy" },
-    { value: "FIN", label: "Finance" },
-    { value: "MGMT", label: "Management" },
-    { value: "MKTG", label: "Marketing" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FAL: [
-    { value: "LIVE", label: "Livestock" },
-    { value: "FISH", label: "Fisheries" },
-    { value: "NUTR", label: "Nutrition" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FOT: [
-    { value: "CIVIL", label: "Civil Engineering" },
-    { value: "ELEC", label: "Electrical Engineering" },
-    { value: "MECH", label: "Mechanical Engineering" },
-    { value: "ICT", label: "ICT" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-  FOM: [
-    { value: "MBBS", label: "MBBS" },
-    { value: "NURSING", label: "Nursing" },
-    { value: "PHARM", label: "Pharmacy" },
-    { value: "ADMIN", label: "Administration" },
-  ],
-};
+
 
 const ALLOWED_STATUSES = ["SPEC_RETURNED_TO_REQUESTER", "CLARIFICATION_REQUESTED"];
 
@@ -68,6 +29,7 @@ export default function RequestModify({ user }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [faculties, setFaculties] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -83,11 +45,17 @@ export default function RequestModify({ user }) {
     justification: "",
   });
 
-  const departmentOptions = DEPARTMENTS_BY_FACULTY[user?.faculty] || [];
+ const matchedFaculty = faculties.find((f) => f.name === user?.faculty);
+  const departmentOptions = Array.isArray(matchedFaculty?.departments)
+    ? matchedFaculty.departments.map((d) => ({ value: d.name, label: d.name }))
+    : [];
 
   useEffect(() => {
-    loadRequest();
-  }, [id]);
+  loadRequest();
+  api.get("/admin/faculties/public")
+    .then((res) => setFaculties(res.data.faculties || []))
+    .catch(() => {});
+}, [id]);
 
   const loadRequest = async () => {
     const [reqRes, feedbackRes, clarRes] = await Promise.allSettled([

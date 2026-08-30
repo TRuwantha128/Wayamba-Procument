@@ -2,84 +2,91 @@ import { query } from "../config/db.js";
 
 export const quotationRepository = {
   async getJobWithSuppliers(jobId) {
-    const { rows } = await query(
-      `SELECT j.*,
-              (
-                SELECT json_agg(
-                  jsonb_build_object(
-                    'id', ri.id,
-                    'purchase_request_id', ri.purchase_request_id,
-                    'item_name', ri.item_name,
-                    'item_description', ri.item_description,
-                    'technical_specifications', ri.technical_specifications,
-                    'quantity', ri.quantity
-                  ) ORDER BY ri.id
-                )
-                FROM job_items ji
-                JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
-                JOIN request_items ri ON ri.purchase_request_id = pr.id
-                WHERE ji.job_id = j.id
-              ) AS items,
-              (
-                SELECT json_agg(
-                  jsonb_build_object(
-                    'id', s.id,
-                    'name', s.name,
-                    'email', s.email,
-                    'quotation_received', js.quotation_received,
-                    'quoted_price', js.quoted_price,
-                    'submission_date', js.submission_date,
-                    'evaluation_result', js.evaluation_result,
-                    'documents', (
-                      SELECT COALESCE(json_agg(
-                        jsonb_build_object(
-                          'id', qd.id,
-                          'file_path', qd.file_path,
-                          'file_type', qd.file_type,
-                          'original_name', qd.original_name,
-                          'uploaded_at', qd.uploaded_at
-                        ) ORDER BY qd.uploaded_at ASC
-                      ), '[]'::json)
-                      FROM quotation_documents qd
-                      WHERE qd.job_id = j.id AND qd.supplier_id = s.id
-                    )
-                  ) ORDER BY s.id
-                )
-                FROM job_suppliers js
-                JOIN suppliers s ON s.id = js.supplier_id
-                WHERE js.job_id = j.id
-              ) AS suppliers
-       FROM jobs j
-       WHERE j.id = $1`,
-      [jobId]
-    );
-    if (!rows[0]) return null;
+  const { rows } = await query(
+    `SELECT j.*,
+            (
+              SELECT COALESCE(SUM(pr2.estimated_cost), 0)
+              FROM job_items ji2
+              JOIN purchase_requests pr2 ON pr2.id = ji2.purchase_request_id
+              WHERE ji2.job_id = j.id
+            ) AS estimated_cost,
+            (
+              SELECT json_agg(
+                jsonb_build_object(
+                  'id', ri.id,
+                  'purchase_request_id', ri.purchase_request_id,
+                  'item_name', ri.item_name,
+                  'item_description', ri.item_description,
+                  'technical_specifications', ri.technical_specifications,
+                  'quantity', ri.quantity
+                ) ORDER BY ri.id
+              )
+              FROM job_items ji
+              JOIN purchase_requests pr2 ON pr2.id = ji.purchase_request_id
+              JOIN request_items ri ON ri.purchase_request_id = pr2.id
+              WHERE ji.job_id = j.id
+            ) AS items,
+            (
+              SELECT json_agg(
+                jsonb_build_object(
+                  'id', s.id,
+                  'name', s.name,
+                  'email', s.email,
+                  'quotation_received', js.quotation_received,
+                  'quoted_price', js.quoted_price,
+                  'submission_date', js.submission_date,
+                  'evaluation_result', js.evaluation_result,
+                  'documents', (
+                    SELECT COALESCE(json_agg(
+                      jsonb_build_object(
+                        'id', qd.id,
+                        'file_path', qd.file_path,
+                        'file_type', qd.file_type,
+                        'original_name', qd.original_name,
+                        'uploaded_at', qd.uploaded_at
+                      ) ORDER BY qd.uploaded_at ASC
+                    ), '[]'::json)
+                    FROM quotation_documents qd
+                    WHERE qd.job_id = j.id AND qd.supplier_id = s.id
+                  )
+                ) ORDER BY s.id
+              )
+              FROM job_suppliers js
+              JOIN suppliers s ON s.id = js.supplier_id
+              WHERE js.job_id = j.id
+            ) AS suppliers
+     FROM jobs j
+     WHERE j.id = $1`,
+    [jobId]
+  );
+  if (!rows[0]) return null;
 
-    const job = rows[0];
+  const job = rows[0];
 
-    if (job.suppliers) {
-      job.suppliers.sort((a, b) => {
-        const pa = parseFloat(a.quoted_price || 0);
-        const pb = parseFloat(b.quoted_price || 0);
-        if (pa === 0 && pb === 0) return 0;
-        if (pa === 0) return 1;
-        if (pb === 0) return -1;
-        return pa - pb;
-      });
-    }
+  if (job.suppliers) {
+    job.suppliers.sort((a, b) => {
+      const pa = parseFloat(a.quoted_price || 0);
+      const pb = parseFloat(b.quoted_price || 0);
+      if (pa === 0 && pb === 0) return 0;
+      if (pa === 0) return 1;
+      if (pb === 0) return -1;
+      return pa - pb;
+    });
+  }
 
-    const { rows: winners } = await query(
-      `SELECT supplier_id FROM job_winners WHERE job_id = $1`,
-      [jobId]
-    );
-    job.winner_supplier_ids = winners.map((w) => w.supplier_id);
+  const { rows: winners } = await query(
+    `SELECT supplier_id FROM job_winners WHERE job_id = $1`,
+    [jobId]
+  );
+  job.winner_supplier_ids = winners.map((w) => w.supplier_id);
 
-    return job;
-  },
+  return job;
+},
 
   async getItemPricesForJob(jobId) {
     const { rows } = await query(
-      `SELECT sip.supplier_id, sip.purchase_request_id, sip.unit_price, sip.quantity, sip.total_price
+      `SELECT sip.supplier_id, sip.purchase_request_id, sip.unit_price, sip.quantity, sip.total_price,
+              sip.vat_percentage, sip.vat_received
        FROM supplier_item_prices sip
        WHERE sip.job_id = $1`,
       [jobId]
@@ -87,16 +94,19 @@ export const quotationRepository = {
     return rows;
   },
 
-  async upsertItemPrice(jobId, supplierId, purchaseRequestId, unitPrice, quantity) {
+  async upsertItemPrice(jobId, supplierId, purchaseRequestId, unitPrice, quantity, vatPercentage, vatReceived) {
     const unit = parseFloat(unitPrice) || 0;
     const qty = parseFloat(quantity) || 1;
+    const vat = parseFloat(vatPercentage) || 0;
+    const received = vatReceived === true || vatReceived === "true";
     const { rows } = await query(
-      `INSERT INTO supplier_item_prices (job_id, supplier_id, purchase_request_id, unit_price, quantity)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO supplier_item_prices (job_id, supplier_id, purchase_request_id, unit_price, quantity, vat_percentage, vat_received)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (job_id, supplier_id, purchase_request_id)
-       DO UPDATE SET unit_price = EXCLUDED.unit_price, quantity = EXCLUDED.quantity
+       DO UPDATE SET unit_price = EXCLUDED.unit_price, quantity = EXCLUDED.quantity,
+                     vat_percentage = EXCLUDED.vat_percentage, vat_received = EXCLUDED.vat_received
        RETURNING *`,
-      [jobId, supplierId, purchaseRequestId, unit || null, qty]
+      [jobId, supplierId, purchaseRequestId, unit || null, qty, vat, received]
     );
     return rows[0];
   },
@@ -193,4 +203,11 @@ export const quotationRepository = {
   async selectWinner(jobId, supplierId, clerkId) {
     return this.addWinner(jobId, supplierId, clerkId);
   },
+  async getSubmissionDeadlines(jobId) {
+  const { rows } = await query(
+    `SELECT supplier_id, submission_deadline FROM quotation_requests WHERE job_id = $1`,
+    [jobId]
+  );
+  return rows;
+},
 };

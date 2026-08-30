@@ -6,7 +6,8 @@ import TextArea from "../components/TextArea";
 import Alert from "../components/Alert";
 import Modal from "../components/Modal";
 import "./ApprovalDashboard.css";
-
+import { hasPerm, PERM } from "../utils/permissions";
+import { mppEndpoints } from "../api/mppEndpoints";
 export default function ApprovalDashboard({ user }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,12 +33,13 @@ export default function ApprovalDashboard({ user }) {
     vice_chancellor: null,
   });
 
-  const isDean = user?.role === "DEAN";
+  const showMppChecks = hasPerm(user, PERM.MPP_VERIFICATION_CHECKS);
   const isRegistrar = user?.role === "REGISTRAR";
+  const [mppStatus, setMppStatus] = useState(null);
 
   useEffect(() => {
     loadPendingApprovals();
-    if (isDean) {
+    if (showMppChecks) {
       loadAvailableApprovers();
     }
   }, []);
@@ -89,6 +91,12 @@ export default function ApprovalDashboard({ user }) {
       justificationAppropriate: false,
     });
     setIsReviewModalOpen(true);
+
+    if (showMppChecks && request.funding_source === "MPP") {
+  mppEndpoints.getStatus().then(res => setMppStatus(res.data.data)).catch(() => setMppStatus(null));
+} else {
+  setMppStatus(null);
+}
   };
 
   const handleMppCheckChange = (key) => {
@@ -106,20 +114,12 @@ export default function ApprovalDashboard({ user }) {
 
   const allMppChecksConfirmed = Object.values(mppChecks).every(Boolean);
 
-  const handleApproveClick = () => {
-    if (isDean && !allMppChecksConfirmed) {
+ const handleApproveClick = () => {
+    if (showMppChecks && !allMppChecksConfirmed) {
       setError("Please confirm all MPP verification checks before approving");
       return;
     }
-    setIsReviewModalOpen(false);
-    setAction("approve");
-    setSelectedApprovers([]);
-    setApproverNotes("");
-    if (isDean) {
-      setIsApproverSelectionOpen(true);
-    } else {
-      handleSubmitDecision("approve");
-    }
+    handleSubmitDecision("approve");
   };
 
   const handleSubmitDecision = async (overrideAction) => {
@@ -360,9 +360,18 @@ export default function ApprovalDashboard({ user }) {
               </div>
             </div>
 
-            {isDean && action === "approve" && (
+            {showMppChecks && selectedRequest.funding_source === "MPP" && action === "approve" && (
               <div className="modal-section">
                 <h3 className="section-title">MPP Verification Checks</h3>
+                {mppStatus && (
+                  <div style={{
+                    padding: 10, marginBottom: 12, borderRadius: 6,
+                    background: mppStatus.remaining >= (selectedRequest.items?.reduce((s,i)=>s+parseFloat(i.estimated_cost||0),0) || selectedRequest.estimated_cost) ? "#e6f7ec" : "#fdeaea"
+                  }}>
+                    <strong>MPP Remaining:</strong> Rs. {mppStatus.remaining.toFixed(2)} &nbsp;|&nbsp;
+                    <strong>This Request:</strong> Rs. {(selectedRequest.items?.reduce((s,i)=>s+parseFloat(i.estimated_cost||0),0) || selectedRequest.estimated_cost).toFixed(2)}
+                  </div>
+                )}
                 <p className="section-desc">Please verify all items below before approving:</p>
                 <div className="mpp-check-list">
                   <label className="mpp-check-item">
@@ -441,9 +450,9 @@ export default function ApprovalDashboard({ user }) {
                 <Button
                   variant="success"
                   onClick={handleApproveClick}
-                  disabled={(isDean && !allMppChecksConfirmed) || actionLoading}
+                  disabled={(showMppChecks && !allMppChecksConfirmed) || actionLoading}
                 >
-                  {actionLoading ? "Processing..." : isDean ? "Continue to Route Selection" : "Approve"}
+                  {actionLoading ? "Processing..." : "Approve"}
                 </Button>
               ) : (
                 <Button
@@ -462,124 +471,7 @@ export default function ApprovalDashboard({ user }) {
         )}
       </Modal>
 
-      {isDean && (
-        <Modal
-          isOpen={isApproverSelectionOpen}
-          onClose={() => setIsApproverSelectionOpen(false)}
-          title="Select Next Approver(s)"
-        >
-          {selectedRequest && (
-            <div className="approver-selection-modal">
-              <div className="request-summary">
-                <div className="summary-row">
-                  <span className="summary-label">Request ID:</span>
-                  <span className="summary-value">{selectedRequest.request_id || selectedRequest.id}</span>
-                </div>
-                <div className="summary-row">
-                  <span className="summary-label">Item:</span>
-                  <span className="summary-value">
-                    {selectedRequest.items && selectedRequest.items.length > 0
-                      ? selectedRequest.items.map(i => i.item_name).join(", ")
-                      : selectedRequest.item_name}
-                  </span>
-                </div>
-                <div className="summary-row">
-                  <span className="summary-label">Amount:</span>
-                  <span className="summary-value">
-                    Rs. {selectedRequest.items && selectedRequest.items.length > 0
-                      ? selectedRequest.items.reduce((sum, item) => sum + parseFloat(item.estimated_cost || 0), 0).toFixed(2)
-                      : parseFloat(selectedRequest.estimated_cost || 0).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="approver-selection-section">
-                <h4>Select approvers for routing (optional)</h4>
-                <p className="approver-selection-desc">
-                  Choose who should approve this request next. If you don't select anyone, it will go directly to Supply Department.
-                </p>
-                <div className="approver-checkboxes">
-                  {availableApprovers.registrar && (
-                    <label className="approver-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={selectedApprovers.includes(availableApprovers.registrar.id)}
-                        onChange={() => handleApproverToggle(availableApprovers.registrar.id)}
-                      />
-                      <span className="checkbox-label">
-                        <strong>Registrar</strong>
-                        <small>First level of additional approval</small>
-                      </span>
-                    </label>
-                  )}
-                  {availableApprovers.bursar && (
-                    <label className="approver-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={selectedApprovers.includes(availableApprovers.bursar.id)}
-                        onChange={() => handleApproverToggle(availableApprovers.bursar.id)}
-                      />
-                      <span className="checkbox-label">
-                        <strong>Bursar</strong>
-                        <small>Financial approval authority</small>
-                      </span>
-                    </label>
-                  )}
-                  {availableApprovers.vice_chancellor && (
-                    <label className="approver-checkbox-item">
-                      <input
-                        type="checkbox"
-                        checked={selectedApprovers.includes(availableApprovers.vice_chancellor.id)}
-                        onChange={() => handleApproverToggle(availableApprovers.vice_chancellor.id)}
-                      />
-                      <span className="checkbox-label">
-                        <strong>Vice-Chancellor</strong>
-                        <small>Final executive approval</small>
-                      </span>
-                    </label>
-                  )}
-                </div>
-
-                {selectedApprovers.length > 0 && (
-                  <div className="approval-flow-preview">
-                    <h5>Approval Flow:</h5>
-                    <div className="flow-diagram">
-                      <span className="flow-step">You (Dean)</span>
-                      <span className="flow-arrow">→</span>
-                      {availableApprovers.registrar && selectedApprovers.includes(availableApprovers.registrar.id) && (
-                        <><span className="flow-step">Registrar</span><span className="flow-arrow">→</span></>
-                      )}
-                      {availableApprovers.bursar && selectedApprovers.includes(availableApprovers.bursar.id) && (
-                        <><span className="flow-step">Bursar</span><span className="flow-arrow">→</span></>
-                      )}
-                      {availableApprovers.vice_chancellor && selectedApprovers.includes(availableApprovers.vice_chancellor.id) && (
-                        <><span className="flow-step">Vice-Chancellor</span><span className="flow-arrow">→</span></>
-                      )}
-                      <span className="flow-step flow-final">Supply Department</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <TextArea
-                label="Routing Notes (Optional)"
-                value={approverNotes}
-                onChange={(e) => setApproverNotes(e.target.value)}
-                placeholder="Add any notes for the next approvers..."
-              />
-
-              <div className="modal-actions">
-                <Button variant="success" onClick={handleSubmitApproverSelection} disabled={approverLoading}>
-                  {approverLoading ? "Processing..." : "Approve & Route"}
-                </Button>
-                <Button variant="secondary" onClick={() => setIsApproverSelectionOpen(false)} disabled={approverLoading}>
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-        </Modal>
-      )}
+      
     </div>
   );
 }

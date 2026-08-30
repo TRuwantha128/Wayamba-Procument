@@ -1,21 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
 import {
-  Menu,
-  LogOut,
-  LayoutDashboard,
-  FileText,
-  CheckCircle,
-  ClipboardList,
-  Briefcase,
-  X,
-  PlusCircle,
-  MessageSquare,
-  BarChart2,
+  Menu, LogOut, LayoutDashboard, FileText, CheckCircle,
+  ClipboardList, Briefcase, X, PlusCircle, MessageSquare, BarChart2,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import NotificationBell from "./NotificationBell";
 import api from "../api/client";
 import logo from "../assets/1.jpeg";
+import { PERM, hasPerm as hasPermUtil, hasWorkQueuePerm } from "../utils/permissions";
 import "./Navigation.css";
 
 export default function Navigation({ user, onLogout }) {
@@ -23,18 +15,13 @@ export default function Navigation({ user, onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
 
-  const isICTDirector =
-    user?.role === "DIRECTOR_ICT_KULIYAPITIYA" ||
-    user?.role === "DIRECTOR_ICT_MAKANDURA";
-
-  const isDean = user?.role === "DEAN";
+  const hasPerm = (p) => hasPermUtil(user, p);
 
   useEffect(() => {
     const fetchUnread = async () => {
       try {
         const res = await api.get("/messages/unread-count");
-        const count = res.data.data?.count ?? res.data.count ?? 0;
-        setUnreadMessages(count);
+        setUnreadMessages(res.data.data?.count ?? res.data.count ?? 0);
       } catch {}
     };
     fetchUnread();
@@ -43,117 +30,77 @@ export default function Navigation({ user, onLogout }) {
   }, []);
 
   const getRoleBasedLinks = () => {
-    const links = [
-      { to: "/dashboard", label: "My Work", icon: LayoutDashboard, show: true },
-    ];
+    const links = [];
+    const seen = new Set();
+    const add = (to, label, icon) => {
+      if (seen.has(to)) return;
+      seen.add(to);
+      links.push({ to, label, icon });
+    };
 
-    if (user?.role === "REQUESTING_OFFICER") {
-      links.push({
-        to: "/request/new",
-        label: "Submit Request",
-        icon: FileText,
-        show: true,
-      });
+    // "My Work" is only relevant for roles that actually have a work QUEUE
+    // to process (approver, spec checker, delivery clerk, supply branch,
+    // TEC, committee). Plain requesters use "My Requests" instead — showing
+    // both was causing the duplicate/identical-list bug.
+    if (hasWorkQueuePerm(user)) {
+      add("/dashboard", "My Work", LayoutDashboard);
     }
 
-    if (isICTDirector) {
-      links.push(
-        { to: "/specification-review", label: "Spec Review", icon: CheckCircle, show: true },
-        { to: "/request/new", label: "Submit Request", icon: PlusCircle, show: true },
-        { to: "/my-requests", label: "My Requests", icon: FileText, show: true }
-      );
+    if (hasPerm(PERM.MANAGE_SPECIFICATIONS)) {
+      add("/specification-review", "Spec Review", CheckCircle);
     }
 
-    if (isDean) {
-      links.push(
-        { to: "/approvals", label: "Approvals", icon: ClipboardList, show: true },
-        { to: "/request/new", label: "Submit Request", icon: PlusCircle, show: true },
-        { to: "/my-requests", label: "My Requests", icon: FileText, show: true }
-      );
+    if (hasPerm(PERM.APPROVE_REQUESTS)) {
+      add("/approvals", "Approvals", ClipboardList);
     }
 
-    if (
-      user?.role === "MAINTENANCE_ENGINEER" ||
-      user?.role === "SPECIFICATION_CHECKER"
-    ) {
-      links.push({
-        to: "/specification-review",
-        label: "Spec Review",
-        icon: CheckCircle,
-        show: true,
-      });
+    if (hasPerm(PERM.VIEW_APPROVAL_HISTORY)) {
+      add("/approval-history", "Approval History", FileText);
     }
 
-    if (user?.role === "REGISTRAR") {
-      links.push(
-        { to: "/approvals", label: "Approvals", icon: ClipboardList, show: true },
-        { to: "/request/new", label: "Submit Request", icon: PlusCircle, show: true },
-        { to: "/my-requests", label: "My Requests", icon: FileText, show: true }
-      );
+    if (hasPerm(PERM.SUBMIT_REQUESTS)) {
+      add("/request/new", "Submit Request", PlusCircle);
+      add("/my-requests", "My Requests", FileText);
     }
 
-    if (["BURSAR", "VICE_CHANCELLOR"].includes(user?.role)) {
-      links.push({
-        to: "/approvals",
-        label: "Approvals",
-        icon: ClipboardList,
-        show: true,
-      });
+    if (hasPerm(PERM.VIEW_PROCUREMENT) || hasPerm(PERM.MANAGE_QUOTATIONS) || hasPerm(PERM.MANAGE_SUPPLIERS)) {
+  add("/supply-branch", "Procurement", LayoutDashboard);
+}
+if (hasPerm(PERM.MANAGE_PURCHASE_ORDERS)) {
+  add("/procurement-orders", "Procurement Orders", ClipboardList);
+}
+
+    if (hasPerm(PERM.MANAGE_DELIVERY)) {
+      add("/clerk-jobs", "Delivery Jobs", Briefcase);
     }
 
-    if (user?.role === "VICE_CHANCELLOR") {
-      links.push(
-        { to: "/request/new", label: "Submit Request", icon: PlusCircle, show: true },
-        { to: "/my-requests", label: "My Requests", icon: FileText, show: true }
-      );
+    if (hasPerm(PERM.VIEW_REPORTS)) {
+      add("/reports", "Reports", BarChart2);
     }
 
-    if (user?.role === "SUPPLY_BRANCH") {
-      links.push(
-        {
-          to: "/supply-branch",
-          label: "Procurement",
-          icon: LayoutDashboard,
-          show: true,
-        },
-        {
-          to: "/procurement-orders",
-          label: "Procurement Orders",
-          icon: ClipboardList,
-          show: true,
-        },
-        {
-          to: "/reports",
-          label: "Reports",
-          icon: BarChart2,
-          show: true,
-        }
-      );
+    if (hasPerm(PERM.TEC_BOARD_ACCESS)) {
+      add("/tec-my-work", "TEC My Work", LayoutDashboard);
+      add("/tec-board", "TEC Board", Briefcase);
     }
 
-    if (user?.role === "SUBJECT_CLERK") {
-      links.push({
-        to: "/clerk-jobs",
-        label: "Procurement",
-        icon: Briefcase,
-        show: true,
-      });
+    if (hasPerm(PERM.COMMITTEE_ACCESS)) {
+  add("/committee-my-work", "Committee Work", ClipboardList);
+}
+if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
+  add("/committee-history", "Committee History", FileText);
+}
+    if (hasPerm(PERM.MPP_VERIFICATION_CHECKS)) {
+  add("/mpp-allocation", "MPP Allocation", ClipboardList);
+}
+
+    if (hasPerm(PERM.VIEW_VC_MONITOR) || hasPerm(PERM.VIEW_OWN_MONITOR) || hasPerm(PERM.VIEW_MY_MONITOR)) {
+      add("/vc/monitor", "Monitor", BarChart2);
     }
 
-    if (user?.role === "TEC_BOARD_MEMBER") {
-      return [
-        { to: "/tec-my-work", label: "My Work", icon: LayoutDashboard, show: true },
-        { to: "/tec-board", label: "TEC Board", icon: Briefcase, show: true },
-      ];
-    }
-
-    if (
-      user?.role === "MINOR_COMMITTEE_MEMBER" ||
-      user?.role === "MAJOR_COMMITTEE_MEMBER"
-    ) {
-      return [
-        { to: "/committee-my-work", label: "My Work", icon: LayoutDashboard, show: true },
-      ];
+    // Fallback: if somehow nothing matched (misconfigured role with no
+    // permissions at all), still give them a landing link so nav isn't empty.
+    if (links.length === 0) {
+      add("/dashboard", "My Work", LayoutDashboard);
     }
 
     return links;
@@ -166,15 +113,11 @@ export default function Navigation({ user, onLogout }) {
     return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
   };
 
-  const formatRole = (role) => {
-    if (!role) return "";
-    return role.replace(/_/g, " ");
-  };
+  const formatRole = (role) => (role ? role.replace(/_/g, " ") : "");
 
   return (
     <nav className="navbar">
       <div className="nav-container">
-
         <Link to="/dashboard" className="nav-logo">
           <img src={logo} alt="Wayamba University" className="logo-img" />
           <div className="logo-text">
@@ -186,7 +129,13 @@ export default function Navigation({ user, onLogout }) {
         <div className="nav-divider" />
 
         <div className={`nav-menu ${isOpen ? "open" : ""}`}>
-          <div className="nav-links">
+          <div
+            className="nav-links"
+            onWheel={(e) => {
+              if (e.deltaY === 0) return;
+              e.currentTarget.scrollLeft += e.deltaY;
+            }}
+          >
             {links.map((link) => {
               const Icon = link.icon;
               return (
@@ -205,7 +154,6 @@ export default function Navigation({ user, onLogout }) {
 
           <div className="nav-right">
             <NotificationBell />
-
             <Link
               to="/messages"
               className={`msg-nav-icon ${location.pathname.startsWith("/messages") ? "active" : ""}`}
@@ -213,9 +161,7 @@ export default function Navigation({ user, onLogout }) {
             >
               <MessageSquare size={20} />
               {unreadMessages > 0 && (
-                <span className="msg-nav-badge">
-                  {unreadMessages > 99 ? "99+" : unreadMessages}
-                </span>
+                <span className="msg-nav-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>
               )}
             </Link>
 
@@ -237,7 +183,6 @@ export default function Navigation({ user, onLogout }) {
         <button className="menu-toggle" onClick={() => setIsOpen(!isOpen)}>
           {isOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
-
       </div>
     </nav>
   );

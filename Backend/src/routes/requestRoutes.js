@@ -12,5 +12,6 @@ router.get("/assigned/specifications", requestController.assignedForChecker);
 router.get("/approved/without-jobs", requestController.approvedWithoutJobs);
 router.get("/:id", requestController.getById);
 router.put("/:id", requestController.update);
+router.get("/vc/all", requestController.vcAllRequests);
 
 export default router;

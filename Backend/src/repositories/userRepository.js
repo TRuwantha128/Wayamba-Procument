@@ -61,4 +61,16 @@ export const userRepository = {
     );
     return rows;
   },
+  async findByPermission(permissionKey, statusFilter = "active") {
+    const { rows } = await query(
+      `SELECT u.id, u.full_name, u.email, u.role, u.status, u.created_at
+       FROM users u
+       JOIN system_roles r ON r.role_key = u.role AND r.is_active = true
+       WHERE r.permissions::jsonb @> $1::jsonb
+       ${statusFilter ? "AND u.status = $2" : ""}
+       ORDER BY u.created_at DESC`,
+      statusFilter ? [JSON.stringify([permissionKey]), statusFilter] : [JSON.stringify([permissionKey])]
+    );
+    return rows;
+  },
 };

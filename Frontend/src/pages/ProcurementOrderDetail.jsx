@@ -148,10 +148,12 @@ export default function ProcurementOrderDetail({ user }) {
         `/committee-reports/jobs/${jobId}/download-po`,
         { responseType: "blob" }
       );
-      const url = window.URL.createObjectURL(new Blob([downloadRes.data], { type: "text/html" }));
+      const url = window.URL.createObjectURL(new Blob([downloadRes.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      }));
       const link = document.createElement("a");
       link.href = url;
-      link.setAttribute("download", `purchase-orders-${job.jobNumber}.html`);
+      link.setAttribute("download", `purchase-orders-${job.jobNumber}.xlsx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -241,15 +243,15 @@ export default function ProcurementOrderDetail({ user }) {
                   <td style={styles.td}>{s.supplierName}</td>
                   <td style={styles.td}>{s.itemName}</td>
                   <td style={{ ...styles.td, textAlign: "right" }}>{s.quantity}</td>
-                  <td style={{ ...styles.td, textAlign: "right" }}>MYR {parseFloat(s.unitPrice).toFixed(2)}</td>
-                  <td style={{ ...styles.td, textAlign: "right", fontWeight: 700 }}>MYR {parseFloat(s.totalPrice).toFixed(2)}</td>
+                  <td style={{ ...styles.td, textAlign: "right" }}>Rs. {parseFloat(s.unitPrice).toFixed(2)}</td>
+                  <td style={{ ...styles.td, textAlign: "right", fontWeight: 700 }}>Rs. {parseFloat(s.totalPrice).toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div style={styles.totalBanner}>
             <span style={styles.totalLabel}>Total Amount of Job</span>
-            <span style={styles.totalValue}>MYR {parseFloat(rd.totalAmountJob || 0).toFixed(2)}</span>
+            <span style={styles.totalValue}>Rs. {parseFloat(rd.totalAmountJob || 0).toFixed(2)}</span>
           </div>
         </div>
       )}

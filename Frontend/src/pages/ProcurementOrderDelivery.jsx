@@ -99,6 +99,7 @@ export default function ProcurementOrderDelivery({ user }) {
   const [success, setSuccess] = useState("");
   const [sendingLink, setSendingLink] = useState(null);
   const [downloadingNote, setDownloadingNote] = useState(null);
+  const [downloadingPo, setDownloadingPo] = useState(false);
   const [downloadingVoucher, setDownloadingVoucher] = useState(null);
 
   useEffect(() => { loadPos(); }, [jobId]);
@@ -173,7 +174,30 @@ export default function ProcurementOrderDelivery({ user }) {
       setDownloadingNote(null);
     }
   };
-
+const handleDownloadPo = async () => {
+    setDownloadingPo(true);
+    setError("");
+    try {
+      const res = await api.get(
+        `/committee-reports/jobs/${jobId}/download-po`,
+        { responseType: "blob" }
+      );
+      const url = window.URL.createObjectURL(new Blob([res.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `purchase-orders-${jobId}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to download purchase order");
+    } finally {
+      setDownloadingPo(false);
+    }
+  };
   if (loading) {
     return (
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "60vh", color: "#94a3b8" }}>
@@ -196,6 +220,13 @@ export default function ProcurementOrderDelivery({ user }) {
         <p style={styles.subtitle}>
           Send delivery confirmation links and download delivery notes
         </p>
+        <button
+          style={{ ...styles.actionBtn("blue"), marginTop: "0.75rem", padding: "8px 16px" }}
+          onClick={handleDownloadPo}
+          disabled={downloadingPo}
+        >
+          {downloadingPo ? "Downloading..." : "⬇ Download PO"}
+        </button>
       </div>
 
       <div style={styles.card}>

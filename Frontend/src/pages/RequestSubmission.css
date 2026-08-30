@@ -130,11 +130,17 @@ request-submission-page {
   margin-bottom: 0;
   padding-bottom: 0;
 }
-
+/* AFTER */
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .form-actions {
@@ -643,4 +649,128 @@ request-submission-page {
     width: 100%;
     text-align: center;
   }
+  
+}
+.catalog-step-wrapper {
+  position: relative;
+  padding-left: 1rem;
+  border-left: 3px solid #bfdbfe;
+  margin-left: 0.25rem;
+}
+ 
+.catalog-step-wrapper::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+ 
+/* Badge shown next to Item Name label when catalog is active */
+.catalog-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 100px;
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+/* ── Searchable Select (Item Name) ── */
+.ss-wrap {
+  position: relative;
+}
+.ss-control {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+  min-height: 42px;
+}
+.ss-control.ss-open,
+.ss-control:hover {
+  border-color: #93c5fd;
+}
+.ss-control.ss-disabled {
+  background: #f8fafc;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.ss-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.88rem;
+  color: #1e293b;
+  cursor: pointer;
+}
+.ss-input:disabled {
+  cursor: not-allowed;
+}
+.ss-arrow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 100%;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  user-select: none;
+  pointer-events: none;
+}
+.ss-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  z-index: 50;
+}
+.ss-option {
+  padding: 0.55rem 0.9rem;
+  font-size: 0.86rem;
+  color: #334155;
+  cursor: pointer;
+}
+.ss-option:hover {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.ss-option-selected {
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.ss-empty {
+  padding: 0.7rem 0.9rem;
+  font-size: 0.84rem;
+  color: #94a3b8;
+  text-align: center;
+}
+.ss-hidden-required {
+  position: absolute;
+  opacity: 0;
+  height: 0;
+  width: 100%;
+  pointer-events: none;
 }

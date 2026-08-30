@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
-export const authenticate = (req, res, next) => {
+export const authenticate = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization || "";
     
@@ -34,6 +34,7 @@ export const authenticate = (req, res, next) => {
     });
 
     // Attach user info to request object
+   // Attach user info to request object
     req.user = {
       id: payload.sub,
       email: payload.email,
@@ -41,8 +42,26 @@ export const authenticate = (req, res, next) => {
       is_admin: payload.is_admin || false,
     };
 
+    try {
+      const { userRepository } = await import("../repositories/userRepository.js");
+      const dbUser = await userRepository.findById(payload.sub);
+      req.user.faculty = dbUser?.faculty || null;
+      req.user.department = dbUser?.department || null;
+    } catch {
+      req.user.faculty = null;
+      req.user.department = null;
+    }
+
+    try {
+      const { adminRepository } = await import("../repositories/adminRepository.js");
+      const roles = await adminRepository.getAllRoles();
+      const found = roles.find(r => r.role_key === payload.role && r.is_active);
+      req.user.permissions = Array.isArray(found?.permissions) ? found.permissions.map(p => p.toUpperCase()) : [];
+    } catch {
+      req.user.permissions = [];
+    }
+
     console.log("✅ User attached to request:", req.user);
-    
     return next();
   } catch (error) {
     console.error("❌ Authentication failed:", {

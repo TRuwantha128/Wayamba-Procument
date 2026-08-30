@@ -838,3 +838,40 @@
   color: #374151;
   margin-right: 0.35rem;
 }
+
+
+
+.ps-input-vat {
+  width: 60px;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  box-sizing: border-box;
+  font-family: inherit;
+  background: #fff;
+  color: #1e293b;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ps-input-vat:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+}
+
+.ps-input-vat:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.ps-vat-received-cell {
+  text-align: center;
+}
+
+.ps-vat-received-cell input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #3b82f6;
+  cursor: pointer;
+}

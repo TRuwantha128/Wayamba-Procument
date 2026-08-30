@@ -403,8 +403,8 @@ export default function CommitteeApprovalPage({ user }) {
                   <td style={styles.td(false, false)}>{s.supplierName}</td>
                   <td style={styles.td(false, false)}>{s.itemName}</td>
                   <td style={styles.td(true, false)}>{s.quantity}</td>
-                  <td style={styles.td(true, false)}>MYR {parseFloat(s.unitPrice).toFixed(2)}</td>
-                  <td style={styles.td(true, true)}>MYR {parseFloat(s.totalPrice).toFixed(2)}</td>
+                  <td style={styles.td(true, false)}>Rs. {parseFloat(s.unitPrice).toFixed(2)}</td>
+                  <td style={styles.td(true, true)}>Rs. {parseFloat(s.totalPrice).toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -433,14 +433,14 @@ export default function CommitteeApprovalPage({ user }) {
                   onMouseLeave={() => setHoverRow(null)}
                   style={{ background: hoverRow === `tot-${i}` ? "#f8fafc" : "transparent", transition: "background 0.12s" }}>
                   <td style={styles.td(false, false)}>{s.supplierName}</td>
-                  <td style={styles.td(true, true)}>MYR {parseFloat(s.total).toFixed(2)}</td>
+                  <td style={styles.td(true, true)}>Rs. {parseFloat(s.total).toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div style={styles.totalBanner}>
             <span style={styles.totalLabel}>Total Amount of Job</span>
-            <span style={styles.totalValue}>MYR {parseFloat(rd.totalAmountJob || 0).toFixed(2)}</span>
+            <span style={styles.totalValue}>Rs. {parseFloat(rd.totalAmountJob || 0).toFixed(2)}</span>
           </div>
         </div>
       )}

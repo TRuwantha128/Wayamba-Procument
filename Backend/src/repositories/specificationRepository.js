@@ -93,4 +93,47 @@ export const specificationRepository = {
     );
     return rows;
   },
+  async listHistoryByChecker(checkerId) {
+  const { rows } = await query(
+    `SELECT
+       'SPEC_FEEDBACK' AS source_type,
+       sf.id AS record_id,
+       sf.feedback_status AS decision,
+       sf.feedback_notes AS comments,
+       sf.created_at AS decided_at,
+       pr.id AS request_id_num,
+       pr.request_id,
+       pr.item_name,
+       pr.department,
+       pr.estimated_cost
+     FROM specification_feedback sf
+     JOIN purchase_requests pr ON pr.id = sf.purchase_request_id
+     WHERE sf.checker_id = $1
+
+    UNION ALL
+
+     SELECT
+       'SPEC_APPROVED' AS source_type,
+       pr.id AS record_id,
+       'APPROVED' AS decision,
+       NULL AS comments,
+       pr.updated_at AS decided_at,
+       pr.id AS request_id_num,
+       pr.request_id,
+       pr.item_name,
+       pr.department,
+       pr.estimated_cost
+     FROM purchase_requests pr
+     WHERE pr.specification_checker_id = $1
+       AND pr.status NOT IN ('SPEC_REVIEW_PENDING', 'SPEC_REWORK_REQUESTED')
+       AND NOT EXISTS (
+         SELECT 1 FROM specification_feedback sf2
+         WHERE sf2.purchase_request_id = pr.id AND sf2.checker_id = $1
+       )
+
+     ORDER BY decided_at DESC NULLS LAST`,
+    [checkerId]
+  );
+  return rows;
+},
 };

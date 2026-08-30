@@ -1,23 +1,27 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import AdminOverview   from "./AdminOverview";
-import AdminAccounts   from "./AdminAccounts";
-import AdminFaculties  from "./AdminFaculties";
-import AdminRoles      from "./AdminRoles";
-import AdminWorkflows  from "./AdminWorkflows";
-import AdminRequests   from "./AdminRequests";
-import AdminAuditLog   from "./AdminAuditLog";
+import AdminOverview    from "./AdminOverview";
+import AdminAccounts    from "./AdminAccounts";
+import AdminFaculties   from "./AdminFaculties";
+import AdminRoles       from "./AdminRoles";
+import AdminWorkflows   from "./AdminWorkflows";
+import AdminRequests    from "./AdminRequests";
+import AdminAuditLog    from "./AdminAuditLog";
+import AdminItemCatalog        from "./AdminItemCatalog";
+import AdminItemTypeApprovers   from "./AdminItemTypeApprovers";
 import logo from "../assets/1.jpeg";
 import "./AdminDashboard.css";
 
 const NAV = [
-  { key: "overview",   icon: "⊞", label: "Overview"          },
-  { key: "accounts",   icon: "👥", label: "User Accounts"     },
-  { key: "faculties",  icon: "🏛", label: "Faculties"         },
-  { key: "roles",      icon: "🔑", label: "Roles & Permissions"},
-  { key: "workflows",  icon: "🔀", label: "Workflow Routing"  },
-  { key: "requests",   icon: "📋", label: "All Requests"      },
-  { key: "audit",      icon: "📜", label: "Audit Log"         },
+  { key: "overview",   icon: "⊞",  label: "Overview"           },
+  { key: "accounts",   icon: "👥",  label: "User Accounts"      },
+  { key: "faculties",  icon: "🏛",  label: "Faculties"          },
+  { key: "roles",      icon: "🔑",  label: "Roles & Permissions" },
+  { key: "workflows",  icon: "🔀",  label: "Workflow Routing"   },
+  { key: "catalog",    icon: "📦",  label: "Item Catalog"       },
+  { key: "routing",    icon: "🔀",  label: "Item Type Routing"  },
+  { key: "requests",   icon: "📋",  label: "All Requests"       },
+  { key: "audit",      icon: "📜",  label: "Audit Log"          },
 ];
 
 export default function AdminDashboard() {
@@ -44,6 +48,8 @@ export default function AdminDashboard() {
     faculties: <AdminFaculties />,
     roles:     <AdminRoles />,
     workflows: <AdminWorkflows />,
+    catalog:   <AdminItemCatalog />,
+    routing:   <AdminItemTypeApprovers />,
     requests:  <AdminRequests />,
     audit:     <AdminAuditLog />,
   };
@@ -87,10 +93,11 @@ export default function AdminDashboard() {
           <div className="adm-topbar-title">
             {NAV.find((n) => n.key === active)?.label}
           </div>
-<div className="adm-topbar-uni">
-  <img src={logo} alt="Wayamba University" className="adm-uni-logo" />
-  <span className="adm-topbar-tag">Wayamba University</span>
-</div>        </div>
+          <div className="adm-topbar-uni">
+            <img src={logo} alt="Wayamba University" className="adm-uni-logo" />
+            <span className="adm-topbar-tag">Wayamba University</span>
+          </div>
+        </div>
         <div className="adm-content">{panels[active]}</div>
       </main>
     </div>

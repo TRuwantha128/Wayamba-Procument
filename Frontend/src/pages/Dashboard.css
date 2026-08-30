@@ -1,221 +1,221 @@
-.dashboard {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem 2.5rem 4rem;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.dashboard-header {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  margin-top: 0.5rem;
-}
-
-.dashboard-header .btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1.4rem;
-  background: linear-gradient(135deg, #2563eb, #3b82f6);
-  color: white;
-  text-decoration: none;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
-  white-space: nowrap;
-  border: none;
-  cursor: pointer;
-}
-
-.dashboard-header .btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
-  background: linear-gradient(135deg, #1d4ed8, #2563eb);
-}
-
-.loading-state {
-  text-align: center;
-  padding: 5rem 2rem;
-  color: #3b82f6;
-  font-weight: 500;
-  font-size: 0.95rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.loading-spinner {
-  width: 36px;
-  height: 36px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #3b82f6;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.empty-state {
-  text-align: center;
-  padding: 5rem 2rem;
-  color: #94a3b8;
-  font-size: 0.95rem;
-}
-
-.selected-row {
-  background-color: #eff6ff !important;
-}
-
-.dashboard-table-card {
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  box-shadow:
-    0 4px 24px rgba(15, 23, 42, 0.08),
-    0 1px 4px rgba(15, 23, 42, 0.04);
-  background: #ffffff;
-  width: 100%;
-}
-
-.dashboard-table-header {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%);
-  padding: 1rem 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.dashboard-table-header h2 {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #ffffff !important;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin: 0;
-}
-
-.dashboard-table-header .record-count {
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.65);
-  font-weight: 500;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 0.2rem 0.65rem;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-.dashboard-table-card .table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0;
-}
-
-.dashboard-table-card .table thead tr {
-  background: #f8fafc;
-}
-
-.dashboard-table-card .table th {
-  padding: 0.85rem 1.25rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.7px;
-  border-bottom: 2px solid #e2e8f0;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.dashboard-table-card .table td {
-  padding: 0.95rem 1.25rem;
-  border-bottom: 1px solid #f1f5f9;
-  color: #334155;
-  font-size: 0.9rem;
-  vertical-align: middle;
-}
-
-.dashboard-table-card .table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.dashboard-table-card .table tbody tr {
-  transition: background 0.15s ease;
-}
-
-.dashboard-table-card .table tbody tr:hover {
-  background: #f0f7ff;
-}
-
-/* ═══════════════════════════════════════
-   STATUS BADGES — modern professional
-═══════════════════════════════════════ */
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* Submitted — steel blue */
-.badge-info {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
-}
-
-/* Approved / Completed — emerald */
-.badge-success {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #6ee7b7;
-}
-
-/* Rejected — rose */
-.badge-danger {
-  background: #fff1f2;
-  color: #9f1239;
-  border: 1px solid #fecdd3;
-}
-
-/* Awaiting approval / rework — amber */
-.badge-warning {
-  background: #fffbeb;
-  color: #92400e;
-  border: 1px solid #fcd34d;
-}
-
-/* Returned — action required — violet */
-.badge-purple {
-  background: #f5f3ff;
-  color: #5b21b6;
-  border: 1px solid #c4b5fd;
-}
-
-/* Clarification needed — orange */
-.badge-orange {
-  background: #fff7ed;
-  color: #9a3412;
-  border: 1px solid #fdba74;
-}
-
-@media (max-width: 768px) {
   .dashboard {
-    padding: 1.5rem 1rem 3rem;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem 2.5rem 4rem;
+    width: 100%;
+    box-sizing: border-box;
   }
-}
+
+  .dashboard-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .dashboard-header .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: white;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    white-space: nowrap;
+    border: none;
+    cursor: pointer;
+  }
+
+  .dashboard-header .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+  }
+
+  .loading-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: #3b82f6;
+    font-weight: 500;
+    font-size: 0.95rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .loading-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #3b82f6;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: #94a3b8;
+    font-size: 0.95rem;
+  }
+
+  .selected-row {
+    background-color: #eff6ff !important;
+  }
+
+  .dashboard-table-card {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    box-shadow:
+      0 4px 24px rgba(15, 23, 42, 0.08),
+      0 1px 4px rgba(15, 23, 42, 0.04);
+    background: #ffffff;
+    width: 100%;
+  }
+
+  .dashboard-table-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dashboard-table-header h2 {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #ffffff !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+
+  .dashboard-table-header .record-count {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.65);
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 0.2rem 0.65rem;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .dashboard-table-card .table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+  }
+
+  .dashboard-table-card .table thead tr {
+    background: #f8fafc;
+  }
+
+  .dashboard-table-card .table th {
+    padding: 0.85rem 1.25rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .dashboard-table-card .table td {
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 0.9rem;
+    vertical-align: middle;
+  }
+
+  .dashboard-table-card .table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .dashboard-table-card .table tbody tr {
+    transition: background 0.15s ease;
+  }
+
+  .dashboard-table-card .table tbody tr:hover {
+    background: #f0f7ff;
+  }
+
+  /* ═══════════════════════════════════════
+    STATUS BADGES — modern professional
+  ═══════════════════════════════════════ */
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Submitted — steel blue */
+  .badge-info {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+
+  /* Approved / Completed — emerald */
+  .badge-success {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #6ee7b7;
+  }
+
+  /* Rejected — rose */
+  .badge-danger {
+    background: #fff1f2;
+    color: #9f1239;
+    border: 1px solid #fecdd3;
+  }
+
+  /* Awaiting approval / rework — amber */
+  .badge-warning {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+  }
+
+  /* Returned — action required — violet */
+  .badge-purple {
+    background: #f5f3ff;
+    color: #5b21b6;
+    border: 1px solid #c4b5fd;
+  }
+
+  /* Clarification needed — orange */
+  .badge-orange {
+    background: #fff7ed;
+    color: #9a3412;
+    border: 1px solid #fdba74;
+  }
+
+  @media (max-width: 768px) {
+    .dashboard {
+      padding: 1.5rem 1rem 3rem;
+    }
+  }

@@ -5,26 +5,30 @@ import { query } from "../config/db.js";
       for (const approver of approvers) {
         await query(
           `INSERT INTO approvals (purchase_request_id, approver_id, approver_role, decision, is_active, approval_order)
-          VALUES ($1, $2, $3, 'PENDING', FALSE, 0)
+          VALUES ($1, $2, $3, 'PENDING', FALSE, 1)
           ON CONFLICT (purchase_request_id, approver_id) 
-          DO UPDATE SET decision = 'PENDING', is_active = FALSE, approval_order = 0`,
+          DO UPDATE SET decision = 'PENDING', is_active = FALSE, approval_order = 1`,
           [purchaseRequestId, approver.id, approver.role],
         );
       }
     },
 
     async activateFirstApprover(purchaseRequestId) {
-      const { rows } = await query(
-        `UPDATE approvals
-        SET is_active = TRUE, approval_order = 1
-        WHERE purchase_request_id = $1 
-          AND approver_role = 'DEAN'
-          AND decision = 'PENDING'
-        RETURNING *`,
-        [purchaseRequestId],
-      );
-      return rows[0] || null;
-    },
+  const { rows } = await query(
+    `UPDATE approvals
+    SET is_active = TRUE
+    WHERE purchase_request_id = $1
+      AND decision = 'PENDING'
+      AND is_active = FALSE
+      AND approval_order = (
+        SELECT MIN(approval_order) FROM approvals
+        WHERE purchase_request_id = $1 AND decision = 'PENDING' AND is_active = FALSE AND approval_order > 0
+      )
+    RETURNING *`,
+    [purchaseRequestId],
+  );
+  return rows[0] || null;
+},
 
     async selectApprovers(purchaseRequestId, selectedApproverIds, notes) {
       const { rows } = await query(
@@ -107,6 +111,7 @@ import { query } from "../config/db.js";
           AND approval_order > 0`,
         [purchaseRequestId],
       );
+      
 
       const nextOrder = nextRoleRes.rows[0]?.next_order;
       if (!nextOrder) return null;
@@ -133,7 +138,20 @@ import { query } from "../config/db.js";
 
       return rows[0] || null;
     },
-
+async ensureSequentialApprovalSlots(purchaseRequestId, orderedApprovers, activateFirst = true) {
+  for (let i = 0; i < orderedApprovers.length; i++) {
+    const approver = orderedApprovers[i];
+    const order = i + 1;
+    const isActive = activateFirst && order === 1;
+    await query(
+      `INSERT INTO approvals (purchase_request_id, approver_id, approver_role, decision, is_active, approval_order)
+       VALUES ($1, $2, $3, 'PENDING', $4, $5)
+       ON CONFLICT (purchase_request_id, approver_id)
+       DO UPDATE SET decision = 'PENDING', is_active = $4, approval_order = $5`,
+      [purchaseRequestId, approver.id, approver.role, isActive, order]
+    );
+  }
+},
     async decide({ purchaseRequestId, approverId, decision, comments }) {
       const approverRes = await query(
         `SELECT approver_role, approval_order FROM approvals
@@ -270,4 +288,121 @@ import { query } from "../config/db.js";
       );
       return rows[0] || null;
     },
+    async ensureParallelSpecSlots(purchaseRequestId, typeApprovers) {
+    for (const [itemType, users] of Object.entries(typeApprovers)) {
+      for (const user of users) {
+        await query(
+          `INSERT INTO approvals (
+            purchase_request_id, approver_id, approver_role,
+            decision, is_active, approval_order, item_type
+          ) VALUES ($1, $2, $3, 'PENDING', TRUE, 1, $4)
+          ON CONFLICT (purchase_request_id, approver_id)
+          DO UPDATE SET
+            decision = 'PENDING',
+            is_active = TRUE,
+            approval_order = 1,
+            item_type = $4`,
+          [purchaseRequestId, user.id, user.role, itemType]
+        );
+      }
+    }
+  },
+ 
+  // Check if all item-type spec approvals are done for a request
+  async checkAllTypeApprovalsComplete(purchaseRequestId) {
+    const { rows } = await query(
+      `SELECT
+         COUNT(*) FILTER (WHERE decision = 'PENDING' AND item_type IS NOT NULL)  AS pending_type,
+         COUNT(*) FILTER (WHERE decision = 'APPROVED' AND item_type IS NOT NULL) AS approved_type,
+         COUNT(*) FILTER (WHERE decision = 'REJECTED' AND item_type IS NOT NULL) AS rejected_type
+       FROM approvals
+       WHERE purchase_request_id = $1 AND item_type IS NOT NULL`,
+      [purchaseRequestId]
+    );
+    return {
+      pendingCount:  parseInt(rows[0].pending_type  || 0),
+      approvedCount: parseInt(rows[0].approved_type || 0),
+      rejectedCount: parseInt(rows[0].rejected_type || 0),
+      allApproved:   parseInt(rows[0].pending_type  || 0) === 0 &&
+                     parseInt(rows[0].rejected_type || 0) === 0 &&
+                     parseInt(rows[0].approved_type || 0) > 0,
+    };
+  },
+ 
+  // Get pending type-approvals for a specific approver
+  async listPendingTypeApprovalsByApprover(approverId) {
+    const { rows } = await query(
+      `SELECT
+         pr.*,
+         a.item_type AS approval_item_type,
+         COALESCE(
+           (SELECT json_agg(
+             json_build_object(
+               'id',                      ri.id,
+               'item_name',               ri.item_name,
+               'item_description',        ri.item_description,
+               'technical_specifications',ri.technical_specifications,
+               'quantity',                ri.quantity,
+               'estimated_cost',          ri.estimated_cost,
+               'item_type',               ri.item_type
+             ) ORDER BY ri.id
+           )
+           FROM request_items ri
+           WHERE ri.purchase_request_id = pr.id
+             AND ri.item_type = a.item_type
+           ),
+           '[]'::json
+         ) AS items,
+         COALESCE(
+           (SELECT SUM(ri.estimated_cost)
+            FROM request_items ri
+            WHERE ri.purchase_request_id = pr.id
+              AND ri.item_type = a.item_type),
+           0
+         ) AS total_amount
+       FROM approvals a
+       JOIN purchase_requests pr ON pr.id = a.purchase_request_id
+       WHERE a.approver_id = $1
+         AND a.is_active = TRUE
+         AND a.decision = 'PENDING'
+         AND a.item_type IS NOT NULL
+         AND pr.status = 'SPEC_REVIEW_PENDING'
+       ORDER BY pr.updated_at DESC`,
+      [approverId]
+    );
+    return rows;
+  },
+ 
+  // Decide on a type-specific approval (IT or NON_IT part)
+  async decideTypeApproval({ purchaseRequestId, approverId, itemType, decision, comments }) {
+    await query(
+      `UPDATE approvals
+       SET decision = $3, comments = $4, decided_at = NOW(), is_active = FALSE
+       WHERE purchase_request_id = $1
+         AND approver_id = $2
+         AND item_type = $5
+         AND is_active = TRUE`,
+      [purchaseRequestId, approverId, decision, comments || null, itemType]
+    );
+  },
+  async listHistoryByApprover(approverId) {
+  const { rows } = await query(
+    `SELECT a.id AS approval_id, a.decision, a.comments, a.decided_at, a.approver_role, a.item_type,
+            pr.id AS request_id_num, pr.request_id, pr.item_name, pr.department, pr.funding_source, pr.estimated_cost,
+            COALESCE(
+              (SELECT json_agg(json_build_object(
+                 'item_name', ri.item_name, 'estimated_cost', ri.estimated_cost
+               ) ORDER BY ri.id)
+               FROM request_items ri WHERE ri.purchase_request_id = pr.id),
+              '[]'::json
+            ) AS items
+     FROM approvals a
+     JOIN purchase_requests pr ON pr.id = a.purchase_request_id
+     WHERE a.approver_id = $1 AND a.decision != 'PENDING'
+     ORDER BY a.decided_at DESC NULLS LAST`,
+    [approverId]
+  );
+  return rows;
+},
+ 
   };

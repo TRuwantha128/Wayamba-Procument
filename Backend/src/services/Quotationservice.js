@@ -1,341 +1,409 @@
 import path from "path";
-import fs from "fs";
-import { fileURLToPath } from "url";
-import ExcelJS from "exceljs";
-import { quotationRepository } from "../repositories/quotationRepository.js";
+  import fs from "fs";
+  import { fileURLToPath } from "url";
+  import ExcelJS from "exceljs";
+  import { quotationRepository } from "../repositories/quotationRepository.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export const quotationService = {
-  async getSchedule(jobId) {
-    const data = await quotationRepository.getJobWithSuppliers(jobId);
-    if (!data) throw { status: 404, message: "Job not found" };
+  // Threshold that decides Major vs Minor Committee, based on the
+  // original request's estimated cost (NOT the quoted/negotiated total).
+  const MAJOR_COMMITTEE_THRESHOLD = 10_000_000;
 
-    const itemPrices = await quotationRepository.getItemPricesForJob(jobId);
+  export const quotationService = {
+    async getSchedule(jobId) {
+      const data = await quotationRepository.getJobWithSuppliers(jobId);
+      if (!data) throw { status: 404, message: "Job not found" };
 
-    const suppliersWithDocs = await Promise.all(
-      (data.suppliers || []).map(async (s) => {
-        const docs = await quotationRepository.getDocumentsByJobAndSupplier(jobId, s.id);
-        const supplierItemPrices = itemPrices.filter((p) => Number(p.supplier_id) === Number(s.id));
-        return { ...s, documents: docs, item_prices: supplierItemPrices };
-      })
-    );
+      const itemPrices = await quotationRepository.getItemPricesForJob(jobId);
 
-    return { ...data, suppliers: suppliersWithDocs };
-  },
+      const suppliersWithDocs = await Promise.all(
+        (data.suppliers || []).map(async (s) => {
+          const docs = await quotationRepository.getDocumentsByJobAndSupplier(jobId, s.id);
+          const supplierItemPrices = itemPrices.filter((p) => Number(p.supplier_id) === Number(s.id));
+          return { ...s, documents: docs, item_prices: supplierItemPrices };
+        })
+      );
 
-  async saveQuotationEntry(jobId, supplierId, data, files) {
-    const { quotationReceived, quotedPrice, submissionDate, evaluationResult, itemPrices } = data;
+      return { ...data, suppliers: suppliersWithDocs };
+    },
 
-    let computedTotal = null;
-    if (itemPrices && itemPrices.length > 0) {
-      let total = 0;
-      for (const ip of itemPrices) {
-       const row = await quotationRepository.upsertItemPrice(
-          jobId,
-          supplierId,
-          ip.purchaseRequestId,  // this is request_items.purchase_request_id
-          ip.unitPrice,
-          ip.quantity
-        );
-        if (row?.total_price) total += parseFloat(row.total_price);
+    async saveQuotationEntry(jobId, supplierId, data, files) {
+      const { quotationReceived, quotedPrice, submissionDate, evaluationResult, itemPrices } = data;
+
+      // Total is unit_price * quantity ONLY. VAT % / VAT Received are stored for
+      // future use but never factored into the total right now.
+      let computedTotal = null;
+      if (itemPrices && itemPrices.length > 0) {
+        let total = 0;
+        for (const ip of itemPrices) {
+        const row = await quotationRepository.upsertItemPrice(
+            jobId,
+            supplierId,
+            ip.purchaseRequestId,  // this is request_items.purchase_request_id
+            ip.unitPrice,
+            ip.quantity,
+            ip.vatPercentage,
+            ip.vatReceived
+          );
+          if (row?.total_price) total += parseFloat(row.total_price);
+        }
+        computedTotal = total > 0 ? total : null;
       }
-      computedTotal = total > 0 ? total : null;
-    }
 
-    const finalPrice = computedTotal !== null ? computedTotal : (quotedPrice || null);
+      const finalPrice = computedTotal !== null ? computedTotal : (quotedPrice || null);
 
-    const updated = await quotationRepository.upsertSupplierQuotation(jobId, supplierId, {
-      quotationReceived,
-      quotedPrice: finalPrice,
-      submissionDate,
-      evaluationResult,
-    });
-    if (!updated) throw { status: 404, message: "Supplier not linked to this job" };
-
-    if (files && files.length > 0) {
-      for (const file of files) {
-        await quotationRepository.saveQuotationDocument(
-          jobId, supplierId, file.path, file.mimetype, file.originalname
-        );
-      }
-    }
-
-    const docs = await quotationRepository.getDocumentsByJobAndSupplier(jobId, supplierId);
-    const allItemPrices = await quotationRepository.getItemPricesForJob(jobId);
-    const supplierItemPrices = allItemPrices.filter((p) => Number(p.supplier_id) === Number(supplierId));
-
-    return {
-      quotation_received: updated.quotation_received,
-      quoted_price: updated.quoted_price,
-      submission_date: updated.submission_date,
-      evaluation_result: updated.evaluation_result,
-      documents: docs,
-      item_prices: supplierItemPrices,
-    };
-  },
-
-  async addWinner(jobId, supplierId, clerkId) {
-    const schedule = await quotationRepository.getJobWithSuppliers(jobId);
-    if (!schedule) throw { status: 404, message: "Job not found" };
-    const linked = (schedule.suppliers || []).find((s) => Number(s.id) === Number(supplierId));
-    if (!linked) throw { status: 400, message: "Supplier not linked to this job" };
-    return quotationRepository.addWinner(jobId, supplierId, clerkId);
-  },
-
-  async removeWinner(jobId, supplierId) {
-    return quotationRepository.removeWinner(jobId, supplierId);
-  },
-
-  async serveDocument(docId, res) {
-    const doc = await quotationRepository.getDocumentById(docId);
-    if (!doc) throw { status: 404, message: "Document not found" };
-    if (!fs.existsSync(doc.file_path)) throw { status: 404, message: "File not found on disk" };
-    res.sendFile(path.resolve(doc.file_path));
-  },
-
-  async generateExcel(jobId) {
-    const data = await quotationRepository.getJobWithSuppliers(jobId);
-    if (!data) throw new Error("Job not found");
-
-    const itemPrices = await quotationRepository.getItemPricesForJob(jobId);
-    const suppliers = await Promise.all(
-      (data.suppliers || []).map(async (s) => {
-        const sip = itemPrices.filter((p) => Number(p.supplier_id) === Number(s.id));
-        return { ...s, item_prices: sip };
-      })
-    );
-
-    const items = data.items || [];
-    const winnerIds = (data.winner_supplier_ids || []).map(Number);
-
-    const supplierColors = [
-      { header: "FF1F3864", data: "FFD6E4F0" },
-      { header: "FF833C00", data: "FFFFE0CC" },
-      { header: "FF375623", data: "FFD9EAD3" },
-      { header: "FF4A235A", data: "FFEAD1DC" },
-      { header: "FF7B3F00", data: "FFFFF2CC" },
-      { header: "FF0B5345", data: "FFD0ECE8" },
-      { header: "FF6E2C00", data: "FFFDEBD0" },
-      { header: "FF1A237E", data: "FFE8EAF6" },
-    ];
-
-    const winnerFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFC6EFCE" } };
-    const border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
-
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Procurement Schedule");
-
-    const totalCols = 4 + suppliers.length * 2 + 1;
-    sheet.addRow([data.job_number + " — Procurement Schedule"]);
-    sheet.mergeCells(1, 1, 1, totalCols);
-    const titleCell = sheet.getRow(1).getCell(1);
-    titleCell.font = { bold: true, size: 14, name: "Arial", color: { argb: "FF1F3864" } };
-    titleCell.alignment = { horizontal: "center", vertical: "middle" };
-    titleCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD6E4F0" } };
-    sheet.getRow(1).height = 36;
-
-    const subNames = items.map((i) => i.item_name).join(", ");
-    sheet.addRow([subNames]);
-    sheet.mergeCells(2, 1, 2, totalCols);
-    const subCell = sheet.getRow(2).getCell(1);
-    subCell.font = { italic: true, size: 11, name: "Arial", color: { argb: "FF444444" } };
-    subCell.alignment = { horizontal: "center", vertical: "middle" };
-    sheet.getRow(2).height = 22;
-
-    sheet.addRow([]);
-
-    const headerValues = ["Job Number", "Item", "Description", "Qty"];
-    for (const s of suppliers) {
-      headerValues.push(s.name + "\nUnit Price (Rs.)");
-
-      headerValues.push(s.name + "\nTotal (Rs.)");
-    }
-    headerValues.push("Remarks");
-
-    const hRow = sheet.addRow(headerValues);
-    hRow.height = 36;
-
-    [1, 2, 3, 4].forEach((c) => {
-      const cell = hRow.getCell(c);
-      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, name: "Arial", size: 10 };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2C3E50" } };
-      cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-      cell.border = border;
-    });
-
-    suppliers.forEach((s, i) => {
-      const color = supplierColors[i % supplierColors.length];
-      const col1 = 5 + i * 2;
-      const col2 = col1 + 1;
-      [col1, col2].forEach((c) => {
-        const cell = hRow.getCell(c);
-        cell.font = { bold: true, color: { argb: "FFFFFFFF" }, name: "Arial", size: 10 };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color.header } };
-        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-        cell.border = border;
+      const updated = await quotationRepository.upsertSupplierQuotation(jobId, supplierId, {
+        quotationReceived,
+        quotedPrice: finalPrice,
+        submissionDate,
+        evaluationResult,
       });
-    });
+      if (!updated) throw { status: 404, message: "Supplier not linked to this job" };
 
-    const remarksCell = hRow.getCell(5 + suppliers.length * 2);
-    remarksCell.font = { bold: true, color: { argb: "FFFFFFFF" }, name: "Arial", size: 10 };
-    remarksCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2C3E50" } };
-    remarksCell.alignment = { horizontal: "center", vertical: "middle" };
-    remarksCell.border = border;
+      if (files && files.length > 0) {
+        for (const file of files) {
+          await quotationRepository.saveQuotationDocument(
+            jobId, supplierId, file.path, file.mimetype, file.originalname
+          );
+        }
+      }
 
-    for (let idx = 0; idx < items.length; idx++) {
-      const item = items[idx];
-      const dRow = sheet.addRow([]);
-      dRow.height = 20;
+      const docs = await quotationRepository.getDocumentsByJobAndSupplier(jobId, supplierId);
+      const allItemPrices = await quotationRepository.getItemPricesForJob(jobId);
+      const supplierItemPrices = allItemPrices.filter((p) => Number(p.supplier_id) === Number(supplierId));
 
-      dRow.getCell(1).value = idx === 0 ? data.job_number : "";
-      dRow.getCell(2).value = item.item_name || "";
-      dRow.getCell(3).value = item.item_description || "";
-      dRow.getCell(4).value = item.quantity || 1;
+      return {
+        quotation_received: updated.quotation_received,
+        quoted_price: updated.quoted_price,
+        submission_date: updated.submission_date,
+        evaluation_result: updated.evaluation_result,
+        documents: docs,
+        item_prices: supplierItemPrices,
+      };
+    },
 
-      [1, 2, 3, 4].forEach((c) => {
-        const cell = dRow.getCell(c);
-        cell.font = { name: "Arial", size: 10 };
-        cell.border = border;
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF5F5F5" } };
+    async addWinner(jobId, supplierId, clerkId) {
+      const schedule = await quotationRepository.getJobWithSuppliers(jobId);
+      if (!schedule) throw { status: 404, message: "Job not found" };
+      const linked = (schedule.suppliers || []).find((s) => Number(s.id) === Number(supplierId));
+      if (!linked) throw { status: 400, message: "Supplier not linked to this job" };
+      return quotationRepository.addWinner(jobId, supplierId, clerkId);
+    },
+
+    async removeWinner(jobId, supplierId) {
+      return quotationRepository.removeWinner(jobId, supplierId);
+    },
+
+    async serveDocument(docId, res) {
+      const doc = await quotationRepository.getDocumentById(docId);
+      if (!doc) throw { status: 404, message: "Document not found" };
+      if (!fs.existsSync(doc.file_path)) throw { status: 404, message: "File not found on disk" };
+      res.sendFile(path.resolve(doc.file_path));
+    },
+
+    // ─────────────────────────────────────────────────────────────
+    // Excel export — matches the OFFICIAL government "Price Schedule"
+    // form exactly (Minor/Major Committee no., File No. box, Quotation
+    // No., Quoted/Not Quoted lists, per-supplier price + VAT + trade
+    // name line, VAT REGISTERED/VAT CLAIM row, Prepared/Checked by,
+    // Special Reasons / Note boxes). No extra rows are added beyond
+    // what the paper form has.
+    // ─────────────────────────────────────────────────────────────
+    async generateExcel(jobId) {
+      const data = await quotationRepository.getJobWithSuppliers(jobId);
+      if (!data) throw new Error("Job not found");
+
+      const itemPrices = await quotationRepository.getItemPricesForJob(jobId);
+      const suppliers = await Promise.all(
+        (data.suppliers || []).map(async (s) => {
+          const sip = itemPrices.filter((p) => Number(p.supplier_id) === Number(s.id));
+          return { ...s, item_prices: sip };
+        })
+      );
+
+      const items = data.items || [];
+      const winnerIds = (data.winner_supplier_ids || []).map(Number);
+
+      // ── Split suppliers into Quoted / Late / Not Quoted using the
+      // actual submission deadline sent to each supplier (quotation_requests) ──
+      const deadlines = await quotationRepository.getSubmissionDeadlines(jobId);
+      const deadlineMap = {};
+      deadlines.forEach((d) => {
+        deadlineMap[Number(d.supplier_id)] = d.submission_deadline;
       });
 
+      const isLate = (s) => {
+        if (!s.quotation_received || !s.submission_date) return false;
+        const deadline = deadlineMap[Number(s.id)];
+        if (!deadline) return false;
+        return new Date(s.submission_date) > new Date(deadline);
+      };
+
+      const quoted = suppliers.filter((s) => s.quotation_received && !isLate(s));
+      const lateQuoted = suppliers.filter((s) => s.quotation_received && isLate(s));
+      const notQuoted = suppliers.filter((s) => !s.quotation_received);
+
+      // ── Major / Minor Committee, based on the request's estimated cost ──
+      const estimatedCost = parseFloat(data.estimated_cost || 0);
+      const committeeType = estimatedCost > MAJOR_COMMITTEE_THRESHOLD ? "Major" : "Minor";
+
+      // ── Quotation No. / Committee No. / File No., derived from job_number ──
+      // job_number format: "{year}/WU/{method}/{serial}" e.g. "2026/WU/SQ/048"
+      const jobNumber = data.job_number || "";
+      const jnParts = jobNumber.split("/"); // [year, WU, method, serial]
+      const year = jnParts[0] || "";
+      const serial = jnParts[3] || "";
+      const quotationNo = year && serial ? `${year}/${serial}` : jobNumber;
+      const committeeLabel = `${committeeType} Committee:-${jobNumber}`;
+      const fileNoLabel = `File No:-${jobNumber}`;
+
+      const border = { top: { style: "thin" }, left: { style: "thin" }, bottom: { style: "thin" }, right: { style: "thin" } };
+      const headerFill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD9D9D9" } };
+
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet("Price Schedule");
+
+      // ── A4 print setup: portrait, fit to 1 page wide x 1 page tall,
+      // margins matching the official paper form ──
+      sheet.pageSetup = {
+        paperSize: 9, // A4
+        orientation: "portrait",
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 1,
+        horizontalCentered: true,
+        margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 },
+      };
+
+      const baseCols = 3; // Item no, Qty, Item & Specification called for
+      const totalCols = baseCols + suppliers.length;
+      const FONT = "Times New Roman";
+
+      // Helper to convert a column number to its Excel letter (1 -> A, 27 -> AA, etc.)
+      const colLetter = (n) => {
+        let s = "";
+        while (n > 0) {
+          const rem = (n - 1) % 26;
+          s = String.fromCharCode(65 + rem) + s;
+          n = Math.floor((n - 1) / 26);
+        }
+        return s;
+      };
+
+      // Helper to apply a border around every cell in a merged range
+      const borderRange = (r1, c1, r2, c2) => {
+        for (let rr = r1; rr <= r2; rr++) {
+          for (let cc = c1; cc <= c2; cc++) {
+            sheet.getCell(rr, cc).border = border;
+          }
+        }
+      };
+
+      let r = 1;
+
+      // ── Row 1: Committee No. (left) + File No. box (right) ──
+      sheet.getCell(r, 1).value = committeeLabel;
+      sheet.getCell(r, 1).font = { name: FONT, size: 12 };
+
+      const fileNoStartCol = Math.max(baseCols + 1, totalCols - 1);
+      sheet.mergeCells(r, fileNoStartCol, r, totalCols);
+      const fileNoCell = sheet.getCell(r, fileNoStartCol);
+      fileNoCell.value = fileNoLabel;
+      fileNoCell.font = { name: FONT, size: 12 };
+      fileNoCell.alignment = { horizontal: "center", vertical: "center" };
+      borderRange(r, fileNoStartCol, r, totalCols);
+      r += 2;
+
+      // ── Quotation No. ──
+      sheet.getCell(r, 1).value = `Quotation No.${quotationNo}`;
+      sheet.getCell(r, 1).font = { name: FONT, size: 12 };
+      r += 2;
+
+      // ── University header ──
+      sheet.getCell(r, 1).value = "WAYAMBA UNIVERSITY OF SRI LANKA";
+      sheet.getCell(r, 1).font = { name: FONT, size: 12 };
+      r++;
+      sheet.getCell(r, 1).value = "KULIYAPITIYA";
+      sheet.getCell(r, 1).font = { name: FONT, size: 12 };
+      r += 2;
+
+      // ── Subject line ──
+      const itemTitle = items.map((i) => i.item_name).join(", ");
+      sheet.mergeCells(r, 1, r, totalCols);
+      const subjCell = sheet.getCell(r, 1);
+      subjCell.value = "Purchasing of " + itemTitle;
+      subjCell.font = { name: FONT, size: 12, bold: true, italic: true, underline: true };
+      subjCell.alignment = { horizontal: "center" };
+      r += 2;
+
+      // ── Quoted / Not Quoted lists ──
+      sheet.getCell(r, 1).value = "Quotation were collected from following companies";
+      sheet.getCell(r, 1).font = { name: FONT, size: 12, bold: true, underline: true };
+      r += 2;
+
+      sheet.getCell(r, 1).value = "Quoted";
+      sheet.getCell(r, 1).font = { name: FONT, size: 12, bold: true, underline: true };
+      r++;
+      sheet.getCell(r, 1).value = quoted.length
+        ? quoted.map((s, i) => `${i + 1}. ${s.name}`).join("    ")
+        : "None";
+      sheet.getCell(r, 1).font = { name: FONT, size: 12 };
+      r += 2;
+
+      if (lateQuoted.length > 0) {
+        sheet.getCell(r, 1).value = "Late";
+        sheet.getCell(r, 1).font = { name: FONT, size: 12, bold: true, underline: true };
+        r++;
+        sheet.getCell(r, 1).value = lateQuoted.map((s, i) => `${i + 1}. ${s.name}`).join("    ");
+        sheet.getCell(r, 1).font = { name: FONT, size: 12 };
+        r += 2;
+      }
+
+      sheet.getCell(r, 1).value = "Not Quoted";
+      sheet.getCell(r, 1).font = { name: FONT, size: 12, bold: true, underline: true };
+      r++;
+      sheet.getCell(r, 1).value = notQuoted.length
+        ? notQuoted.map((s, i) => `${i + 1}. ${s.name}`).join("    ")
+        : "None";
+      sheet.getCell(r, 1).font = { name: FONT, size: 12 };
+      r += 2;
+
+      // ── Comparison table header ──
+      const headerRow = r;
+      sheet.getCell(headerRow, 1).value = "Item no";
+      sheet.getCell(headerRow, 2).value = "Qty";
+      sheet.getCell(headerRow, 3).value = "Item & Specification called for";
       suppliers.forEach((s, i) => {
-        const isWinner = winnerIds.includes(Number(s.id));
-        const color = supplierColors[i % supplierColors.length];
+        sheet.getCell(headerRow, baseCols + 1 + i).value = `${s.name}\n(Rs.)`;
+      });
+      sheet.getRow(headerRow).height = 46.8;
+      for (let c = 1; c <= totalCols; c++) {
+        const cell = sheet.getCell(headerRow, c);
+        cell.font = { name: FONT, size: 12, bold: true };
+        cell.alignment = { horizontal: "center", vertical: "top", wrapText: true };
+        cell.fill = headerFill;
+        cell.border = border;
+      }
+      r++;
 
-        // ✅ Fixed: match by purchase_request_id which is stored in supplier_item_prices
-        const ip = (s.item_prices || []).find(
-          (p) => Number(p.purchase_request_id) === Number(item.purchase_request_id)
-        );
-
-        const unitPrice = ip ? parseFloat(ip.unit_price || 0) : "";
-        const totalPrice = ip ? parseFloat(ip.total_price || 0) : "";
-        const col1 = 5 + i * 2;
-        const col2 = col1 + 1;
-
-        [col1, col2].forEach((c, j) => {
-          const cell = dRow.getCell(c);
-          cell.value = j === 0 ? unitPrice : totalPrice;
-          cell.font = { name: "Arial", size: 10, bold: isWinner };
-          cell.alignment = { horizontal: "center", vertical: "middle" };
+      // ── Item rows ──
+      items.forEach((item, idx) => {
+        const dataRow = r;
+        sheet.getCell(dataRow, 1).value = idx + 1;
+        sheet.getCell(dataRow, 2).value = item.quantity || 1;
+        sheet.getCell(dataRow, 3).value = item.item_name;
+        [1, 2, 3].forEach((c) => {
+          const cell = sheet.getCell(dataRow, c);
+          cell.font = { name: FONT, size: 12 };
+          cell.alignment = { horizontal: "center", vertical: "center", wrapText: true };
           cell.border = border;
-          cell.fill = isWinner
-            ? winnerFill
-            : { type: "pattern", pattern: "solid", fgColor: { argb: color.data } };
         });
+
+        suppliers.forEach((s, i) => {
+          const col = baseCols + 1 + i;
+          const ip = (s.item_prices || []).find(
+            (p) => Number(p.purchase_request_id) === Number(item.purchase_request_id)
+          );
+
+          // Cell shows the LINE TOTAL (unit price x quantity), not the unit price.
+          let cellText = "";
+          if (ip && ip.unit_price) {
+            const qty = parseFloat(ip.quantity || item.quantity || 1);
+            const totalPrice = parseFloat(ip.unit_price) * qty;
+            const priceFmt = totalPrice.toLocaleString("en-LK", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            });
+            const priceLine = ip.vat_received ? `${priceFmt} + VAT` : priceFmt;
+            const tradeLine = s.evaluation_result ? s.evaluation_result : "";
+            cellText = tradeLine ? `${priceLine}\n${tradeLine}` : priceLine;
+          }
+
+          const cell = sheet.getCell(dataRow, col);
+          cell.value = cellText;
+          cell.font = { name: FONT, size: 12 };
+          cell.alignment = { horizontal: "center", vertical: "center", wrapText: true };
+          cell.border = border;
+        });
+
+        sheet.getRow(dataRow).height = 68;
+        r++;
       });
 
-      dRow.getCell(5 + suppliers.length * 2).border = border;
-    }
-
-    const supplierTotals = {};
-    for (const s of suppliers) {
-      const fromItems = (s.item_prices || []).reduce((sum, ip) => sum + parseFloat(ip.total_price || 0), 0);
-      supplierTotals[s.id] = fromItems > 0 ? fromItems : parseFloat(s.quoted_price || 0);
-    }
-
-    const totRow = sheet.addRow([]);
-    totRow.height = 22;
-    totRow.getCell(1).value = "TOTAL";
-    [1, 2, 3, 4].forEach((c) => {
-      const cell = totRow.getCell(c);
-      cell.font = { bold: true, name: "Arial", size: 10 };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE0E0E0" } };
-      cell.border = border;
-    });
-    totRow.getCell(1).alignment = { horizontal: "right" };
-
-    suppliers.forEach((s, i) => {
-      const isWinner = winnerIds.includes(Number(s.id));
-      const color = supplierColors[i % supplierColors.length];
-      const total = supplierTotals[s.id] || 0;
-      const col1 = 5 + i * 2;
-      const col2 = col1 + 1;
-      totRow.getCell(col1).border = border;
-      totRow.getCell(col1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: color.data } };
-      const cellTot = totRow.getCell(col2);
-      cellTot.value = total || "";
-      cellTot.font = { bold: true, name: "Arial", size: 10 };
-      cellTot.border = border;
-      cellTot.alignment = { horizontal: "center", vertical: "middle" };
-      cellTot.fill = isWinner
-        ? winnerFill
-        : { type: "pattern", pattern: "solid", fgColor: { argb: color.data } };
-    });
-    totRow.getCell(5 + suppliers.length * 2).border = border;
-
-    const detailStyles = [
-      { label: "Quotation Received?", key: "quotation_received", format: (v) => (v ? "Yes" : "No"), bg: "FFE8F5E9" },
-      { label: "Submission Date", key: "submission_date", format: (v) => v ? new Date(v).toLocaleDateString("en-GB") : "", bg: "FFFCE4EC" },
-      { label: "Evaluation Notes", key: "evaluation_result", format: (v) => v || "", bg: "FFFFF8E1" },
-    ];
-
-    for (const field of detailStyles) {
-      const dRow = sheet.addRow([]);
-      dRow.height = 18;
-      dRow.getCell(1).value = field.label;
-      dRow.getCell(1).font = { bold: true, italic: true, name: "Arial", size: 9 };
-      dRow.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: field.bg } };
-      dRow.getCell(1).border = border;
-
-      [2, 3, 4].forEach((c) => {
-        dRow.getCell(c).fill = { type: "pattern", pattern: "solid", fgColor: { argb: field.bg } };
-        dRow.getCell(c).border = border;
-      });
-
+      // ── VAT REGISTERED / NOT VAT REGISTERED row ──
+      const vatRow = r;
+      sheet.mergeCells(vatRow, 1, vatRow, baseCols);
+      sheet.getCell(vatRow, 1).value = "";
+      borderRange(vatRow, 1, vatRow, baseCols);
       suppliers.forEach((s, i) => {
-        const color = supplierColors[i % supplierColors.length];
-        const col1 = 5 + i * 2;
-        const col2 = col1 + 1;
-        const val = field.format(s[field.key]);
-        const cell = dRow.getCell(col1);
-        cell.value = val;
-        cell.font = { name: "Arial", size: 9 };
-        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color.data } };
+        const col = baseCols + 1 + i;
+        const vatReceivedAny = (s.item_prices || []).some((ip) => ip.vat_received);
+        const cell = sheet.getCell(vatRow, col);
+        cell.value = vatReceivedAny ? "VAT REGISTERED\nVAT CLAIM" : "NOT VAT REGISTERED";
+        cell.font = { name: FONT, size: 12 };
+        cell.alignment = { horizontal: "center", vertical: "top", wrapText: true };
+        cell.fill = headerFill;
         cell.border = border;
-        dRow.getCell(col2).fill = { type: "pattern", pattern: "solid", fgColor: { argb: color.data } };
-        dRow.getCell(col2).border = border;
       });
-      dRow.getCell(5 + suppliers.length * 2).border = border;
-    }
+      sheet.getRow(vatRow).height = 42;
+      r += 3;
 
-    if (winnerIds.length > 0) {
-      sheet.addRow([]);
-      for (const s of suppliers.filter((s) => winnerIds.includes(Number(s.id)))) {
-        const wRow = sheet.addRow([
-          "✓ SELECTED SUPPLIER",
-          s.name,
-          s.quoted_price ? "Rs. " + parseFloat(s.quoted_price).toFixed(2) : "",
-        ]);
-        wRow.eachCell((cell) => {
-          cell.font = { bold: true, name: "Arial", size: 11, color: { argb: "FF375623" } };
-          cell.fill = winnerFill;
-        });
-        wRow.height = 20;
+      // ── Prepared by / Checked by (plain text, no line, no dots) ──
+      const prepRow = r;
+      sheet.getCell(prepRow, 1).value = "Prepared by:";
+      sheet.getCell(prepRow, 1).font = { name: FONT, size: 12 };
+
+      const checkedLabelCol = Math.max(baseCols + 1, totalCols - 1);
+      sheet.getCell(prepRow, checkedLabelCol).value = "Checked by:";
+      sheet.getCell(prepRow, checkedLabelCol).font = { name: FONT, size: 12 };
+      sheet.getRow(prepRow).height = 24;
+      r += 4;
+
+      // ── Special Reasons / Note boxes — kept as two SEPARATE boxes with a
+      // real gap between them (left box only spans the item columns, right
+      // box only spans the last column), matching the paper form exactly ──
+      const notesRow = r;
+      sheet.mergeCells(notesRow, 1, notesRow + 3, baseCols);
+      const notesCell = sheet.getCell(notesRow, 1);
+      notesCell.value =
+        "SPECIAL REASONS (IF ANY)\n" +
+        `Quotation Called from (${suppliers.length}) Suppliers, \n` +
+        `quoted only (${quoted.length + lateQuoted.length}),\n` +
+        "All prices are without all Taxes";
+      notesCell.font = { name: FONT, size: 12 };
+      notesCell.alignment = { horizontal: "left", vertical: "top", wrapText: true };
+      borderRange(notesRow, 1, notesRow + 3, baseCols);
+
+      sheet.mergeCells(notesRow, totalCols, notesRow + 3, totalCols);
+      const noteCell = sheet.getCell(notesRow, totalCols);
+      noteCell.value = "Note:-\nPlease see quotation \nfor more details";
+      noteCell.font = { name: FONT, size: 12 };
+      noteCell.alignment = { horizontal: "center", vertical: "top", wrapText: true };
+      borderRange(notesRow, totalCols, notesRow + 3, totalCols);
+
+      sheet.getRow(notesRow).height = 90;
+
+      // ── Column widths ──
+      sheet.getColumn(1).width = 7;
+      sheet.getColumn(2).width = 9;
+      sheet.getColumn(3).width = 24;
+      for (let i = 0; i < suppliers.length; i++) {
+        sheet.getColumn(baseCols + 1 + i).width = 30;
       }
-    }
 
-    sheet.getColumn(1).width = 16;
-    sheet.getColumn(2).width = 18;
-    sheet.getColumn(3).width = 24;
-    sheet.getColumn(4).width = 6;
-    for (let i = 0; i < suppliers.length; i++) {
-      sheet.getColumn(5 + i * 2).width = 20;
-      sheet.getColumn(6 + i * 2).width = 16;
-    }
-    sheet.getColumn(5 + suppliers.length * 2).width = 18;
+      // ── Limit the printed page to just the content, matching the paper form ──
+      sheet.pageSetup.printArea = `A1:${colLetter(totalCols)}${notesRow + 3}`;
 
-    const fname = "ps_" + jobId + "_" + Date.now() + ".xlsx";
-    const uploadsDir = path.join(__dirname, "../../uploads");
-    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-    const outputPath = path.join(uploadsDir, fname);
-    await workbook.xlsx.writeFile(outputPath);
-    return outputPath;
-  },
+      const fname = "ps_" + jobId + "_" + Date.now() + ".xlsx";
+      const uploadsDir = path.join(__dirname, "../../uploads");
+      if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+      const outputPath = path.join(uploadsDir, fname);
+      await workbook.xlsx.writeFile(outputPath);
+      return outputPath;
+    },
 
-  async getSupplierDocuments(jobId, supplierId) {
-    return quotationRepository.getDocumentsByJobAndSupplier(jobId, supplierId);
-  },
-};
+    async getSupplierDocuments(jobId, supplierId) {
+      return quotationRepository.getDocumentsByJobAndSupplier(jobId, supplierId);
+    },
+  };

@@ -2,21 +2,24 @@ import { requestRepository } from "../repositories/requestRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { specificationRepository } from "../repositories/specificationRepository.js";
 import { approvalRepository } from "../repositories/approvalRepository.js";
+import { adminRepository } from "../repositories/adminRepository.js";
 import { ApiError } from "../utils/apiError.js";
 import { REQUEST_STATUS, USER_ROLES } from "../utils/constants.js";
 import { notificationService } from "./notificationService.js";
 
-const SPEC_CHECKER_ROLES = [
-  USER_ROLES.DIRECTOR_ICT_KULIYAPITIYA,
-  USER_ROLES.DIRECTOR_ICT_MAKANDURA,
-  USER_ROLES.MAINTENANCE_ENGINEER,
-  USER_ROLES.SPECIFICATION_CHECKER,
-];
+const canManageSpecifications = async (role) => {
+  const roles = await adminRepository.getAllRoles();
+  const found = roles.find((r) => r.role_key === role && r.is_active);
+  const permissions = Array.isArray(found?.permissions)
+    ? found.permissions.map((p) => p.toUpperCase())
+    : [];
+  return permissions.includes("MANAGE_SPECIFICATIONS");
+};
 
 export const specificationService = {
   async reviewSpecification(user, requestId, payload) {
     try {
-      if (!SPEC_CHECKER_ROLES.includes(user.role)) {
+      if (!(await canManageSpecifications(user.role))) {
         throw new ApiError(
           403,
           "Only specification checking officers can review specifications",
@@ -80,7 +83,7 @@ export const specificationService = {
   },
 
   async submitFeedback(user, requestId, payload) {
-    if (!SPEC_CHECKER_ROLES.includes(user.role)) {
+    if (!(await canManageSpecifications(user.role))) {
       throw new ApiError(
         403,
         "Only specification checking officers can submit feedback",
@@ -139,7 +142,7 @@ export const specificationService = {
   },
 
   async approveFeedback(user, requestId) {
-    if (!SPEC_CHECKER_ROLES.includes(user.role)) {
+    if (!(await canManageSpecifications(user.role))) {
       throw new ApiError(
         403,
         "Only specification checking officers can approve specifications",

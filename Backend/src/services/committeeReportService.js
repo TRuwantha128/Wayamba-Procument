@@ -4,14 +4,38 @@ import { tecBoardRepository } from "../repositories/tecBoardRepository.js";
 import { notificationService } from "./notificationService.js";
 import { userRepository } from "../repositories/userRepository.js";
 import * as db from "../config/db.js";
+const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()).includes(p);
+const canManagePurchaseOrders = (user) =>
+  hasPerm(user, "MANAGE_PURCHASE_ORDERS");
+const canViewAllPurchaseOrders = (user) =>
+  hasPerm(user, "VIEW_ALL_PURCHASE_ORDERS");
 
 const MINOR_THRESHOLD = 10_000_000;
 
 export const committeeReportService = {
-  async generateCommitteeReport(user, scheduleId) {
+  async generateCommitteeReport(user, scheduleId, { reportPageFrom, reportPageTo } = {}) {
     const schedule = await tecBoardRepository.findScheduleById(scheduleId);
     if (!schedule) {
       throw new ApiError(404, "TEC schedule not found");
+    }
+
+    const existing = await committeeReportRepository.getCommitteeReportByScheduleId(scheduleId);
+    if (existing) {
+      const existingApproval = await committeeReportRepository.getCommitteeApprovalByReportId(existing.id);
+      if (existingApproval && existingApproval.status !== "PENDING") {
+        const existingData = typeof existing.report_data === "string"
+          ? JSON.parse(existing.report_data)
+          : existing.report_data;
+        return {
+          id: existing.id,
+          scheduleId: existing.tec_schedule_id,
+          data: existingData,
+          generatedAt: existing.generated_at,
+          committeeType: existingData.committeeType,
+          alreadyExisted: true,
+        };
+      }
+      await committeeReportRepository.deleteCommitteeReportById(existing.id);
     }
 
     const scheduleInfo = await committeeReportRepository.getScheduleInfo(scheduleId);
@@ -28,7 +52,8 @@ export const committeeReportService = {
       const { rows: winners } = await db.query(
         `SELECT jw.supplier_id, s.name as supplier_name, s.email,
                 sip.purchase_request_id, ri.item_name, sip.unit_price,
-                sip.quantity as sip_quantity, sip.total_price
+                sip.quantity as sip_quantity, sip.total_price,
+                sip.vat_percentage, sip.vat_received
          FROM job_winners jw
          JOIN suppliers s ON s.id = jw.supplier_id
          JOIN supplier_item_prices sip ON sip.supplier_id = jw.supplier_id AND sip.job_id = jw.job_id
@@ -49,6 +74,8 @@ export const committeeReportService = {
           quantity,
           unitPrice,
           totalPrice,
+          vatPercentage: parseFloat(w.vat_percentage || 0),
+          vatReceived: !!w.vat_received,
         });
         if (!supplierTotals[key]) {
           supplierTotals[key] = { supplierId: w.supplier_id, supplierName: w.supplier_name, total: 0 };
@@ -74,6 +101,8 @@ export const committeeReportService = {
       quantity,
       unitPrice,
       totalPrice,
+      vatPercentage: parseFloat(decision.vat_percentage || 0),
+      vatReceived: !!decision.vat_received,
     });
     if (!supplierTotals[supplierKey]) {
       supplierTotals[supplierKey] = {
@@ -101,9 +130,15 @@ export const committeeReportService = {
     );
 
     const committeeType = totalAmountJob >= MINOR_THRESHOLD ? "MAJOR" : "MINOR";
+    const responseStats = await committeeReportRepository.getSupplierResponseStats(schedule.job_id);
 
     const reportData = {
       jobNumber: scheduleInfo.job_number,
+      itemsTitle: items.map((i) => i.item_name).join(", "),
+      suppliersCalled: responseStats.called,
+      suppliersResponded: responseStats.responded,
+      tecReportPageFrom: reportPageFrom || "",
+      tecReportPageTo: reportPageTo || "",
       procurementMethod: scheduleInfo.procurement_method,
       requesterName: scheduleInfo.requester_name,
       requesterEmail: scheduleInfo.requester_email,
@@ -200,7 +235,33 @@ export const committeeReportService = {
       scheduleId: r.tec_schedule_id,
     }));
   },
-
+async getCommitteeHistory(user) {
+  if (!hasPerm(user, "VIEW_COMMITTEE_HISTORY")) {
+    throw new ApiError(403, "You don't have permission to view committee history");
+  }
+  const roleToType = {
+    MINOR_COMMITTEE_MEMBER: "MINOR",
+    MAJOR_COMMITTEE_MEMBER: "MAJOR",
+  };
+  const committeeType = roleToType[user.role];
+  if (!committeeType) {
+    throw new ApiError(403, "Not a committee member");
+  }
+  const rows = await committeeReportRepository.getDecidedCommitteeApprovals(committeeType);
+  return rows.map((r) => ({
+    approvalId: r.id,
+    reportId: r.committee_report_id,
+    committeeType: r.committee_type,
+    status: r.status,
+    decision: r.decision,
+    decidedAt: r.decided_at,
+    jobNumber: r.job_number,
+    procurementMethod: r.procurement_method,
+    totalAmountJob: r.report_data?.totalAmountJob ?? JSON.parse(r.report_data || "{}").totalAmountJob,
+    generatedAt: r.generated_at,
+    scheduleId: r.tec_schedule_id,
+  }));
+},
   async getCommitteeApprovalDetail(user, approvalId) {
     const approval = await committeeReportRepository.getCommitteeApprovalById(approvalId);
     if (!approval) {
@@ -224,8 +285,7 @@ export const committeeReportService = {
   },
 
   async submitCommitteeDecision(user, approvalId, decision, notes) {
-    const allowedRoles = ["MINOR_COMMITTEE_MEMBER", "MAJOR_COMMITTEE_MEMBER"];
-    if (!allowedRoles.includes(user.role)) {
+    if (!hasPerm(user, "COMMITTEE_ACCESS")) {
       throw new ApiError(403, "Only committee members can submit decisions");
     }
 
@@ -309,10 +369,11 @@ export const committeeReportService = {
     };
   },
   async getCommitteeApprovedForPO(user) {
-  if (user.role !== "SUPPLY_BRANCH") {
-    throw new ApiError(403, "Only supply branch can access this");
+  if (!canManagePurchaseOrders(user)) {
+    throw new ApiError(403, "You don't have permission to access this");
   }
-  const rows = await committeeReportRepository.getCommitteeApprovedJobs();
+  const clerkScope = canViewAllPurchaseOrders(user) ? null : user.id;
+  const rows = await committeeReportRepository.getCommitteeApprovedJobs(clerkScope);
   return rows.map((r) => {
     const reportData = typeof r.report_data === "string"
       ? JSON.parse(r.report_data)
@@ -333,11 +394,12 @@ export const committeeReportService = {
   });
 },
 async generatePurchaseOrders(user, jobId, { deliveryLocation, requestingOffice, deliveryDeadline, paymentTerms, notes }) {
-  if (user.role !== "SUPPLY_BRANCH") {
-    throw new ApiError(403, "Only supply branch can generate purchase orders");
+  if (!canManagePurchaseOrders(user)) {
+    throw new ApiError(403, "You don't have permission to generate purchase orders");
   }
 
-  const rows = await committeeReportRepository.getCommitteeApprovedJobs();
+  const clerkScope = canViewAllPurchaseOrders(user) ? null : user.id;
+  const rows = await committeeReportRepository.getCommitteeApprovedJobs(clerkScope);
   const job = rows.find((r) => String(r.id) === String(jobId));
   if (!job) {
     throw new ApiError(404, "Job not found or not approved");
@@ -359,13 +421,20 @@ async generatePurchaseOrders(user, jobId, { deliveryLocation, requestingOffice, 
 
     const poNumber = await committeeReportRepository.generatePoNumber(job.job_number);
 
+    const { rows: supplierRows } = await db.query(
+      `SELECT address, mobile_no FROM suppliers WHERE id = $1`,
+      [supplier.supplierId]
+    );
+    const supplierInfo = supplierRows[0] || {};
+
     const po = await committeeReportRepository.createPurchaseOrder({
       poNumber,
       jobId: job.id,
       supplierId: supplier.supplierId,
       supplierName: supplier.supplierName,
       supplierEmail: supplierItems[0]?.supplierEmail || "",
-      supplierAddress: "",
+      supplierAddress: supplierInfo.address || "",
+      supplierMobile: supplierInfo.mobile_no || "",
       deliveryLocation,
       requestingOffice,
       deliveryDeadline,
@@ -402,8 +471,8 @@ async generatePurchaseOrders(user, jobId, { deliveryLocation, requestingOffice, 
   return createdPOs;
 },
 async getCommitteeApprovedJobDetail(user, jobId) {
-  if (user.role !== "SUPPLY_BRANCH") {
-    throw new ApiError(403, "Only supply branch can access this");
+  if (!canManagePurchaseOrders(user)) {
+    throw new ApiError(403, "You don't have permission to access this");
   }
   const r = await committeeReportRepository.getCommitteeApprovedJobById(jobId);
   if (!r) throw new ApiError(404, "Job not found");

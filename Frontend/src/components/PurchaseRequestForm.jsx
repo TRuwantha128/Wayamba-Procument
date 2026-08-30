@@ -6,26 +6,28 @@ export default function PurchaseRequestForm({ requestData }) {
   const [showPreview, setShowPreview] = useState(false);
   const [printing, setPrinting] = useState(false);
 
-  const purchaseRequestNo = `PR-${requestData?.requestId || "000"}`;
+  const purchaseRequestNo = requestData?.requestId
+    ? String(requestData.requestId).replace(/^\d{4}-/, "")   // strip leading "YYYY-" → "FAS-CMIS-001"
+    : "000";
 
   const items = requestData?.items || [];
   const totalQty = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
   const totalEstimatedCost = items.reduce(
-    (sum, item) => sum + (Number(item.estimated_cost) || 0),
-    0
+    (sum, item) => sum + (Number(item.estimated_cost) || 0), 0
   );
 
-  // Lock body scroll when modal is open
+  const formType = items.length > 0 && items[0].item_type === "IT" ? "IT" : "NON-IT";
+  const isIT = formType === "IT";
+  const formNo = isIT ? "WU/SU/01" : "WU/SU/02";
+  const formTitle = isIT
+    ? "PURCHASE REQUISITION FORM – IT RELATED ITEMS"
+    : "PURCHASE REQUISITION FORM – NON-IT RELATED ITEMS";
+
   useEffect(() => {
-    if (showPreview) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = showPreview ? "hidden" : "";
     return () => { document.body.style.overflow = ""; };
   }, [showPreview]);
 
-  // Close on Escape key
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") setShowPreview(false); };
     if (showPreview) window.addEventListener("keydown", onKey);
@@ -35,9 +37,7 @@ export default function PurchaseRequestForm({ requestData }) {
   const formatDate = (dateString) => {
     if (!dateString) return "";
     return new Date(dateString).toLocaleDateString("en-GB", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
+      year: "numeric", month: "long", day: "numeric",
     });
   };
 
@@ -45,135 +45,249 @@ export default function PurchaseRequestForm({ requestData }) {
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: 'Times New Roman', Times, serif;
-      color: #111;
-      background: white;
-      padding: 48px 56px;
-      font-size: 13pt;
-      line-height: 1.7;
+      color: #000; background: white;
+      font-size: 11pt; line-height: 1.4;
     }
-    .letter-header-block {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding-bottom: 14px; border-bottom: 2px solid #1a3a6e; margin-bottom: 6px;
-      text-align: center;
+    .page1, .page2 {
+      width: 277mm; min-height: 190mm;
+      padding: 8mm 10mm 8mm 10mm;
     }
-    .letter-header-block img { width: 80px; height: 80px; object-fit: contain; margin-bottom: 8px; }
-    .uni-name { font-size: 16pt; font-weight: 700; color: #1a3a6e; letter-spacing: 0.4px; }
-    .uni-sub { font-size: 10pt; color: #555; margin-top: 4px; }
-    .header-underline { border: none; border-top: 1px solid #1a3a6e; margin-bottom: 20px; }
-    .ref-date { display: flex; justify-content: space-between; margin-bottom: 22px; font-size: 11pt; }
-    .info-box { border: 1px solid #b0b8cc; border-radius: 4px; margin: 18px 0; overflow: hidden; }
-    .info-box-title {
-      background: #1a3a6e; color: white;
-      font-size: 10pt; font-weight: 700; letter-spacing: 0.8px;
-      text-transform: uppercase; padding: 6px 12px;
+    .page1 { page-break-after: always; }
+
+    .p1-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1mm; }
+    .p1-to { font-size:10.5pt; }
+    .p1-uni { text-align:center; flex:1; }
+    .p1-uni img { width:52px; height:52px; object-fit:contain; display:block; margin:0 auto 3px; }
+    .p1-uni-name { font-size:14pt; font-weight:700; text-transform:uppercase; }
+    .p1-formno { font-size:10.5pt; font-weight:700; text-align:right; }
+
+    .p1-banner {
+      text-align:center; font-size:13pt; font-weight:700;
+      border:1.5px solid #000; padding:4px 6px; margin:2mm 0;
+      text-transform:uppercase;
     }
-    .info-grid { display: grid; grid-template-columns: 200px 1fr; }
-    .info-grid .ig-label {
-      padding: 7px 12px; font-weight: 700; font-size: 11pt;
-      border-bottom: 1px solid #dde; background: #f3f5f9; color: #1a3a6e;
+
+    table.p1-meta { width:100%; border-collapse:collapse; }
+    table.p1-meta th {
+      border:1px solid #000; padding:3px 6px; font-size:10.5pt;
+      font-weight:700; background:#eaecf5; text-align:left;
     }
-    .info-grid .ig-value {
-      padding: 7px 12px; font-size: 11pt;
-      border-bottom: 1px solid #dde; border-left: 1px solid #dde;
+    table.p1-meta td { border:1px solid #000; padding:4px 6px; font-size:10.5pt; }
+    .no-top td { border-top:none; }
+
+    .p1-grant { border:1px solid #000; border-top:none; padding:3px 6px; font-size:10.5pt; }
+
+    .p1-items-lbl {
+      font-weight:700; font-size:10.5pt;
+      background:#000; color:#fff;
+      padding:3px 6px; margin-top:2mm;
     }
-    .items-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
-    .items-table th {
-      background: #1a3a6e; color: white;
-      padding: 8px 10px; text-align: left; font-weight: 700; font-size: 10pt;
+
+    table.p1-items { width:100%; border-collapse:collapse; }
+    table.p1-items th {
+      border:1px solid #000; padding:3px 4px; font-size:9.5pt;
+      font-weight:700; text-align:center; background:#eaecf5;
     }
-    .items-table td { padding: 7px 10px; border-bottom: 1px solid #dde; vertical-align: top; }
-    .items-table tbody tr:nth-child(even) td { background: #f5f7fb; }
-    .items-table .total-row td { background: #e8edf5 !important; font-weight: 700; border-top: 2px solid #1a3a6e; }
-    .compliance-text { margin-top: 28px; font-size: 11pt; font-style: italic; color: #333; }
-    .sig-block { margin-top: 40px; }
-    .sig-row { display: flex; justify-content: space-between; gap: 40px; margin-top: 10px; }
-    .sig-col { flex: 1; }
-    .sig-line { border-bottom: 1.5px solid #333; width: 240px; height: 50px; margin-bottom: 6px; }
-    .sig-name { font-size: 11pt; font-weight: 700; color: #1a3a6e; width: 220px; text-align: center; }
-    .sig-title { font-size: 10pt; color: #333; margin-top: 2px; width: 220px; text-align: center; }
-    .sig-subtitle { font-size: 10pt; color: #444; width: 220px; text-align: center; }
-    @page { margin: 0; size: A4; }
-    @media print { body { padding: 28px 36px; } }
+    table.p1-items td {
+      border:1px solid #000; padding:3px 4px; font-size:10pt; vertical-align:top;
+    }
+    table.p1-items .total-row td {
+      background:#eaecf5 !important; font-weight:700; border-top:1.5px solid #000;
+    }
+
+    .p1-just { border:1px solid #000; padding:4px 6px; font-size:10.5pt; min-height:16mm; margin-top:2mm; }
+    .p1-just-lbl { font-weight:700; margin-bottom:2px; }
+    .p1-imp { font-size:10pt; font-weight:700; margin-top:2mm; }
+
+    .p1-sig { display:flex; gap:10mm; margin-top:8mm; margin-bottom:6mm; }
+    .p1-sig-col { flex:1; text-align:center; }
+    .p1-sig-dotline {
+      border-bottom:1px dotted #000; height:0; margin-bottom:4px;
+      width:80%; margin-left:auto; margin-right:auto;
+    }
+    .p1-sig-title { font-size:10pt; font-weight:700; text-align:center; }
+
+    table.p2-items { width:100%; border-collapse:collapse; }
+    table.p2-items th {
+      border:1px solid #000; padding:4px 6px; font-size:10pt;
+      font-weight:700; text-align:center; background:#eaecf5;
+    }
+    table.p2-items td {
+      border:1px solid #000; padding:4px 5px; font-size:10pt; vertical-align:top; height:24mm;
+    }
+
+    .p2-rec-box1 {
+      border:1px solid #000;
+      padding:5px 7px;
+      min-height:20mm;
+      margin-top:8mm;
+    }
+    .p2-rec-box1-title { font-size:11pt; font-weight:700; }
+
+    .p2-rec-box2 {
+      border:1px solid #000;
+      border-top:none;
+      padding:7px 7px 14px;
+    }
+    .p2-rec-note { font-size:10.5pt; font-style:italic; margin-bottom:8mm; }
+    .p2-sig { display:flex; gap:16mm; margin-top:2mm; }
+    .p2-sig-col { flex:1; }
+    .p2-sig-num { font-size:10.5pt; margin-bottom:2px; text-align:left; }
+    .p2-sig-role { font-size:10.5pt; line-height:1.6; text-align:left; padding-left:6px; }
+
+    @page { margin:0; size:A4 landscape; }
   `;
 
-  const buildPurchaseRequestHTML = (logoDataUrl) => {
-    const itemRows = items
-      .map(
-        (item, idx) => `
+  const buildPage1 = (logoDataUrl) => {
+    const itemRows = items.map((item, idx) => `
       <tr>
         <td style="text-align:center">${idx + 1}</td>
-        <td>${item.item_name || "—"}</td>
-        <td style="text-align:center">${item.quantity ?? "—"}</td>
-        <td>${item.technical_specifications || "—"}</td>
+        <td>${item.item_name || ""}${item.item_description ? `<br><em style="font-size:9pt;color:#444">${item.item_description}</em>` : ""}</td>
+      
+<td style="text-align:center">${item.existing_quantity ?? 0}</td>
+        <td style="text-align:center">${item.quantity ?? ""}</td>
         <td style="text-align:right">Rs.${parseFloat(item.estimated_cost || 0).toFixed(2)}</td>
+        <td>${item.specification_reference || ""}</td>
+        <td>${item.drawing_reference || ""}</td>
       </tr>
-    `
-      )
-      .join("");
+    `).join("");
 
     return `
-      <div class="letter-header-block">
-        ${logoDataUrl ? `<img src="${logoDataUrl}" alt="University Logo" />` : ""}
-        <div>
-          <div class="uni-name">WAYAMBA UNIVERSITY OF SRI LANKA</div>
-          <div class="uni-sub">Procurement Department &mdash; Supply Branch</div>
+      <div class="page1">
+        <div class="p1-top">
+          <div class="p1-to">To: DB / SAB / AB-(LS)</div>
+          <div class="p1-uni">
+            ${logoDataUrl ? `<img src="${logoDataUrl}" alt="Logo"/>` : ""}
+            <div class="p1-uni-name">Wayamba University of Sri Lanka</div>
+          </div>
+          <div class="p1-formno">FORM NO: ${formNo}</div>
         </div>
-      </div>
-      <hr class="header-underline" />
-      <div class="ref-date">
-        <span><strong>Purchase Request No:</strong> ${purchaseRequestNo}</span>
-        <span><strong>Date:</strong> ${formatDate(new Date().toISOString())}</span>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">1. Request Information</div>
-        <div class="info-grid">
-          <div class="ig-label">Request ID</div><div class="ig-value">${requestData.requestId}</div>
-          <div class="ig-label">Requested By</div><div class="ig-value">${requestData.requestedBy}</div>
-          <div class="ig-label">Department</div><div class="ig-value">${requestData.department}</div>
-          <div class="ig-label">Funding Source</div><div class="ig-value">${requestData.fundingSource}</div>
-          <div class="ig-label">Submission Date</div><div class="ig-value">${formatDate(requestData.submittedDate)}</div>
-          <div class="ig-label">Required Date</div><div class="ig-value">${formatDate(requestData.requiredDate)}</div>
-        </div>
-      </div>
-      <div class="info-box">
-        <div class="info-box-title">2. Items &amp; Technical Specifications</div>
-        <table class="items-table">
+
+        <div class="p1-banner">${formTitle}</div>
+
+        <table class="p1-meta">
           <thead>
             <tr>
-              <th style="width:40px">#</th>
-              <th>Item Description</th>
-              <th style="width:70px;text-align:center">Qty</th>
-              <th>Technical Specifications</th>
-              <th style="width:120px;text-align:right">Estimated Cost</th>
+              <th style="width:33%">Date</th>
+              <th style="width:33%">Requisition No</th>
+              <th>Faculty / Department</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>${formatDate(requestData.submittedDate || new Date().toISOString())}</td>
+              <td>${purchaseRequestNo}</td>
+              <td>${requestData.faculty
+                ? `${requestData.faculty}${requestData.department ? " / " + requestData.department : ""}`
+                : (requestData.department || "")}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table class="p1-meta no-top">
+          <tbody>
+            <tr>
+              <td style="width:50%"><strong>Requested By:</strong> ${requestData.requestedBy || ""}</td>
+              <td><strong>Required Date:</strong> ${formatDate(requestData.requiredDate)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="p1-grant">
+          <strong>Required funds are available in :</strong>&nbsp;
+          ${requestData.fundingSource || "……………………………………………………"}
+          &nbsp;<em style="font-size:9.5pt">(Capital Grant / Recurrent Grant / Research Grant / other please specify)</em>
+        </div>
+        <div class="p1-grant">
+          <strong>Action Plan Reference- :</strong>&nbsp;
+          ${requestData.actionPlanRef || "……………………………………………………………………………………………"}
+        </div>
+
+        <div class="p1-items-lbl">Items Requested &nbsp;<span style="font-weight:400;font-size:10pt">[Please use separate forms for different categories]</span></div>
+
+        <table class="p1-items">
+          <thead>
+            <tr>
+              <th style="width:26px">Item No</th>
+              <th>Item &amp; Description</th>
+              <th style="width:52px">Existing Qty</th>
+              <th style="width:56px">Requested Qty</th>
+              <th style="width:90px">Estimated Cost</th>
+              <th style="width:90px">Specifications Reference</th>
+              <th style="width:80px">Drawing Reference</th>
             </tr>
           </thead>
           <tbody>
             ${itemRows}
             <tr class="total-row">
-              <td colspan="2"><strong>Total</strong></td>
+              <td colspan="3"><strong>Total</strong></td>
               <td style="text-align:center"><strong>${totalQty}</strong></td>
-              <td></td>
               <td style="text-align:right"><strong>Rs.${totalEstimatedCost.toFixed(2)}</strong></td>
+              <td colspan="2"></td>
             </tr>
           </tbody>
         </table>
-      </div>
-      <p class="compliance-text">
-        This purchase request is prepared for procurement in accordance with the
-        Wayamba University of Sri Lanka procurement procedures.
-      </p>
-      <div class="sig-block">
-        <div class="sig-row">
-          <div class="sig-col">
-            <div class="sig-line"></div>
-            <div class="sig-name">${requestData.requestedBy}</div>
-            <div class="sig-title">Prepared by (Requesting Officer)</div>
+
+        <div class="p1-just">
+          <div class="p1-just-lbl">Justification : –</div>
+          ${requestData.justification || ""}
+        </div>
+
+        <div class="p1-imp">Very important – Filling all the cages is mandatory.</div>
+
+        <div class="p1-sig">
+          <div class="p1-sig-col">
+            <div class="p1-sig-dotline"></div>
+            <div class="p1-sig-title">Head of Branch / Head of Dept.</div>
           </div>
-          <div class="sig-col">
-            <div class="sig-line"></div>
-            <div class="sig-title">Approved by</div>
-            <div class="sig-subtitle"><strong>Director / Deputy Registrar</strong></div>
-            <div class="sig-subtitle">Procurement Department</div>
+          <div class="p1-sig-col">
+            <div class="p1-sig-dotline"></div>
+            <div class="p1-sig-title">Approved by Dean / Librarian / Registrar / Bursar</div>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const buildPage2 = () => {
+    const specItemRows = items.map((item, idx) => `
+      <tr>
+        <td style="text-align:center;width:32px">${idx + 1}</td>
+        <td style="width:240px">${item.item_name || ""}${item.item_description ? `<br><em style="font-size:9pt;color:#444">${item.item_description}</em>` : ""}</td>
+        <td>${item.technical_specifications || ""}</td>
+      </tr>
+    `).join("");
+
+    return `
+      <div class="page2">
+        <table class="p2-items">
+          <thead>
+            <tr>
+              <th style="width:32px">Item No.</th>
+              <th style="width:240px">Item</th>
+              <th>Specifications</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${specItemRows}
+          </tbody>
+        </table>
+
+        <div class="p2-rec-box1">
+          <div class="p2-rec-box1-title">Recommendations for specifications :</div>
+        </div>
+
+        <div class="p2-rec-box2">
+          <div class="p2-rec-note">Recommended / not recommended the above specifications</div>
+          <div class="p2-sig">
+            <div class="p2-sig-col">
+              <div class="p2-sig-num">1. ………………………………………………………</div>
+              <div class="p2-sig-role">Director / Computer Unit<br>Kuliyapitiya / Makandura</div>
+            </div>
+            <div class="p2-sig-col">
+              <div class="p2-sig-num">2. ………………………………………………………</div>
+              <div class="p2-sig-role">System Engineer<br>Kuliyapitiya / Makandura</div>
+            </div>
           </div>
         </div>
       </div>
@@ -181,22 +295,22 @@ export default function PurchaseRequestForm({ requestData }) {
   };
 
   const openPrint = (logoDataUrl) => {
-    const printWindow = window.open("", "_blank", "width=960,height=800");
+    const printWindow = window.open("", "_blank", "width=1400,height=900");
     if (!printWindow) {
       alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
       setPrinting(false);
       return;
     }
     printWindow.document.write(`<!DOCTYPE html><html><head>
-      <title>Purchase Request — ${purchaseRequestNo}</title>
+      <title>${formTitle} — ${purchaseRequestNo}</title>
       <style>${getPrintStyles()}</style>
-    </head><body>${buildPurchaseRequestHTML(logoDataUrl)}</body></html>`);
+    </head><body>
+      ${buildPage1(logoDataUrl)}
+      ${isIT ? buildPage2() : ""}
+    </body></html>`);
     printWindow.document.close();
     printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-      setPrinting(false);
-    }, 700);
+    setTimeout(() => { printWindow.print(); setPrinting(false); }, 700);
   };
 
   const handlePrint = () => {
@@ -216,131 +330,192 @@ export default function PurchaseRequestForm({ requestData }) {
 
   return (
     <div className="purchase-request-wrapper">
-      <button
-        className="btn-purchase-request"
-        onClick={() => setShowPreview(true)}
-      >
+      <button className="btn-purchase-request" onClick={() => setShowPreview(true)}>
         📋 Purchase Request
       </button>
 
       {showPreview && (
-        <div className="pr-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setShowPreview(false); }}>
+        <div className="pr-modal-overlay"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowPreview(false); }}>
           <div className="pr-modal">
 
-            {/* Modal top bar */}
             <div className="pr-modal-topbar">
               <div className="pr-modal-topbar-left">
                 <span className="pr-modal-title">Purchase Request Preview</span>
                 <span className="pr-modal-ref">{purchaseRequestNo}</span>
+                <span className="pr-modal-type-badge">{formType} Related</span>
               </div>
               <div className="pr-modal-topbar-right">
-                <button
-                  className="pr-modal-print-btn"
-                  onClick={handlePrint}
-                  disabled={printing}
-                >
+                <button className="pr-modal-print-btn" onClick={handlePrint} disabled={printing}>
                   {printing ? "⏳ Opening..." : "🖨️ Print / Save as PDF"}
                 </button>
-                <button className="pr-modal-close-btn" onClick={() => setShowPreview(false)} title="Close (Esc)">
-                  ✕
-                </button>
+                <button className="pr-modal-close-btn" onClick={() => setShowPreview(false)} title="Close (Esc)">✕</button>
               </div>
             </div>
 
-            {/* Scrollable document area */}
             <div className="pr-modal-body">
-              <div className="pr-page">
 
-                {/* University header */}
-                <div className="pr-header">
-                  <img src={universityLogo} alt="University Logo" className="pr-logo" />
-                  <div className="pr-header-text">
-                    <h1>WAYAMBA UNIVERSITY OF SRI LANKA</h1>
-                    <p>Procurement Department — Supply Branch</p>
+              {/* ══ PAGE 1 ══ */}
+              <div className="pr-page pr-page--landscape">
+
+                <div className="pr-hdr">
+                  <div className="pr-hdr-left">To: DB / SAB / AB-(LS)</div>
+                  <div className="pr-hdr-center">
+                    <img src={universityLogo} alt="Logo" className="pr-logo" />
+                    <h1>Wayamba University of Sri Lanka</h1>
                   </div>
-                </div>
-                <hr className="pr-header-line" />
-
-                {/* Ref + Date */}
-                <div className="pr-ref-date">
-                  <span><strong>Purchase Request No:</strong> {purchaseRequestNo}</span>
-                  <span><strong>Date:</strong> {formatDate(new Date().toISOString())}</span>
+                  <div className="pr-hdr-right">FORM NO: {formNo}</div>
                 </div>
 
-                {/* Section 1 */}
-                <div className="pr-section">
-                  <div className="pr-section-title">1. Request Information</div>
-                  <table className="pr-info-table">
-                    <tbody>
-                      <tr><td className="pr-info-label">Request ID</td><td>{requestData.requestId}</td></tr>
-                      <tr><td className="pr-info-label">Requested By</td><td>{requestData.requestedBy}</td></tr>
-                      <tr><td className="pr-info-label">Department</td><td>{requestData.department}</td></tr>
-                      <tr><td className="pr-info-label">Funding Source</td><td>{requestData.fundingSource}</td></tr>
-                      <tr><td className="pr-info-label">Submission Date</td><td>{formatDate(requestData.submittedDate)}</td></tr>
-                      <tr><td className="pr-info-label">Required Date</td><td>{formatDate(requestData.requiredDate)}</td></tr>
-                    </tbody>
-                  </table>
+                <div className="pr-form-banner">{formTitle}</div>
+
+                <table className="pr-meta-table">
+                  <thead>
+                    <tr><th>Date</th><th>Requisition No</th><th>Faculty / Department</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>{formatDate(requestData.submittedDate || new Date().toISOString())}</td>
+                      <td>{purchaseRequestNo}</td>
+                      <td>{requestData.faculty
+                        ? `${requestData.faculty}${requestData.department ? " / " + requestData.department : ""}`
+                        : requestData.department || "—"}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <table className="pr-meta-table pr-meta-table--no-top">
+                  <tbody>
+                    <tr>
+                      <td style={{ width: "50%" }}><strong>Requested By:</strong> {requestData.requestedBy || "—"}</td>
+                      <td><strong>Required Date:</strong> {formatDate(requestData.requiredDate)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div className="pr-grant-row">
+                  <strong>Required funds are available in :</strong>&nbsp;
+                  {requestData.fundingSource || <span className="pr-blank-line" />}
+                  <span className="pr-grant-hint"> (Capital Grant / Recurrent Grant / Research Grant / other please specify)</span>
+                </div>
+                <div className="pr-grant-row pr-grant-row--no-top">
+                  <strong>Action Plan Reference- :</strong>&nbsp;
+                  {requestData.actionPlanRef || <span className="pr-blank-line pr-blank-line--long" />}
                 </div>
 
-                {/* Section 2 */}
-                <div className="pr-section">
-                  <div className="pr-section-title">2. Items &amp; Technical Specifications</div>
-                  <table className="pr-items-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: "40px" }}>#</th>
-                        <th>Item Description</th>
-                        <th style={{ width: "70px", textAlign: "center" }}>Qty</th>
-                        <th>Technical Specifications</th>
-                        <th style={{ width: "130px", textAlign: "right" }}>Estimated Cost</th>
+                <div className="pr-section-label">
+                  Items Requested&nbsp;
+                  <span className="pr-section-label-hint">[Please use separate forms for different categories]</span>
+                </div>
+
+                <table className="pr-items-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: "30px" }}>Item No</th>
+                      <th>Item &amp; Description</th>
+                      <th style={{ width: "52px" }}>Existing Qty</th>
+                      <th style={{ width: "56px" }}>Requested Qty</th>
+                      <th style={{ width: "90px" }}>Estimated Cost</th>
+                      <th style={{ width: "88px" }}>Specifications Reference</th>
+                      <th style={{ width: "72px" }}>Drawing Reference</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, idx) => (
+                      <tr key={idx}>
+                        <td style={{ textAlign: "center" }}>{idx + 1}</td>
+                        <td>
+                          <strong>{item.item_name || "—"}</strong>
+                          {item.item_description && <div className="pr-item-desc">{item.item_description}</div>}
+                        </td>
+                     
+<td style={{ textAlign: "center" }}>{item.existing_quantity ?? 0}</td>
+                        <td style={{ textAlign: "center" }}>{item.quantity ?? "—"}</td>
+                        <td style={{ textAlign: "right" }}>Rs.{parseFloat(item.estimated_cost || 0).toFixed(2)}</td>
+                        <td>{item.specification_reference || "—"}</td>
+                        <td>{item.drawing_reference || "—"}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((item, idx) => (
-                        <tr key={idx}>
-                          <td style={{ textAlign: "center" }}>{idx + 1}</td>
-                          <td>{item.item_name}</td>
-                          <td style={{ textAlign: "center" }}>{item.quantity}</td>
-                          <td>{item.technical_specifications || "—"}</td>
-                          <td style={{ textAlign: "right" }}>Rs.{parseFloat(item.estimated_cost).toFixed(2)}</td>
-                        </tr>
-                      ))}
-                      <tr className="pr-total-row">
-                        <td colSpan="2"><strong>Total</strong></td>
-                        <td style={{ textAlign: "center" }}><strong>{totalQty}</strong></td>
-                        <td></td>
-                        <td style={{ textAlign: "right" }}><strong>Rs.{totalEstimatedCost.toFixed(2)}</strong></td>
-                      </tr>
-                    </tbody>
-                  </table>
+                    ))}
+                    <tr className="pr-total-row">
+                      <td colSpan={3}><strong>Total</strong></td>
+                      <td style={{ textAlign: "center" }}><strong>{totalQty}</strong></td>
+                      <td style={{ textAlign: "right" }}><strong>Rs.{totalEstimatedCost.toFixed(2)}</strong></td>
+                      <td colSpan={2}></td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div className="pr-justification">
+                  <div className="pr-justification-label">Justification : –</div>
+                  <div className="pr-justification-text">{requestData.justification || ""}</div>
                 </div>
 
-                {/* Compliance */}
-                <div className="pr-compliance">
-                  This purchase request is prepared for procurement in accordance with the
-                  Wayamba University of Sri Lanka procurement procedures.
-                </div>
+                <div className="pr-important-note">Very important – Filling all the cages is mandatory.</div>
 
-                {/* Signatures */}
                 <div className="pr-signature">
                   <div className="pr-sig-row">
-                    <div className="pr-sig-col">
-                      <div className="pr-sig-line"></div>
-                      <div className="pr-sig-name">{requestData.requestedBy}</div>
-                      <div className="pr-sig-title">Prepared by (Requesting Officer)</div>
+                    <div className="pr-sig-col pr-sig-col--dotted">
+                      <div className="pr-sig-dotline" />
+                      <div className="pr-sig-title">Head of Branch / Head of Dept.</div>
                     </div>
-                    <div className="pr-sig-col">
-                      <div className="pr-sig-line"></div>
-                      <div className="pr-sig-title">Approved by</div>
-                      <div className="pr-sig-subtitle"><strong>Director / Deputy Registrar</strong></div>
-                      <div className="pr-sig-subtitle">Procurement Department</div>
+                    <div className="pr-sig-col pr-sig-col--dotted">
+                      <div className="pr-sig-dotline" />
+                      <div className="pr-sig-title">Approved by Dean / Librarian / Registrar / Bursar</div>
                     </div>
                   </div>
                 </div>
 
               </div>
-            </div>
+              {/* ══ END PAGE 1 ══ */}
 
+              {/* ══ PAGE 2 ══ */}
+               {isIT && (
+                <div className="pr-page pr-page--landscape pr-page--p2">
+
+                <table className="pr-spec-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: "32px" }}>Item No.</th>
+                      <th style={{ width: "220px" }}>Item</th>
+                      <th>Specifications</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, idx) => (
+                      <tr key={idx} className="pr-spec-item-row">
+                        <td style={{ textAlign: "center" }}>{idx + 1}</td>
+                        <td>
+                          <strong>{item.item_name || ""}</strong>
+                          {item.item_description && <div className="pr-item-desc">{item.item_description}</div>}
+                        </td>
+                        <td>{item.technical_specifications || ""}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="pr-p2-box1">
+                  <div className="pr-p2-box1-title">Recommendations for specifications :</div>
+                </div>
+
+                <div className="pr-p2-box2">
+                  <div className="pr-p2-rec-note">Recommended / not recommended the above specifications</div>
+                  <div className="pr-p2-sig">
+                    <div className="pr-p2-sig-col">
+                      <div className="pr-p2-sig-num">1. ………………………………………………………</div>
+                      <div className="pr-p2-sig-role">Director / Computer Unit<br />Kuliyapitiya / Makandura</div>
+                    </div>
+                    <div className="pr-p2-sig-col">
+                      <div className="pr-p2-sig-num">2. ………………………………………………………</div>
+                      <div className="pr-p2-sig-role">System Engineer<br />Kuliyapitiya / Makandura</div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>)}
+              {/* ══ END PAGE 2 ══ */}
+
+            </div>
           </div>
         </div>
       )}

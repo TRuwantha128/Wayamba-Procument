@@ -10,8 +10,15 @@ export default function AdminFaculties() {
   const [editingDept, setEditingDept]   = useState(null);
   const [deptName, setDeptName]         = useState("");
   const [form, setForm] = useState({ name: "", location: "", is_active: true });
+  const [customLocation, setCustomLocation] = useState(false);
 
-  useEffect(() => { fetch_(); }, []);
+  // ── Locations (managed list) ──────────────────────────────────────
+  const [locations, setLocations]           = useState([]);
+  const [locModal, setLocModal]             = useState(false);
+  const [editingLoc, setEditingLoc]         = useState(null);
+  const [locName, setLocName]               = useState("");
+
+  useEffect(() => { fetch_(); fetchLocations(); }, []);
 
   const fetch_ = async () => {
     try {
@@ -20,15 +27,24 @@ export default function AdminFaculties() {
     } catch {}
   };
 
+  const fetchLocations = async () => {
+    try {
+      const r = await adminEndpoints.getLocations();
+      setLocations(r.data.locations || []);
+    } catch {}
+  };
+
   const openAdd = () => {
     setEditing(null);
     setForm({ name: "", location: "", is_active: true });
+    setCustomLocation(false);
     setModal(true);
   };
 
   const openEdit = (f) => {
     setEditing(f);
     setForm({ name: f.name, location: f.location || "", is_active: f.is_active });
+    setCustomLocation(false);
     setModal(true);
   };
 
@@ -46,7 +62,16 @@ export default function AdminFaculties() {
       else         await adminEndpoints.createFaculty(form);
       setModal(false);
       fetch_();
+      fetchLocations(); // in case a brand-new location was typed inline
     } catch (e) { alert(e.response?.data?.message || "Error"); }
+  };
+
+  const deleteFaculty = async (f) => {
+    if (!confirm(`Are you sure you want to delete "${f.name}"? This will also remove its departments.`)) return;
+    try {
+      await adminEndpoints.deleteFaculty(f.id);
+      fetch_();
+    } catch (e) { alert(e.response?.data?.message || "Error deleting faculty"); }
   };
 
   const addDept = async () => {
@@ -90,12 +115,55 @@ export default function AdminFaculties() {
     setDeptName(dept.name);
   };
 
+  // ── Locations handlers ─────────────────────────────────────────────
+
+  const openLocations = () => {
+    setEditingLoc(null);
+    setLocName("");
+    setLocModal(true);
+  };
+
+  const addLocation = async () => {
+  if (!locName.trim()) return;
+  try {
+    await adminEndpoints.createLocation({ name: locName });
+    setLocName("");
+    fetchLocations();
+  } catch (e) { alert(e.response?.data?.message || "Error adding location"); }
+};
+
+  const startEditLoc = (loc) => {
+    setEditingLoc(loc);
+    setLocName(loc.name);
+  };
+
+  const saveLocation = async () => {
+    if (!locName.trim()) return;
+    try {
+      await adminEndpoints.updateLocation(editingLoc.id, { name: locName, is_active: editingLoc.is_active });
+      setEditingLoc(null);
+      setLocName("");
+      fetchLocations();
+    } catch (e) { alert(e.response?.data?.message || "Error updating location"); }
+  };
+
+  const deleteLocation = async (loc) => {
+    if (!confirm(`Delete location "${loc.name}"?`)) return;
+    try {
+      await adminEndpoints.deleteLocation(loc.id);
+      fetchLocations();
+    } catch (e) { alert(e.response?.data?.message || "Error deleting location"); }
+  };
+
   return (
     <div>
       <div className="adm-card">
         <div className="adm-panel-header">
           <h3>Faculties ({faculties.length})</h3>
-          <button className="adm-btn adm-btn-primary" onClick={openAdd}>+ Add Faculty</button>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="adm-btn adm-btn-gray" onClick={openLocations}>📍 Manage Locations</button>
+            <button className="adm-btn adm-btn-primary" onClick={openAdd}>+ Add Faculty</button>
+          </div>
         </div>
         {faculties.length === 0 ? <div className="adm-empty">No faculties</div> : (
           <table className="adm-table">
@@ -123,6 +191,7 @@ export default function AdminFaculties() {
                       <button className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => openDepts(f)}>
                         Departments ({Array.isArray(f.departments) ? f.departments.length : 0})
                       </button>
+                      <button className="adm-btn adm-btn-danger adm-btn-sm" onClick={() => deleteFaculty(f)}>Delete</button>
                     </div>
                   </td>
                 </tr>
@@ -142,9 +211,17 @@ export default function AdminFaculties() {
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Faculty of Engineering" />
             </div>
             <div className="adm-row">
-              <label>LOCATION / PREMISES</label>
-              <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="e.g. Kuliyapitiya" />
-            </div>
+  <label>LOCATION / PREMISES</label>
+  <select
+    value={form.location}
+    onChange={(e) => setForm({ ...form, location: e.target.value })}
+  >
+    <option value="">— Select Location —</option>
+    {locations.filter(l => l.is_active).map((loc) => (
+      <option key={loc.id} value={loc.name}>{loc.name}</option>
+    ))}
+  </select>
+</div>
             {editing && (
               <div className="adm-row">
                 <label>STATUS</label>
@@ -211,6 +288,65 @@ export default function AdminFaculties() {
 
             <div className="adm-modal-actions">
               <button className="adm-btn adm-btn-gray" onClick={() => { setDeptModal(false); setEditingDept(null); }}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Locations Modal */}
+      {locModal && (
+        <div className="adm-overlay" onClick={() => { setLocModal(false); setEditingLoc(null); }}>
+          <div className="adm-modal" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
+            <h4>Manage Locations</h4>
+
+            {/* Add / Edit location input */}
+            <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+              <input
+                style={{ flex: 1, padding: "8px 12px", border: "1.5px solid #ddd", borderRadius: 7, fontSize: 13 }}
+                value={locName}
+                onChange={(e) => setLocName(e.target.value)}
+                placeholder="Location name e.g. Kuliyapitiya"
+                onKeyDown={(e) => e.key === "Enter" && (editingLoc ? saveLocation() : addLocation())}
+              />
+              {editingLoc ? (
+                <>
+                  <button className="adm-btn adm-btn-primary adm-btn-sm" onClick={saveLocation}>Update</button>
+                  <button className="adm-btn adm-btn-gray adm-btn-sm" onClick={() => { setEditingLoc(null); setLocName(""); }}>Cancel</button>
+                </>
+              ) : (
+                <button className="adm-btn adm-btn-primary adm-btn-sm" onClick={addLocation}>+ Add</button>
+              )}
+            </div>
+
+            {/* Location list */}
+            {locations.length > 0 ? (
+              <table className="adm-table">
+                <thead><tr><th>LOCATION</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+                <tbody>
+                  {locations.map((loc) => (
+                    <tr key={loc.id} style={{ background: editingLoc?.id === loc.id ? "#eef2ff" : "transparent" }}>
+                      <td><strong>{loc.name}</strong></td>
+                      <td>
+                        <span className={`adm-badge-tag ${loc.is_active ? "adm-green" : "adm-gray"}`}>
+                          {loc.is_active ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="adm-actions-row">
+                          <button className="adm-btn adm-btn-gray adm-btn-sm" onClick={() => startEditLoc(loc)}>Edit</button>
+                          <button className="adm-btn adm-btn-danger adm-btn-sm" onClick={() => deleteLocation(loc)}>Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="adm-empty">No locations yet. Add one above.</div>
+            )}
+
+            <div className="adm-modal-actions">
+              <button className="adm-btn adm-btn-gray" onClick={() => { setLocModal(false); setEditingLoc(null); }}>Close</button>
             </div>
           </div>
         </div>

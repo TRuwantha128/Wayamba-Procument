@@ -30,4 +30,16 @@ export const approvalController = {
   );
   res.json({ data });
 }),
+decideType: asyncHandler(async (req, res) => {
+  const data = await approvalService.decideTypeApproval(
+    req.user,
+    Number(req.params.requestId),
+    req.body,
+  );
+  res.json(data);
+}),
+myHistory: asyncHandler(async (req, res) => {
+  const rows = await approvalService.myHistory(req.user.id);
+  res.json(rows);
+}),
 };

@@ -36,7 +36,8 @@ async getItemsByJob(jobId) {
     `SELECT tid.purchase_request_id, tid.supplier_id, tid.decision, tid.remarks,
             s.name as supplier_name, s.email,
             pr.item_name, pr.quantity as item_quantity,
-            sip.unit_price, sip.quantity as sip_quantity, sip.total_price
+            sip.unit_price, sip.quantity as sip_quantity, sip.total_price,
+            sip.vat_percentage, sip.vat_received
      FROM tec_item_decisions tid
      JOIN suppliers s ON tid.supplier_id = s.id
      JOIN purchase_requests pr ON tid.purchase_request_id = pr.id
@@ -51,7 +52,20 @@ async getItemsByJob(jobId) {
   );
   return result.rows;
 },
-
+async getSupplierResponseStats(jobId) {
+  const result = await db.query(
+    `SELECT
+       COUNT(*) FILTER (WHERE js.supplier_id IS NOT NULL) as called,
+       COUNT(*) FILTER (WHERE js.quotation_received = TRUE) as responded
+     FROM job_suppliers js
+     WHERE js.job_id = $1`,
+    [jobId]
+  );
+  return {
+    called: parseInt(result.rows[0]?.called || 0, 10),
+    responded: parseInt(result.rows[0]?.responded || 0, 10),
+  };
+},
   async getSuppliersByJob(jobId) {
     const result = await db.query(
       `SELECT DISTINCT s.id, s.name, s.email
@@ -73,7 +87,12 @@ async getItemsByJob(jobId) {
     );
     return result.rows[0] || null;
   },
-
+async deleteCommitteeReportById(reportId) {
+    await db.query(
+      `DELETE FROM committee_reports WHERE id = $1`,
+      [reportId]
+    );
+  },
   async getCommitteeReportByScheduleId(scheduleId) {
     const result = await db.query(
       `SELECT id, tec_schedule_id, report_data, generated_at
@@ -127,21 +146,36 @@ async getItemsByJob(jobId) {
     return result.rows[0] || null;
   },
 
-  async getPendingCommitteeApprovals(committeeType) {
-    const result = await db.query(
-      `SELECT ca.*, cr.report_data, cr.tec_schedule_id,
-              ts.job_id, j.job_number, j.procurement_method,
-              cr.generated_at
-       FROM committee_approvals ca
-       JOIN committee_reports cr ON ca.committee_report_id = cr.id
-       JOIN tec_schedules ts ON cr.tec_schedule_id = ts.id
-       JOIN jobs j ON ts.job_id = j.id
-       WHERE ca.committee_type = $1 AND ca.status = 'PENDING'
-       ORDER BY ca.created_at DESC`,
-      [committeeType]
-    );
-    return result.rows;
-  },
+  async getDecidedCommitteeApprovals(committeeType) {
+  const result = await db.query(
+    `SELECT ca.*, cr.report_data, cr.tec_schedule_id,
+            ts.job_id, j.job_number, j.procurement_method,
+            cr.generated_at
+     FROM committee_approvals ca
+     JOIN committee_reports cr ON ca.committee_report_id = cr.id
+     JOIN tec_schedules ts ON cr.tec_schedule_id = ts.id
+     JOIN jobs j ON ts.job_id = j.id
+     WHERE ca.committee_type = $1 AND ca.status != 'PENDING'
+     ORDER BY ca.decided_at DESC`,
+    [committeeType]
+  );
+  return result.rows;
+},
+async getPendingCommitteeApprovals(committeeType) {
+  const result = await db.query(
+    `SELECT ca.*, cr.report_data, cr.tec_schedule_id,
+            ts.job_id, j.job_number, j.procurement_method,
+            cr.generated_at
+     FROM committee_approvals ca
+     JOIN committee_reports cr ON ca.committee_report_id = cr.id
+     JOIN tec_schedules ts ON cr.tec_schedule_id = ts.id
+     JOIN jobs j ON ts.job_id = j.id
+     WHERE ca.committee_type = $1 AND ca.status = 'PENDING'
+     ORDER BY ca.created_at DESC`,
+    [committeeType]
+  );
+  return result.rows;
+},
 
   async getCommitteeApprovalById(approvalId) {
     const result = await db.query(
@@ -167,12 +201,18 @@ async updateJobStatusToCommitteeApproved(jobId) {
 },
 
 // Replace with:
-async getCommitteeApprovedJobs() {
+async getCommitteeApprovedJobs(clerkId) {
+  const params = [];
+  let clerkFilter = "";
+  if (clerkId) {
+    params.push(clerkId);
+    clerkFilter = `AND j.assigned_clerk_id = $${params.length}`;
+  }
   const result = await db.query(
     `SELECT * FROM (
        SELECT DISTINCT ON (j.id)
               j.id, j.job_number, j.procurement_method, j.status,
-              j.purchase_request_id,
+              j.purchase_request_id, j.assigned_clerk_id,
               ca.id as approval_id, ca.committee_type,
               ca.decided_at, ca.decision_notes,
               u.full_name as decided_by_name,
@@ -185,9 +225,11 @@ async getCommitteeApprovedJobs() {
        LEFT JOIN users u ON ca.decided_by = u.id
        WHERE j.status IN ('COMMITTEE_APPROVED_PENDING_PO', 'PO_GENERATED')
          AND ca.decision = 'APPROVED'
+         ${clerkFilter}
        ORDER BY j.id, ca.decided_at DESC
      ) sub
-     ORDER BY decided_at DESC`
+     ORDER BY decided_at DESC`,
+    params
   );
   return result.rows;
 },
@@ -195,14 +237,15 @@ async createPurchaseOrder(poData) {
   const result = await db.query(
     `INSERT INTO purchase_orders 
       (po_number, job_id, supplier_id, supplier_name, supplier_email,
-       supplier_address, delivery_location, requesting_office,
+       supplier_address, supplier_mobile, delivery_location, requesting_office,
        delivery_deadline, payment_terms, notes, items, total_amount,
        status, generated_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'GENERATED',$14)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'GENERATED',$15)
      RETURNING *`,
     [
       poData.poNumber, poData.jobId, poData.supplierId,
       poData.supplierName, poData.supplierEmail, poData.supplierAddress,
+      poData.supplierMobile || null,
       poData.deliveryLocation, poData.requestingOffice,
       poData.deliveryDeadline, poData.paymentTerms, poData.notes || null,
       JSON.stringify(poData.items), poData.totalAmount, poData.generatedBy,
@@ -213,7 +256,10 @@ async createPurchaseOrder(poData) {
 
 async getPurchaseOrdersByJob(jobId) {
   const result = await db.query(
-    `SELECT * FROM purchase_orders WHERE job_id = $1 ORDER BY created_at ASC`,
+    `SELECT po.*, j.job_number
+     FROM purchase_orders po    JOIN jobs j ON j.id = po.job_id
+     WHERE po.job_id = $1
+     ORDER BY po.created_at ASC`,
     [jobId]
   );
   return result.rows;

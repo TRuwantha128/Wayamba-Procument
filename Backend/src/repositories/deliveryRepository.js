@@ -302,4 +302,17 @@ export const deliveryRepository = {
     );
     return rows;
   },
+
+  async updateRequestStatusesForJob(jobId, status) {
+    await query(
+      `UPDATE purchase_requests
+       SET status = $1, updated_at = NOW()
+       WHERE id IN (
+         SELECT DISTINCT ji.purchase_request_id
+         FROM job_items ji
+         WHERE ji.job_id = $2
+       )`,
+      [status, jobId]
+    );
+  },
 };

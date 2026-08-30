@@ -1,17 +1,41 @@
 import { Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import Navigation from "./Navigation";
+import Footer from "./Footer";
+import api from "../api/client";
 import "./Layout.css";
 
 export default function Layout({ user, setUser }) {
   const navigate = useNavigate();
 
+  // ── Re-fetch permissions on every page load ──────────────────────
+  // This means when admin adds/removes a permission, the user sees
+  // the change immediately on next navigation (no logout needed)
+  useEffect(() => {
+    if (!user) return;
+    const refreshPermissions = async () => {
+      try {
+        const res = await api.get("/auth/my-permissions");
+        const permissions = res.data.permissions || [];
+        // Only update if permissions actually changed
+        const current = JSON.stringify(user.permissions || []);
+        const fresh   = JSON.stringify(permissions);
+        if (current !== fresh) {
+          const updatedUser = { ...user, permissions };
+          setUser(updatedUser);
+          localStorage.setItem("user", JSON.stringify(updatedUser));
+        }
+      } catch {
+        // silently fail — don't log out user on network error
+      }
+    };
+    refreshPermissions();
+  }, []);
+
   const handleLogout = () => {
-    console.log("🚪 Layout.jsx: Logout initiated for user:", user.id);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    console.log("✅ Layout.jsx: Session cleared from localStorage");
     setUser(null);
-    console.log("🎯 Layout.jsx: Navigating to login page");
     navigate("/login");
   };
 
@@ -21,6 +45,7 @@ export default function Layout({ user, setUser }) {
       <main className="main-content">
         <Outlet />
       </main>
+      <Footer />
     </div>
   );
 }

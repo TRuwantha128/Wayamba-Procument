@@ -70,7 +70,27 @@ export default function RequestDetails({ user }) {
     } catch (err) {
     }
   };
+const handleDecision = async (decision) => {
+  try {
+    await api.post(`/approvals/${id}/decision`, { decision, notes: "" });
+    loadRequest();
+  } catch (err) {
+    setError(err.response?.data?.message || "Action failed");
+  }
+};
 
+const handleTypeDecision = async (decision) => {
+  try {
+    await api.post(`/approvals/${id}/decision-type`, {
+      decision,
+      itemType: request.approval_item_type,
+      comments: "",
+    });
+    loadRequest();
+  } catch (err) {
+    setError(err.response?.data?.message || "Action failed");
+  }
+};
   const loadRejectionReason = async () => {
     try {
       const response = await api.get(`/approvals/${id}/rejection-reason`);
@@ -114,15 +134,18 @@ export default function RequestDetails({ user }) {
           },
         ];
 
-  const requestData = {
-    requestId: request.request_id || request.id,
-    requestedBy: request.requested_by_name,
-    department: request.department,
-    fundingSource: request.funding_source,
-    submittedDate: request.created_at,
-    requiredDate: request.required_date,
-    items: items,
-  };
+// AFTER
+const requestData = {
+  requestId: request.request_id || request.id,
+  requestedBy: request.requested_by_name,
+  faculty: request.faculty,
+  department: request.department,
+  fundingSource: request.funding_source,
+  submittedDate: request.created_at,
+  requiredDate: request.required_date,
+  justification: request.justification,
+  items: items,
+};
 
   return (
     <div className="request-details-page">
@@ -447,9 +470,33 @@ export default function RequestDetails({ user }) {
             </div>
           </Card>
         )}
+        {request.status === "APPROVAL_PENDING" && request.is_active_approver && request.approval_item_type && (
+  <Card className="action-required-card">
+    <div className="section-header"><h2>✅ Action Required — Approval</h2></div>
+    <div className="section-body-padded">
+      <div style={{ display: "flex", gap: "10px" }}>
+        <Button variant="success" onClick={() => handleTypeDecision("APPROVED")}>Approve</Button>
+        <Button variant="danger" onClick={() => handleTypeDecision("REJECTED")}>Reject</Button>
+      </div>
+    </div>
+  </Card>
+)}
+
+{request.status === "APPROVAL_PENDING" && request.is_active_approver && !request.approval_item_type && (
+  <Card className="action-required-card">
+    <div className="section-header"><h2>✅ Action Required — Approval</h2></div>
+    <div className="section-body-padded">
+      <div style={{ display: "flex", gap: "10px" }}>
+        <Button variant="success" onClick={() => handleDecision("APPROVED")}>Approve</Button>
+        <Button variant="danger" onClick={() => handleDecision("REJECTED")}>Reject</Button>
+        <Button variant="warning" onClick={() => handleDecision("CLARIFICATION_REQUESTED")}>Request Clarification</Button>
+      </div>
+    </div>
+  </Card>
+)}
 
         {/* Status Info Cards */}
-        {request.status === "APPROVAL_PENDING" && (
+        {request.status === "APPROVAL_PENDING" && !request.is_active_approver && (
           <Card className="status-pending">
             <div className="section-header">
               <h2>⏳ Pending Administrative Approval</h2>
@@ -501,4 +548,5 @@ export default function RequestDetails({ user }) {
       </div>
     </div>
   );
+ 
 }
