@@ -4,7 +4,7 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import { authenticate } from "../middleware/auth.js";
-import { quotationController } from "../controllers/quotationController.js";
+import { quotationController } from "../controllers/Quotationcontroller.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

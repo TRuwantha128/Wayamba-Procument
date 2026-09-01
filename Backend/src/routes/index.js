@@ -7,7 +7,7 @@ import procurementRoutes from "./procurementRoutes.js";
 import dashboardRoutes from "./dashboardRoutes.js";
 import notificationRoutes from "./notificationRoutes.js";
 import messageRoutes from "./messageRoutes.js";
-import quotationRoutes from "./quotationRoutes.js";
+import quotationRoutes from "./Quotationroutes.js";
 import tecBoardRoutes from "./tecBoardRoutes.js";
 import supplierRoutes from "./supplierRoutes.js";
 import committeeReportRoutes from "./committeeReportRoutes.js";

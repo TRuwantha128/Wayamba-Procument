@@ -2,7 +2,7 @@ import path from "path";
   import fs from "fs";
   import { fileURLToPath } from "url";
   import ExcelJS from "exceljs";
-  import { quotationRepository } from "../repositories/quotationRepository.js";
+  import { quotationRepository } from "../repositories/Quotationrepository.js";
 
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
