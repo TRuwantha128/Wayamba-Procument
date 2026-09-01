@@ -17,7 +17,7 @@ import SupplyBranchDashboard from "./pages/SupplyBranchDashboard";
 import RequestDetails from "./pages/RequestDetails";
 import ClerkJobDashboard from "./pages/ClerkJobDashboard";
 import Messages from "./pages/Messages";
-import TecBoardDashboard from "./pages/TecBoardDashboard";
+import TecBoardDashboard from "./pages/Tecboarddashboard";
 import TecMyWork from "./pages/TecMyWork";
 import CommitteeApprovalPage from "./pages/CommitteeApprovalPage";
 import CommitteeMyWork from "./pages/CommitteeMyWork";
