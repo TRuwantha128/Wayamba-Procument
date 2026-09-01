@@ -3,7 +3,7 @@ import api from "../api/client";
 import Card from "../components/Card";
 import Alert from "../components/Alert";
 import QuotationLetterStage from "../components/QuotationLetterStage";
-import ProcurementSchedule from "./ProcurementSchedule";
+import ProcurementSchedule from "./Procurementschedule";
 import "./ClerkJobDashboard.css";
 
 const SUPPLIER_CATEGORIES = [

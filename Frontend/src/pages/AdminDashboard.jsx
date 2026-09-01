@@ -3,12 +3,12 @@ import { useNavigate } from "react-router-dom";
 import AdminOverview    from "./AdminOverview";
 import AdminAccounts    from "./AdminAccounts";
 import AdminFaculties   from "./AdminFaculties";
-import AdminRoles       from "./AdminRoles";
-import AdminWorkflows   from "./AdminWorkflows";
-import AdminRequests    from "./AdminRequests";
-import AdminAuditLog    from "./AdminAuditLog";
-import AdminItemCatalog        from "./AdminItemCatalog";
-import AdminItemTypeApprovers   from "./AdminItemTypeApprovers";
+import AdminRoles       from "./Adminroles";
+import AdminWorkflows   from "./Adminworkflows";
+import AdminRequests    from "./Adminrequests";
+import AdminAuditLog    from "./Adminauditlog";
+import AdminItemCatalog        from "./Adminitemcatalog";
+import AdminItemTypeApprovers   from "./Adminitemtypeapprovers";
 import logo from "../assets/1.jpeg";
 import "./AdminDashboard.css";
 

@@ -28,7 +28,7 @@ import DeliveryConfirmation from "./pages/DeliveryConfirmation";
 import Reports from "./pages/Reports";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
-import VCMonitor from "./pages/VCMonitor";
+import VCMonitor from "./pages/Vcmonitor";
 
 import "./App.css";
 import "./pages/AdminLogin.css";
