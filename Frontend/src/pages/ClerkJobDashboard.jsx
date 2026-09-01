@@ -4,7 +4,7 @@ import Card from "../components/Card";
 import Alert from "../components/Alert";
 import QuotationLetterStage from "../components/QuotationLetterStage";
 import ProcurementSchedule from "./Procurementschedule";
-import "./ClerkJobDashboard.css";
+import "./ClerkjobDashboard.css";
 
 const SUPPLIER_CATEGORIES = [
   "IT Equipment",

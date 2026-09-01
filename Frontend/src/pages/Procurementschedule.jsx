@@ -11,7 +11,7 @@ import {
   getQuotationDocumentUrl,
 } from "../api/quotationEndpoints";
 import { sendScheduleToTecBoard, getTecSchedule } from "../api/tecBoardEndpoints";
-import "./ProcurementSchedule.css";
+import "./Procurementschedule.css";
 import { hasPerm, PERM } from "../utils/permissions";
 const emptyEntry = () => ({
   quotationReceived: false,
