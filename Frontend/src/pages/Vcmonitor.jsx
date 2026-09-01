@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Eye, ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import api from "../api/client";
-import "./VCMonitor.css";
+import "./Vcmonitor.css";
 import { getMonitorScope } from "../utils/permissions";
 
 const NO_FACULTY = "NO_FACULTY";
