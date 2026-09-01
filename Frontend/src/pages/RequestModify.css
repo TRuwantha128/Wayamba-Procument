@@ -1,18 +1,22 @@
 .request-details {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
+  padding: 2rem 2.5rem 3rem;
+  box-sizing: border-box;
 }
 
 .page-header {
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .page-header h1 {
   margin: 0;
-  color: #2c3e50;
+  color: #0f172a;
+  font-size: 1.4rem;
+  font-weight: 700;
   flex: 1;
 }
 
@@ -31,11 +35,11 @@
 .detail-section h2 {
   font-size: 1.1rem;
   margin: 0 0 1.5rem 0;
-  color: #2c3e50;
+  color: #0f172a;
 }
 
 .detail-section p {
-  color: #34495e;
+  color: #1e293b;
   line-height: 1.6;
 }
 
@@ -52,13 +56,13 @@
 
 .detail-label {
   font-weight: 600;
-  color: #2c3e50;
+  color: #0f172a;
   min-width: 150px;
 }
 
 .detail-value {
   text-align: right;
-  color: #34495e;
+  color: #1e293b;
 }
 
 .action-card {
@@ -88,7 +92,7 @@
 
 .items-table th {
   background-color: #f4f6f8;
-  color: #2c3e50;
+  color: #0f172a;
   font-weight: 600;
   padding: 0.75rem 1rem;
   text-align: left;
@@ -98,7 +102,7 @@
 .items-table td {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid #ecf0f1;
-  color: #34495e;
+  color: #1e293b;
 }
 
 .items-table tbody tr:last-child td {
@@ -112,7 +116,7 @@
 .items-table tfoot td {
   border-top: 2px solid #dce1e7;
   padding: 0.75rem 1rem;
-  color: #2c3e50;
+  color: #0f172a;
 }
 
 /* ── Feedback Card ── */
@@ -180,7 +184,7 @@
   border: 1px solid #fde68a;
   border-radius: 6px;
   padding: 0.85rem 1rem;
-  color: #34495e;
+  color: #1e293b;
   font-size: 0.95rem;
   line-height: 1.6;
 }
@@ -206,7 +210,7 @@
 }
  
 .feedback-item-text {
-  color: #34495e;
+  color: #1e293b;
   font-size: 0.95rem;
   line-height: 1.5;
   margin: 0;
@@ -280,7 +284,7 @@
   border-left: 4px solid #f97316;
   border-radius: 6px;
   padding: 0.85rem 1rem;
-  color: #34495e;
+  color: #1e293b;
   font-size: 0.95rem;
   line-height: 1.6;
 }
@@ -298,7 +302,7 @@
 }
 
 .action-required-card p {
-  color: #2c3e50;
+  color: #0f172a;
   margin-bottom: 1.25rem;
 }
 

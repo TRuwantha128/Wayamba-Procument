@@ -1,23 +1,23 @@
 .spec-review {
-  max-width: 1280px;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 2rem 2.5rem 4rem;
+  padding: 2rem 2.5rem 3rem;
   width: 100%;
   box-sizing: border-box;
 }
 
 .page-header {
-  text-align: center;
-  margin-bottom: 2rem;
-  padding: 1rem 2rem 0;
+  text-align: left;
+  margin-bottom: 1.5rem;
+  padding: 0;
 }
 
 .page-header h1 {
   margin: 0;
-  color: #1e293b;
-  font-size: 2rem;
+  color: #0f172a;
+  font-size: 1.4rem;
   font-weight: 700;
-  letter-spacing: -0.5px;
+  letter-spacing: normal;
 }
 
 .loading-state {

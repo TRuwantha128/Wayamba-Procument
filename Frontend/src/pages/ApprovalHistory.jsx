@@ -35,7 +35,7 @@ export default function ApprovalHistory() {
   return (
     <div className="dashboard">
       <div className="dashboard-header" style={{ justifyContent: "flex-start" }}>
-        <h1 style={{ margin: 0 }}>Approval History</h1>
+        <h1 className="page-title" style={{ marginBottom: 0 }}>Approval History</h1>
       </div>
 
       {error && <Alert type="error">{error}</Alert>}

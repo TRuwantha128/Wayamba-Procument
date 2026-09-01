@@ -1,4 +1,8 @@
 .vcm-root {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem 2.5rem 3rem;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 16px;

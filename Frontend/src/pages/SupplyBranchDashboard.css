@@ -5,45 +5,49 @@
 .section-header h2 {
   font-size: 1.1rem;
   font-weight: 600;
-  color: #2c3e50;
+  color: #0f172a;
   margin: 0 0 0.25rem 0;
 }
 
 .section-sub {
   font-size: 0.85rem;
-  color: #7f8c8d;
+  color: #64748b;
   margin: 0;
 }
 
 .supply-branch {
-  max-width: 1300px;
+  max-width: 1400px;
   margin: 0 auto;
+  padding: 2rem 2.5rem 3rem;
+  box-sizing: border-box;
 }
 
 .page-header {
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
 }
 
 .page-header h1 {
   margin: 0;
-  color: #2c3e50;
+  color: #0f172a;
+  font-size: 1.4rem;
+  font-weight: 700;
 }
 
 .page-header p {
   margin: 0.5rem 0 0 0;
-  color: #7f8c8d;
+  color: #64748b;
 }
 
 .empty-state {
   text-align: center;
   padding: 3rem;
-  color: #7f8c8d;
+  color: #64748b;
 }
 
 .loading-state {
   text-align: center;
   padding: 2rem;
-  color: #7f8c8d;
+  color: #64748b;
 }
 
 /* ── Drag & Drop Workspace ── */
@@ -166,7 +170,7 @@
   display: block;
   font-size: 0.88rem;
   font-weight: 500;
-  color: #2c3e50;
+  color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -182,7 +186,7 @@
 
 .dnd-item-dept {
   font-size: 0.72rem;
-  color: #7f8c8d;
+  color: #64748b;
 }
 
 .dnd-item-cost {
@@ -205,7 +209,7 @@
   font-size: 1.1rem;
   transition: all 0.15s;
   flex-shrink: 0;
-  color: #7f8c8d;
+  color: #64748b;
 }
 
 .dnd-item-add:hover {
@@ -265,7 +269,7 @@
   margin: 0;
   font-size: 0.9rem;
   font-weight: 500;
-  color: #7f8c8d;
+  color: #64748b;
 }
 
 .dnd-drop-sub {
@@ -304,7 +308,7 @@
   border-radius: 6px;
   font-size: 0.88rem;
   background: #fff;
-  color: #2c3e50;
+  color: #0f172a;
   outline: none;
   transition: border-color 0.15s;
 }
@@ -450,14 +454,14 @@
   background: none;
   border: none;
   font-size: 1.4rem;
-  color: #7f8c8d;
+  color: #64748b;
   cursor: pointer;
   line-height: 1;
   padding: 0;
 }
 
 .modal-close:hover {
-  color: #2c3e50;
+  color: #0f172a;
 }
 
 .modal-box-body {
