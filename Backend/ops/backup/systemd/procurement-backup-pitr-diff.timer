@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily differential point-in-time backup
+
+[Timer]
+OnCalendar=Mon..Sat *-*-* 00:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -12,6 +12,19 @@ router.get("/members/active/list", tecBoardController.listActiveMembers);
 router.get("/members/:memberId", tecBoardController.getMember);
 router.patch("/members/:memberId", tecBoardController.updateMember);
 router.delete("/members/:memberId/deactivate", tecBoardController.deactivateMember);
+router.delete("/members/:memberId", tecBoardController.deleteMember);
+
+router.get("/committee/roles", tecBoardController.listCommitteeRoles);
+router.get("/committee/accounts", tecBoardController.listCommitteeAccounts);
+router.patch("/committee/accounts/:userId/status", tecBoardController.setCommitteeAccountActive);
+router.delete("/committee/accounts/:userId", tecBoardController.deleteCommitteeAccount);
+
+router.get("/settings/committee-threshold", tecBoardController.getCommitteeThreshold);
+router.put("/settings/committee-threshold", tecBoardController.setCommitteeThreshold);
+
+router.get("/my/queue", tecBoardController.myQueue);
+router.get("/my/history", tecBoardController.myHistory);
+router.get("/my/pending-count", tecBoardController.myPendingCount);
 
 router.post("/jobs/:jobId/send-schedule", tecBoardController.sendScheduleToTecBoard);
 router.get("/jobs/:jobId/schedule", tecBoardController.getTecSchedule);
@@ -19,6 +32,12 @@ router.get("/jobs/:jobId/schedule", tecBoardController.getTecSchedule);
 // Static schedule routes MUST come before /:scheduleId routes
 router.get("/schedules/pending", tecBoardController.listPendingSchedules);
 router.get("/schedules/all", tecBoardController.listAllSchedules);
+
+router.get("/schedules/:scheduleId/evaluation", tecBoardController.getEvaluation);
+router.post("/schedules/:scheduleId/evaluation/draft", tecBoardController.saveEvaluationDraft);
+router.post("/schedules/:scheduleId/evaluation/submit", tecBoardController.submitEvaluation);
+router.post("/schedules/:scheduleId/evaluation/reopen", tecBoardController.reopenEvaluation);
+router.get("/schedules/:scheduleId/tec-report/download", tecBoardController.downloadTecReport);
 
 router.post("/schedules/:scheduleId/decision", tecBoardController.submitDecision);
 router.post("/schedules/:scheduleId/item-decisions", tecBoardController.saveItemDecisions);

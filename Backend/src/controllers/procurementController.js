@@ -25,6 +25,7 @@ export const procurementController = {
   createBulkJob: asyncHandler(async (req, res) => {
     const job = await procurementService.createBulkJob(req.user, {
       requestIds: req.body.requestIds,
+      itemIds: req.body.itemIds,
       procurementMethod: req.body.procurementMethod,
       clerkId: Number(req.body.clerkId),
     });

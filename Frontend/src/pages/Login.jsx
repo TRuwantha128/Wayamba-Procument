@@ -6,6 +6,7 @@ import Button from "../components/Button";
 import Alert from "../components/Alert";
 import "./Auth.css";
 import logo from "../assets/1.jpeg";
+import { KeyRound, ArrowLeft, MailCheck } from "lucide-react";
 
 export default function Login({ setUser }) {
   const [email, setEmail]       = useState("");
@@ -14,6 +15,11 @@ export default function Login({ setUser }) {
   const [loading, setLoading]   = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [reminderSent, setReminderSent] = useState(false);
+  const [view, setView]         = useState("login");
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetNote, setResetNote]   = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError]     = useState("");
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -27,10 +33,10 @@ export default function Login({ setUser }) {
     try {
       const response = await api.post("/auth/login", { email, password });
       const { token, user } = response.data;
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
+      sessionStorage.setItem("token", token);
+      sessionStorage.setItem("user", JSON.stringify(user));
       setUser(user);
-      setTimeout(() => navigate("/dashboard"), 500);
+      setTimeout(() => navigate(user.must_change_password ? "/change-password" : "/dashboard"), 500);
     } catch (err) {
       const message = err.response?.data?.message || "Login failed. Please try again.";
       if (err.response?.status === 403 && message.includes("pending")) {
@@ -50,6 +56,27 @@ export default function Login({ setUser }) {
       setReminderSent(true);
     } catch {
       setReminderSent(true);
+    }
+  };
+
+  const openForgot = () => {
+    setResetEmail(email);
+    setResetNote("");
+    setResetError("");
+    setView("forgot");
+  };
+
+  const submitForgot = async (e) => {
+    e.preventDefault();
+    setResetError("");
+    setResetLoading(true);
+    try {
+      await api.post("/auth/forgot-password", { email: resetEmail, note: resetNote });
+      setView("forgot-sent");
+    } catch (err) {
+      setResetError(err.response?.data?.message || "Could not send your request. Please try again.");
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -74,6 +101,64 @@ export default function Login({ setUser }) {
             <p>Wayamba University Purchase Management System</p>
           </div>
 
+          {view === "forgot" && (
+            <div className="fp-panel">
+              <div className="fp-icon"><KeyRound size={22} /></div>
+              <h2 className="fp-title">Forgot your password?</h2>
+              <p className="fp-text">
+                Enter your account email. The system administrator will verify your request and give you a
+                temporary password. You will set your own password after signing in with it.
+              </p>
+              {resetError && <Alert type="error">{resetError}</Alert>}
+              <form onSubmit={submitForgot}>
+                <Input
+                  type="email"
+                  label="Email Address"
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  required
+                  placeholder="your.email@university.edu"
+                />
+                <div className="form-group">
+                  <label>Message to administrator (optional)</label>
+                  <textarea
+                    value={resetNote}
+                    onChange={(e) => setResetNote(e.target.value)}
+                    maxLength={300}
+                    rows={3}
+                    placeholder="e.g. I am the new Head of Department and took over this account"
+                  />
+                </div>
+                <Button type="submit" disabled={resetLoading} className="full-width">
+                  {resetLoading ? "Sending..." : "Send Request"}
+                </Button>
+              </form>
+              <button type="button" className="fp-back" onClick={() => setView("login")}>
+                <ArrowLeft size={15} /> Back to sign in
+              </button>
+            </div>
+          )}
+
+          {view === "forgot-sent" && (
+            <div className="fp-panel fp-sent">
+              <div className="fp-icon fp-icon-success"><MailCheck size={24} /></div>
+              <h2 className="fp-title">Request sent</h2>
+              <p className="fp-text">
+                If <strong>{resetEmail}</strong> belongs to an account, the administrator has been notified.
+                They will contact you with a temporary password.
+              </p>
+              <ol className="fp-steps">
+                <li>Get your temporary password from the administrator.</li>
+                <li>Sign in with it.</li>
+                <li>Create your own new password.</li>
+              </ol>
+              <button type="button" className="fp-back" onClick={() => setView("login")}>
+                <ArrowLeft size={15} /> Back to sign in
+              </button>
+            </div>
+          )}
+
+          {view === "login" && (<>
           {registerMessage && <Alert type="success">{registerMessage}</Alert>}
           {error && <Alert type="error">{error}</Alert>}
 
@@ -106,6 +191,9 @@ export default function Login({ setUser }) {
               required
               placeholder="••••••••"
             />
+            <div className="fp-link-row">
+              <button type="button" className="fp-link" onClick={openForgot}>Forgot password?</button>
+            </div>
             <Button type="submit" disabled={loading} className="full-width">
               {loading ? "Signing In..." : "Sign In"}
             </Button>
@@ -117,6 +205,7 @@ export default function Login({ setUser }) {
               <Link to="/register">Create one here</Link>
             </p>
           </div>
+          </>)}
         </div>
       </div>
     </div>

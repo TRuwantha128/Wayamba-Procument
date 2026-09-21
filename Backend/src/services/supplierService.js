@@ -71,6 +71,17 @@ export const supplierService = {
     return updated;
   },
 
+  async setSupplierActive(user, supplierId, isActive) {
+    if (!isSupplyBranch(user)) {
+      throw new ApiError(403, "Only admin or supply branch can change supplier status");
+    }
+
+    const supplier = await supplierRepository.findById(supplierId);
+    if (!supplier) throw new ApiError(404, "Supplier not found");
+
+    return supplierRepository.setActive(supplierId, !!isActive);
+  },
+
   async deactivateSupplier(user, supplierId) {
     if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only admin or supply branch can deactivate suppliers");

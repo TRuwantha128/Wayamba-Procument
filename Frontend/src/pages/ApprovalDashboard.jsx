@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import Card from "../components/Card";
 import Button from "../components/Button";
@@ -7,7 +8,24 @@ import Alert from "../components/Alert";
 import Modal from "../components/Modal";
 import "./ApprovalDashboard.css";
 import { hasPerm, PERM } from "../utils/permissions";
-import { mppEndpoints } from "../api/mppEndpoints";
+import { budgetEndpoints } from "../api/budgetEndpoints";
+import { RequestBudgetPanel } from "../components/BudgetNotice";
+import { RequestDocuments } from "../components/RequestDocuments";
+import UrgentBadge, { UrgentReason } from "../components/UrgentBadge";
+import { urgentRowClass } from "../utils/urgency";
+// Every item in a request shares one type — RequestSubmission propagates the
+// first item's selection to the rest and locks the field, so the category is
+// a property of the request. Shown once, not repeated on every item.
+const requestCategory = (items = []) => {
+  const types = [...new Set((items || []).map((i) => i.item_type).filter(Boolean))];
+  if (types.length !== 1) return null;
+  const t = types[0];
+  return {
+    key:   t === "IT" ? "it" : "non-it",
+    label: t === "IT" ? "IT Equipment" : t === "NON_IT" ? "Non-IT Equipment" : t,
+  };
+};
+
 export default function ApprovalDashboard({ user }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +53,10 @@ export default function ApprovalDashboard({ user }) {
 
   const showMppChecks = hasPerm(user, PERM.MPP_VERIFICATION_CHECKS);
   const isRegistrar = user?.role === "REGISTRAR";
-  const [mppStatus, setMppStatus] = useState(null);
+  const [requestBudget, setRequestBudget] = useState(null);
+  const [budgetFlags, setBudgetFlags] = useState({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [confirmDecision, setConfirmDecision] = useState(null);
 
   useEffect(() => {
     loadPendingApprovals();
@@ -44,16 +65,43 @@ export default function ApprovalDashboard({ user }) {
     }
   }, []);
 
+  // Opened from "My Work": ?request=<id> deep-links straight into the review
+  // modal for that row, so the user doesn't have to find it in the list again.
+  // The ref guards against reopening if the list refreshes; the param is
+  // stripped afterwards so a manual refresh doesn't pop the modal back up.
+  const autoOpenedRef = useRef(false);
+
+  useEffect(() => {
+    const target = searchParams.get("request");
+    if (!target || autoOpenedRef.current || requests.length === 0) return;
+
+    const match = requests.find((r) => String(r.id) === String(target));
+    if (!match) return;
+
+    autoOpenedRef.current = true;
+    setConfirmDecision(null);
+    handleReviewClick(match);
+    searchParams.delete("request");
+    setSearchParams(searchParams, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requests, searchParams]);
+
   const loadPendingApprovals = async () => {
     try {
       const response = await api.get("/approvals/mine/pending");
       let data = response.data.data || response.data;
+      let list = [];
       if (Array.isArray(data)) {
-        setRequests(data);
+        list = data;
       } else if (data && data.requests) {
-        setRequests(data.requests);
-      } else {
-        setRequests([]);
+        list = data.requests;
+      }
+      setRequests(list);
+      if (list.length) {
+        budgetEndpoints
+          .flags(list.map((r) => r.id))
+          .then((res) => setBudgetFlags(res.data.flags || {}))
+          .catch(() => setBudgetFlags({}));
       }
     } catch (err) {
       console.error("Error loading approvals:", err);
@@ -92,11 +140,11 @@ export default function ApprovalDashboard({ user }) {
     });
     setIsReviewModalOpen(true);
 
-    if (showMppChecks && request.funding_source === "MPP") {
-  mppEndpoints.getStatus().then(res => setMppStatus(res.data.data)).catch(() => setMppStatus(null));
-} else {
-  setMppStatus(null);
-}
+    setRequestBudget(null);
+    budgetEndpoints
+      .forRequest(request.id)
+      .then((res) => setRequestBudget(res.data?.budget ? res.data : null))
+      .catch(() => setRequestBudget(null));
   };
 
   const handleMppCheckChange = (key) => {
@@ -112,14 +160,21 @@ export default function ApprovalDashboard({ user }) {
     );
   };
 
-  const allMppChecksConfirmed = Object.values(mppChecks).every(Boolean);
+  const allMppChecksConfirmed = Object.values(mppChecks).every(Boolean) && !requestBudget?.over;
 
- const handleApproveClick = () => {
-    if (showMppChecks && !allMppChecksConfirmed) {
+  // The verification panel only renders for MPP-funded requests, so requiring
+  // the checks for every funding source left the Approve button permanently
+  // disabled with no checkboxes on screen to satisfy it.
+  const mppChecksRequired =
+    showMppChecks && selectedRequest?.funding_source === "MPP";
+  const mppBlocking = mppChecksRequired && !allMppChecksConfirmed;
+
+  const handleApproveClick = () => {
+    if (mppBlocking) {
       setError("Please confirm all MPP verification checks before approving");
       return;
     }
-    handleSubmitDecision("approve");
+    setConfirmDecision("approve");
   };
 
   const handleSubmitDecision = async (overrideAction) => {
@@ -152,6 +207,7 @@ export default function ApprovalDashboard({ user }) {
 
       await api.post(`/approvals/${selectedRequest.id}/decision`, payload);
 
+      setConfirmDecision(null);
       setIsReviewModalOpen(false);
       setError("");
       setSelectedRequest(null);
@@ -235,14 +291,18 @@ export default function ApprovalDashboard({ user }) {
             </thead>
             <tbody>
               {requests.map((req) => (
-                <tr key={req.id}>
-                  <td><strong>{req.request_id || `#${req.id}`}</strong></td>
+                <tr key={req.id} className={[urgentRowClass(req), budgetFlags[req.id]?.over ? "row-over-budget" : ""].filter(Boolean).join(" ") || undefined}>
+                  <td>
+                    <strong>{req.request_id || `#${req.id}`}</strong>
+                    <UrgentBadge request={req} />
+                    {budgetFlags[req.id]?.over && <span className="budget-over-pill">Over budget</span>}
+                  </td>
                   <td>
                     {req.items && req.items.length > 0
                       ? req.items.map((item, i) => <div key={i}>• {item.item_name}</div>)
                       : req.item_name}
                   </td>
-                  <td>{req.department}</td>
+                  <td>{req.department || "No Department"}</td>
                   <td>
                     Rs. {req.items && req.items.length > 0
                       ? req.items.reduce((sum, item) => sum + parseFloat(item.estimated_cost || 0), 0).toFixed(2)
@@ -270,87 +330,118 @@ export default function ApprovalDashboard({ user }) {
       >
         {selectedRequest && (
           <div className="review-modal">
-            <div className="modal-section">
-              <h3 className="section-title">Request Details</h3>
-              <div className="request-summary">
-                <div className="summary-row">
-                  <span className="summary-label">Request ID:</span>
-                  <span className="summary-value">{selectedRequest.request_id || selectedRequest.id}</span>
-                </div>
-                <div className="summary-row">
-                  <span className="summary-label">Department:</span>
-                  <span className="summary-value">{selectedRequest.department}</span>
-                </div>
-                <div className="summary-row">
-                  <span className="summary-label">Funding Source:</span>
-                  <span className="summary-value">{selectedRequest.funding_source}</span>
-                </div>
+            <div className="rv-head">
+              <div className="rv-head-main">
+                <span className="rv-head-label">Request</span>
+                <span className="rv-head-id">
+                  {selectedRequest.request_id || selectedRequest.id}
+                </span>
+              </div>
+              <UrgentBadge request={selectedRequest} detailed onDark className="rv-urgent-chip" />
+              <div className="rv-head-total">
+                <span className="rv-head-label">Total</span>
+                <span className="rv-head-amount">
+                  Rs. {parseFloat(
+                    selectedRequest.total_amount ||
+                    (selectedRequest.items || []).reduce((sum, i) => sum + parseFloat(i.estimated_cost || 0), 0) ||
+                    selectedRequest.estimated_cost || 0
+                  ).toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            <UrgentReason request={selectedRequest} />
+
+            <div className="rv-meta">
+              <div className="rv-meta-cell">
+                <span className="rv-k">Department</span>
+                <span className="rv-v">{selectedRequest.department || "No Department"}</span>
+              </div>
+              <div className="rv-meta-cell">
+                <span className="rv-k">Funding Source</span>
+                <span className="rv-v">{selectedRequest.funding_source || "—"}</span>
+              </div>
+              <div className="rv-meta-cell">
+                <span className="rv-k">Items</span>
+                <span className="rv-v">{(selectedRequest.items || []).length || 1}</span>
               </div>
             </div>
 
             <div className="modal-section">
-              <h3 className="section-title">Item Details</h3>
+              <h3 className="section-title section-title-row">
+                <span>Item Details</span>
+                {requestCategory(selectedRequest.items) && (
+                  <span className={`item-type-chip ${requestCategory(selectedRequest.items).key}`}>
+                    {requestCategory(selectedRequest.items).label}
+                  </span>
+                )}
+              </h3>
               {selectedRequest.items && selectedRequest.items.length > 0 ? (
                 selectedRequest.items.map((item, i) => (
-                  <div
-                    className="item-details"
-                    key={i}
-                    style={{
-                      marginBottom: '1rem',
-                      borderBottom: i < selectedRequest.items.length - 1 ? '1px solid #eee' : 'none',
-                      paddingBottom: '0.75rem'
-                    }}
-                  >
-                    <div className="item-detail-row">
-                      <span className="detail-label">Item {i + 1}:</span>
-                      <span className="detail-value">{item.item_name}</span>
+                  <div className="rv-item" key={i}>
+                    <div className="rv-item-head">
+                      <span className="rv-item-num">{i + 1}</span>
+                      <span className="rv-item-name">{item.item_name}</span>
                     </div>
-                    <div className="item-detail-row">
-                      <span className="detail-label">Description:</span>
-                      <span className="detail-value">{item.item_description || "—"}</span>
-                    </div>
-                    <div className="item-detail-row">
-                      <span className="detail-label">Specifications:</span>
-                      <span className="detail-value">{item.technical_specifications || "—"}</span>
-                    </div>
-                    <div className="item-detail-row">
-                      <span className="detail-label">Quantity:</span>
-                      <span className="detail-value">{item.quantity || "—"}</span>
-                    </div>
-                    <div className="item-detail-row highlight">
-                      <span className="detail-label">Estimated Cost:</span>
-                      <span className="detail-value cost">
-                        Rs. {parseFloat(item.estimated_cost || 0).toFixed(2)}
-                      </span>
+                    <div className="rv-item-body">
+                      <div className="rv-row">
+                        <span className="rv-k">Description</span>
+                        <span className="rv-v">{item.item_description || "—"}</span>
+                      </div>
+                      <div className="rv-row">
+                        <span className="rv-k">Specifications</span>
+                        <span className="rv-v">{item.technical_specifications || "—"}</span>
+                      </div>
+                      <div className="rv-row rv-row-inline">
+                        <div>
+                          <span className="rv-k">Quantity</span>
+                          <span className="rv-v">{item.quantity || "—"}</span>
+                        </div>
+                        <div className="rv-cost">
+                          <span className="rv-k">Estimated Cost</span>
+                          <span className="rv-v rv-cost-value">
+                            Rs. {parseFloat(item.estimated_cost || 0).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 ))
               ) : (
-                <div className="item-details">
-                  <div className="item-detail-row">
-                    <span className="detail-label">Item Name:</span>
-                    <span className="detail-value">{selectedRequest.item_name}</span>
+                <div className="rv-item">
+                  <div className="rv-item-head">
+                    <span className="rv-item-num">1</span>
+                    <span className="rv-item-name">{selectedRequest.item_name}</span>
                   </div>
-                  <div className="item-detail-row">
-                    <span className="detail-label">Description:</span>
-                    <span className="detail-value">{selectedRequest.item_description || "—"}</span>
-                  </div>
-                  <div className="item-detail-row">
-                    <span className="detail-label">Specifications:</span>
-                    <span className="detail-value">{selectedRequest.technical_specifications || "—"}</span>
-                  </div>
-                  <div className="item-detail-row">
-                    <span className="detail-label">Quantity:</span>
-                    <span className="detail-value">{selectedRequest.quantity || "—"}</span>
-                  </div>
-                  <div className="item-detail-row highlight">
-                    <span className="detail-label">Estimated Cost:</span>
-                    <span className="detail-value cost">
-                      Rs. {parseFloat(selectedRequest.estimated_cost || 0).toFixed(2)}
-                    </span>
+                  <div className="rv-item-body">
+                    <div className="rv-row">
+                      <span className="rv-k">Description</span>
+                      <span className="rv-v">{selectedRequest.item_description || "—"}</span>
+                    </div>
+                    <div className="rv-row">
+                      <span className="rv-k">Specifications</span>
+                      <span className="rv-v">{selectedRequest.technical_specifications || "—"}</span>
+                    </div>
+                    <div className="rv-row rv-row-inline">
+                      <div>
+                        <span className="rv-k">Quantity</span>
+                        <span className="rv-v">{selectedRequest.quantity || "—"}</span>
+                      </div>
+                      <div className="rv-cost">
+                        <span className="rv-k">Estimated Cost</span>
+                        <span className="rv-v rv-cost-value">
+                          Rs. {parseFloat(selectedRequest.estimated_cost || 0).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
+            </div>
+
+            <div className="modal-section">
+              <h3 className="section-title">Supporting Documents</h3>
+              <RequestDocuments requestId={selectedRequest.id} />
             </div>
 
             <div className="modal-section">
@@ -360,27 +451,37 @@ export default function ApprovalDashboard({ user }) {
               </div>
             </div>
 
+            {(requestBudget || (showMppChecks && selectedRequest.funding_source === "MPP")) && (
+              <div className="modal-section">
+                <h3 className="section-title">Budget</h3>
+                <RequestBudgetPanel data={requestBudget} fundingSource={selectedRequest.funding_source} />
+              </div>
+            )}
+
             {showMppChecks && selectedRequest.funding_source === "MPP" && action === "approve" && (
               <div className="modal-section">
                 <h3 className="section-title">MPP Verification Checks</h3>
-                {mppStatus && (
-                  <div style={{
-                    padding: 10, marginBottom: 12, borderRadius: 6,
-                    background: mppStatus.remaining >= (selectedRequest.items?.reduce((s,i)=>s+parseFloat(i.estimated_cost||0),0) || selectedRequest.estimated_cost) ? "#e6f7ec" : "#fdeaea"
-                  }}>
-                    <strong>MPP Remaining:</strong> Rs. {mppStatus.remaining.toFixed(2)} &nbsp;|&nbsp;
-                    <strong>This Request:</strong> Rs. {(selectedRequest.items?.reduce((s,i)=>s+parseFloat(i.estimated_cost||0),0) || selectedRequest.estimated_cost).toFixed(2)}
-                  </div>
-                )}
                 <p className="section-desc">Please verify all items below before approving:</p>
                 <div className="mpp-check-list">
                   <label className="mpp-check-item">
                     <input type="checkbox" checked={mppChecks.existsInMpp} onChange={() => handleMppCheckChange("existsInMpp")} />
                     <span>Item exists in the Master Procurement Plan (MPP)</span>
                   </label>
-                  <label className="mpp-check-item">
-                    <input type="checkbox" checked={mppChecks.amountWithinAllocation} onChange={() => handleMppCheckChange("amountWithinAllocation")} />
-                    <span>Amount does not exceed MPP allocation</span>
+                  <label className={`mpp-check-item${requestBudget?.over ? " mpp-check-blocked" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={mppChecks.amountWithinAllocation && !requestBudget?.over}
+                      disabled={!!requestBudget?.over}
+                      onChange={() => handleMppCheckChange("amountWithinAllocation")}
+                    />
+                    <span>
+                      Amount does not exceed MPP allocation
+                      {requestBudget?.over && (
+                        <small className="mpp-check-note">
+                          Cannot be confirmed — this request is more than the available budget. You can reject it or request clarification.
+                        </small>
+                      )}
+                    </span>
                   </label>
                   <label className="mpp-check-item">
                     <input type="checkbox" checked={mppChecks.fundingSourceValid} onChange={() => handleMppCheckChange("fundingSourceValid")} />
@@ -450,18 +551,23 @@ export default function ApprovalDashboard({ user }) {
                 <Button
                   variant="success"
                   onClick={handleApproveClick}
-                  disabled={(showMppChecks && !allMppChecksConfirmed) || actionLoading}
+                  disabled={mppBlocking || actionLoading}
                 >
                   {actionLoading ? "Processing..." : "Approve"}
                 </Button>
               ) : (
                 <Button
                   variant={action === "reject" ? "danger" : "secondary"}
-                  onClick={() => handleSubmitDecision()}
+                  onClick={() => setConfirmDecision(action)}
                   disabled={action !== "approve" && !notes.trim() || actionLoading}
                 >
                   {actionLoading ? "Processing..." : "Submit Decision"}
                 </Button>
+              )}
+              {mppBlocking && (
+                <p className="decision-blocked-note">
+                  Confirm all MPP verification checks above to enable approval.
+                </p>
               )}
               <Button variant="secondary" onClick={() => setIsReviewModalOpen(false)} disabled={actionLoading}>
                 Cancel
@@ -470,6 +576,63 @@ export default function ApprovalDashboard({ user }) {
           </div>
         )}
       </Modal>
+
+      {/* Decisions are irreversible once submitted, so each one is confirmed.
+          Rendered above the review modal (z-index 2000) rather than replacing
+          its buttons, so the request stays readable while deciding. */}
+      {confirmDecision && selectedRequest && (
+        <div
+          className="ap-confirm-overlay"
+          onClick={() => !actionLoading && setConfirmDecision(null)}
+        >
+          <div className="ap-confirm-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className={`ap-confirm-head ${confirmDecision}`}>
+              <h3>
+                {confirmDecision === "approve" ? "Approve Request"
+                  : confirmDecision === "reject" ? "Reject Request"
+                  : "Request Clarification"}
+              </h3>
+            </div>
+
+            <div className="ap-confirm-body">
+              <p className="ap-confirm-lead">
+                {confirmDecision === "approve"
+                  ? "Approve this request and pass it to the next stage?"
+                  : confirmDecision === "reject"
+                  ? "Reject this request? The requester will have to start again."
+                  : "Send this back to the requester for clarification?"}
+              </p>
+              <div className="ap-confirm-id">
+                {selectedRequest.request_id || `#${selectedRequest.id}`}
+              </div>
+              <p className="ap-confirm-note">This decision cannot be undone.</p>
+            </div>
+
+            <div className="ap-confirm-foot">
+              <button
+                type="button"
+                className={`ap-confirm-yes ${confirmDecision}`}
+                onClick={() => handleSubmitDecision(confirmDecision)}
+                disabled={actionLoading}
+              >
+                {actionLoading
+                  ? "Processing…"
+                  : confirmDecision === "approve" ? "Yes, Approve"
+                  : confirmDecision === "reject" ? "Yes, Reject"
+                  : "Yes, Send Back"}
+              </button>
+              <button
+                type="button"
+                className="ap-confirm-no"
+                onClick={() => setConfirmDecision(null)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       
     </div>

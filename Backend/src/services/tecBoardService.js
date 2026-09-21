@@ -7,6 +7,8 @@ import { USER_ROLES } from "../utils/constants.js";
 import { notificationService } from "./notificationService.js";
 import { committeeReportService } from "../services/committeeReportService.js";
 import { authService } from "./authService.js";
+import { tecEvaluationService } from "./tecEvaluationService.js";
+import { tecEvaluationRepository } from "../repositories/tecEvaluationRepository.js";
 
 const hasPermission = async (user, permKey) => {
   if (user.is_admin) return true;
@@ -19,13 +21,13 @@ const hasPermission = async (user, permKey) => {
 };
 
 export const tecBoardService = {
-  async registerTecMember(user, { fullName, email, password, specialization, designation, department, memberType }) {
+  async registerTecMember(user, { fullName, email, password, specialization, designation, department, memberType, roleKey }) {
   if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
     throw new ApiError(403, "You don't have permission to register TEC members");
   }
 
   const newUser = await authService.registerTecOrCommitteeMember(user, {
-    fullName, email, password, memberType: memberType || "TEC_BOARD",
+    fullName, email, password, memberType: memberType || "TEC_BOARD", roleKey,
   });
 
   const member = await tecBoardRepository.createMember(
@@ -70,6 +72,78 @@ export const tecBoardService = {
       createdAt: member.created_at,
       updatedAt: member.updated_at,
     };
+  },
+
+  async listCommitteeRoles(user) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to view committee roles");
+    }
+    const roles = await tecBoardRepository.listCommitteeRoles();
+    return roles.map((r) => ({
+      value: r.role_key,
+      label: r.display_name,
+      description: r.description,
+      memberType: /MAJOR/i.test(r.role_key) || /major/i.test(r.display_name || "") ? "MAJOR_COMMITTEE" : "MINOR_COMMITTEE",
+    }));
+  },
+
+  async listCommitteeAccounts(user) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to view committee members");
+    }
+    const rows = await tecBoardRepository.listCommitteeAccounts();
+    return rows.map((r) => ({
+      id: r.user_id,
+      memberId: r.member_id,
+      userId: r.user_id,
+      userName: r.full_name,
+      userEmail: r.email,
+      accountStatus: r.account_status,
+      role: r.role,
+      roleLabel: r.role_label,
+      memberType: r.member_type || (/MAJOR/i.test(r.role) ? "MAJOR_COMMITTEE" : "MINOR_COMMITTEE"),
+      specialization: r.specialization,
+      designation: r.designation,
+      department: r.department,
+      registeredBySupplyBranch: !!r.member_id,
+      isActive: r.account_status === "active" && (r.member_id ? r.member_active : true),
+    }));
+  },
+
+  async setCommitteeAccountActive(user, userId, isActive) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to manage committee members");
+    }
+    const account = await tecBoardRepository.findCommitteeAccount(userId);
+    if (!account) throw new ApiError(404, "Committee member not found");
+    if (Number(userId) === Number(user.id)) {
+      throw new ApiError(400, "You cannot change your own account");
+    }
+    if (account.account_status === "pending") {
+      throw new ApiError(400, "This account is still waiting for administrator approval");
+    }
+    await tecBoardRepository.setUserActive(userId, isActive);
+    if (account.member_id) {
+      await tecBoardRepository.updateMember(account.member_id, { isActive });
+    }
+    return { userId: Number(userId), isActive };
+  },
+
+  async deleteCommitteeAccount(user, userId) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to delete committee members");
+    }
+    if (Number(userId) === Number(user.id)) {
+      throw new ApiError(400, "You cannot delete your own account");
+    }
+    const account = await tecBoardRepository.findCommitteeAccount(userId);
+    if (!account) throw new ApiError(404, "Committee member not found");
+    if (account.member_id) {
+      await tecBoardRepository.softDeleteMember(account.member_id);
+    } else {
+      await userRepository.softDelete(userId);
+    }
+    return { userId: Number(userId), deleted: true };
   },
 
   async listTecMembers(user) {
@@ -138,11 +212,28 @@ export const tecBoardService = {
     }
 
     const deactivated = await tecBoardRepository.deactivateMember(memberId);
+    await tecEvaluationService.reevaluateOpenSchedules(user);
     return {
       id: deactivated.id,
       userId: deactivated.user_id,
       isActive: deactivated.is_active,
     };
+  },
+
+  async deleteTecMember(user, memberId) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to delete members");
+    }
+    const member = await tecBoardRepository.findMemberById(memberId);
+    if (!member) {
+      throw new ApiError(404, "Member not found");
+    }
+    if (Number(member.user_id) === Number(user.id)) {
+      throw new ApiError(400, "You cannot delete your own account");
+    }
+    const deleted = await tecBoardRepository.softDeleteMember(memberId);
+    await tecEvaluationService.reevaluateOpenSchedules(user);
+    return { id: deleted.id, deleted: true };
   },
 
   async sendScheduleToTecBoard(user, jobId, payload) {
@@ -160,12 +251,24 @@ export const tecBoardService = {
       throw new ApiError(403, "You don't have permission to send schedules to TEC board");
     }
 
-    const existing = await tecBoardRepository.findScheduleByJobId(jobId);
-    if (existing) {
-      throw new ApiError(409, "Schedule already sent to TEC Board for this job");
+    const eligible = await tecEvaluationRepository.listEligibleMembers();
+    if (eligible.length === 0) {
+      throw new ApiError(400, "There are no active TEC Board members. Register or activate TEC members first.");
     }
 
-    const schedule = await tecBoardRepository.createSchedule(jobId, user.id);
+    const existing = await tecBoardRepository.findScheduleByJobId(jobId);
+    let schedule;
+    let resubmitted = false;
+    if (existing) {
+      if (!["RETURNED", "REJECTED", "CLARIFICATION_REQUESTED"].includes(existing.tec_decision_status)) {
+        throw new ApiError(409, "Schedule already sent to TEC Board for this job");
+      }
+      schedule = await tecEvaluationService.startRound(existing, user);
+      resubmitted = true;
+    } else {
+      schedule = await tecBoardRepository.createSchedule(jobId, user.id);
+      await tecEvaluationService.seedMembers(schedule.id, schedule.round || 1);
+    }
 
     const tecMembers = await tecBoardRepository.notifyTecMembers(schedule.id);
 
@@ -173,8 +276,13 @@ export const tecBoardService = {
 
     await notificationService.notifyUsers(requesterIds, {
       eventType: "TEC_SCHEDULE_RECEIVED",
-      subject: `New procurement schedule for evaluation (Job: ${job.job_number})`,
-      message: `A procurement schedule for job ${job.job_number} has been received for your technical evaluation. Please review and provide your decision.`,
+      entityId: job.id,
+      subject: resubmitted
+        ? `Procurement schedule resubmitted for evaluation (Job: ${job.job_number}, round ${schedule.round})`
+        : `New procurement schedule for evaluation (Job: ${job.job_number})`,
+      message: resubmitted
+        ? `The procurement schedule for job ${job.job_number} was updated and resubmitted. Please evaluate it again.`
+        : `A procurement schedule for job ${job.job_number} has been received for your technical evaluation. Please review and provide your decision.`,
     });
 
     return {
@@ -184,6 +292,7 @@ export const tecBoardService = {
       sentBy: user.full_name,
       sentAt: schedule.schedule_sent_at,
       status: schedule.tec_decision_status,
+      round: schedule.round || 1,
       createdAt: schedule.created_at,
     };
   },
@@ -194,8 +303,27 @@ export const tecBoardService = {
       throw new ApiError(404, "TEC schedule not found for this job");
     }
 
-    const memberDecisions = await tecBoardRepository.getMemberDecisionsBySchedule(schedule.id);
-    const activeMemberCount = await tecBoardRepository.countActiveMembers();
+    const full = await tecEvaluationRepository.getScheduleWithJob(schedule.id);
+    await tecEvaluationService.ensureMembers(full);
+    const panel = await tecEvaluationRepository.getScheduleMembers(schedule.id, full.round || 1);
+    const eligiblePanel = panel.filter((m) => m.eligible);
+    const memberDecisions = eligiblePanel.map((m) => ({
+      tec_member_id: m.tec_member_id,
+      user_id: m.user_id,
+      full_name: m.full_name,
+      decision: m.state === "SUBMITTED" ? "SUBMITTED" : null,
+      notes: m.state === "SUBMITTED" ? m.remarks : null,
+      decided_at: m.submitted_at,
+    }));
+    const activeMemberCount = eligiblePanel.length;
+    let outcome = full.outcome;
+    if (typeof outcome === "string") {
+      try { outcome = JSON.parse(outcome); } catch { outcome = null; }
+    }
+
+    const committeeReport = await tecEvaluationRepository
+      .getLatestCommitteeReport(schedule.id)
+      .catch(() => null);
 
     return {
       id: schedule.id,
@@ -208,6 +336,17 @@ export const tecBoardService = {
       decidedBy: schedule.decided_by_name,
       createdAt: schedule.created_at,
       updatedAt: schedule.updated_at,
+      round: full.round || 1,
+      outcome: outcome || null,
+      committee: committeeReport
+        ? {
+            reportId: committeeReport.id,
+            type: committeeReport.committee_type || null,
+            status: committeeReport.status || "PENDING",
+            decision: committeeReport.decision || null,
+            generatedAt: committeeReport.generated_at,
+          }
+        : null,
       memberDecisions: memberDecisions.map((d) => ({
   memberId: d.tec_member_id,
   userId: d.user_id,
@@ -263,6 +402,7 @@ export const tecBoardService = {
       };
       await notificationService.notifyUsers([schedule.schedule_sent_by], {
         eventType: "TEC_DECISION_MADE",
+        entityId: schedule.job_id,
         subject: `TEC Board Decision: ${overallStatus}`,
         message: messageMap[overallStatus],
       });
@@ -347,8 +487,9 @@ export const tecBoardService = {
 
     const results = [];
     for (const d of decisions) {
+      if (!d.requestItemId) throw new ApiError(400, "Each decision must reference an item");
       const saved = await tecBoardRepository.saveItemDecision(
-        scheduleId, d.purchaseRequestId, d.supplierId, d.decision, d.remarks || null
+        scheduleId, d.requestItemId, d.supplierId, d.decision, d.remarks || null
       );
       results.push(saved);
     }
@@ -363,6 +504,7 @@ export const tecBoardService = {
     return decisions.map((d) => ({
       id: d.id,
       purchaseRequestId: d.purchase_request_id,
+      requestItemId: d.request_item_id,
       itemName: d.item_name,
       supplierId: d.supplier_id,
       supplierName: d.supplier_name,
@@ -371,8 +513,8 @@ export const tecBoardService = {
     }));
   },
 
-  async generateCommitteeReport(user, scheduleId) {
-    return await committeeReportService.generateCommitteeReport(user, scheduleId);
+  async generateCommitteeReport(user, scheduleId, body = {}) {
+    return await committeeReportService.generateCommitteeReport(user, scheduleId, body);
   },
 
   async getCommitteeReport(user, scheduleId) {

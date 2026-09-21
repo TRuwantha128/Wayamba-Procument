@@ -23,6 +23,9 @@ export const REQUEST_STATUS = {
   REJECTED:                    "REJECTED",
   CLARIFICATION_REQUESTED:     "CLARIFICATION_REQUESTED",
   PROCUREMENT_STARTED:         "PROCUREMENT_STARTED",
+  URGENT_SUBMITTED:            "URGENT_SUBMITTED",
+  URGENT_PO_GENERATED:         "URGENT_PO_GENERATED",
+  COMPLETED:                   "COMPLETED",
 };
 
 export const FUNDING_SOURCES   = ["MPP", "SELF_FUND", "SPECIAL_FUND"];
@@ -89,4 +92,33 @@ export const DEPARTMENTS_BY_FACULTY = {
 export const PREMISES = {
   KULIYAPITIYA: ["FAS", "BSF", "FOT", "FOM"],
   MAKANDURA:    ["FAPM", "FAL"],
+};
+export const PROCUREMENT_STAGES = [
+  { key: "SUPPLIER_CONTACT", label: "Requester Contacts Supplier", waiting: "Requester contacts the supplier and obtains a quotation", owner: "REQUESTER" },
+  { key: "SUPPLY_BRANCH",  label: "Supply Branch",           waiting: "Supply Branch creates a procurement job" },
+  { key: "CLERK",          label: "Subject Clerk Assigned",  waiting: "A subject clerk is assigned to the job" },
+  { key: "QUOTATION",      label: "Quotations",              waiting: "Quotations are called from suppliers" },
+  { key: "PRICE_SCHEDULE", label: "Price Schedule",          waiting: "Quotations are compared and a supplier is selected" },
+  { key: "TEC",            label: "TEC Evaluation",          waiting: "Technical Evaluation Committee reviews the schedule" },
+  { key: "COMMITTEE",      label: "Procurement Committee",   waiting: "Procurement committee gives the award decision" },
+  { key: "PO",             label: "Purchase Order",          waiting: "Purchase order is issued to the supplier" },
+  { key: "DELIVERY",       label: "Delivery",                waiting: "Goods are delivered and accepted" },
+  { key: "COMPLETED",      label: "Completed",               waiting: "Request is closed" },
+];
+
+export const PROCUREMENT_TRACK_PLANS = {
+  STANDARD: {
+    label: "Standard procurement",
+    stages: ["SUPPLY_BRANCH", "CLERK", "QUOTATION", "PRICE_SCHEDULE", "TEC", "COMMITTEE", "PO", "DELIVERY", "COMPLETED"],
+  },
+  URGENT_SQ: {
+    label: "Urgent · single quotation",
+    stages: ["SUPPLIER_CONTACT", "DELIVERY", "SUPPLY_BRANCH", "PO", "COMPLETED"],
+    overrides: {
+      DELIVERY:      { label: "Supplier Delivery", waiting: "Requester records the delivery from the supplier", owner: "REQUESTER" },
+      SUPPLY_BRANCH: { label: "Sent to Supply Branch", waiting: "Requester sends the quotation and delivery documents to Supply Branch", owner: "REQUESTER" },
+      PO:            { label: "Purchase Order Generated", waiting: "Supply Branch generates the purchase order" },
+      COMPLETED:     { label: "Completed", waiting: "Supply Branch closes the request" },
+    },
+  },
 };

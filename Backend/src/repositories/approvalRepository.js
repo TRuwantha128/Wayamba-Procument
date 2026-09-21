@@ -200,6 +200,23 @@ async ensureSequentialApprovalSlots(purchaseRequestId, orderedApprovers, activat
       return rows;
     },
 
+    async listRouteByRequest(purchaseRequestId) {
+      const { rows } = await query(
+        `SELECT a.id, a.approver_id, a.approver_role, a.decision, a.is_active,
+                a.approval_order, a.item_type, a.decided_at, a.comments,
+                u.full_name AS approver_name,
+                sr.display_name AS role_label
+         FROM approvals a
+         JOIN users u ON u.id = a.approver_id
+         LEFT JOIN system_roles sr ON sr.role_key = a.approver_role
+         WHERE a.purchase_request_id = $1
+           AND (a.approval_order > 0 OR a.decision <> 'PENDING')
+         ORDER BY a.approval_order ASC, (a.item_type IS NULL) ASC, a.id ASC`,
+        [purchaseRequestId],
+      );
+      return rows;
+    },
+
     async getApprovalSummary(purchaseRequestId) {
       const { rows } = await query(
         `SELECT
@@ -389,6 +406,7 @@ async ensureSequentialApprovalSlots(purchaseRequestId, orderedApprovers, activat
   const { rows } = await query(
     `SELECT a.id AS approval_id, a.decision, a.comments, a.decided_at, a.approver_role, a.item_type,
             pr.id AS request_id_num, pr.request_id, pr.item_name, pr.department, pr.funding_source, pr.estimated_cost,
+            pr.procurement_method, pr.urgency_justification,
             COALESCE(
               (SELECT json_agg(json_build_object(
                  'item_name', ri.item_name, 'estimated_cost', ri.estimated_cost

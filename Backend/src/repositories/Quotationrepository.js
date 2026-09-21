@@ -5,9 +5,9 @@ export const quotationRepository = {
   const { rows } = await query(
     `SELECT j.*,
             (
-              SELECT COALESCE(SUM(pr2.estimated_cost), 0)
+              SELECT COALESCE(SUM(ri2.estimated_cost), 0)
               FROM job_items ji2
-              JOIN purchase_requests pr2 ON pr2.id = ji2.purchase_request_id
+              JOIN request_items ri2 ON ri2.id = ji2.request_item_id
               WHERE ji2.job_id = j.id
             ) AS estimated_cost,
             (
@@ -15,6 +15,11 @@ export const quotationRepository = {
                 jsonb_build_object(
                   'id', ri.id,
                   'purchase_request_id', ri.purchase_request_id,
+                  'request_id', pr2.request_id,
+                  'department', pr2.department,
+                  'item_index', (SELECT COUNT(*) FROM request_items r9
+                                  WHERE r9.purchase_request_id = ri.purchase_request_id AND r9.id < ri.id),
+                  'estimated_cost', ri.estimated_cost,
                   'item_name', ri.item_name,
                   'item_description', ri.item_description,
                   'technical_specifications', ri.technical_specifications,
@@ -23,7 +28,7 @@ export const quotationRepository = {
               )
               FROM job_items ji
               JOIN purchase_requests pr2 ON pr2.id = ji.purchase_request_id
-              JOIN request_items ri ON ri.purchase_request_id = pr2.id
+              JOIN request_items ri ON ri.id = ji.request_item_id
               WHERE ji.job_id = j.id
             ) AS items,
             (
@@ -85,8 +90,8 @@ export const quotationRepository = {
 
   async getItemPricesForJob(jobId) {
     const { rows } = await query(
-      `SELECT sip.supplier_id, sip.purchase_request_id, sip.unit_price, sip.quantity, sip.total_price,
-              sip.vat_percentage, sip.vat_received
+      `SELECT sip.supplier_id, sip.purchase_request_id, sip.request_item_id, sip.unit_price, sip.quantity, sip.total_price,
+              sip.vat_percentage, sip.vat_received, sip.brand, sip.model, sip.country_of_origin
        FROM supplier_item_prices sip
        WHERE sip.job_id = $1`,
       [jobId]
@@ -94,19 +99,22 @@ export const quotationRepository = {
     return rows;
   },
 
-  async upsertItemPrice(jobId, supplierId, purchaseRequestId, unitPrice, quantity, vatPercentage, vatReceived) {
+  async upsertItemPrice(jobId, supplierId, purchaseRequestId, requestItemId, unitPrice, quantity, vatPercentage, vatReceived, details = {}) {
     const unit = parseFloat(unitPrice) || 0;
     const qty = parseFloat(quantity) || 1;
     const vat = parseFloat(vatPercentage) || 0;
     const received = vatReceived === true || vatReceived === "true";
+    const clean = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
     const { rows } = await query(
-      `INSERT INTO supplier_item_prices (job_id, supplier_id, purchase_request_id, unit_price, quantity, vat_percentage, vat_received)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (job_id, supplier_id, purchase_request_id)
+      `INSERT INTO supplier_item_prices (job_id, supplier_id, purchase_request_id, request_item_id, unit_price, quantity, vat_percentage, vat_received, brand, model, country_of_origin)
+       VALUES ($1, $2, COALESCE($3, (SELECT purchase_request_id FROM request_items WHERE id = $4)), $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (job_id, supplier_id, request_item_id)
        DO UPDATE SET unit_price = EXCLUDED.unit_price, quantity = EXCLUDED.quantity,
-                     vat_percentage = EXCLUDED.vat_percentage, vat_received = EXCLUDED.vat_received
+                     vat_percentage = EXCLUDED.vat_percentage, vat_received = EXCLUDED.vat_received,
+                     brand = EXCLUDED.brand, model = EXCLUDED.model, country_of_origin = EXCLUDED.country_of_origin
        RETURNING *`,
-      [jobId, supplierId, purchaseRequestId, unit || null, qty, vat, received]
+      [jobId, supplierId, purchaseRequestId || null, requestItemId, unit || null, qty, vat, received,
+       clean(details.brand), clean(details.model), clean(details.countryOfOrigin)]
     );
     return rows[0];
   },
@@ -144,6 +152,14 @@ export const quotationRepository = {
       [jobId, supplierId]
     );
     return rows;
+  },
+
+  async deleteDocument(jobId, docId) {
+    const { rows } = await query(
+      `DELETE FROM quotation_documents WHERE id = $1 AND job_id = $2 RETURNING *`,
+      [docId, jobId]
+    );
+    return rows[0] || null;
   },
 
   async getDocumentById(docId) {
@@ -210,4 +226,12 @@ export const quotationRepository = {
   );
   return rows;
 },
+
+  async getQuotationRequests(jobId) {
+    const { rows } = await query(
+      `SELECT supplier_id, submission_deadline, sent_at FROM quotation_requests WHERE job_id = $1`,
+      [jobId]
+    );
+    return rows;
+  },
 };

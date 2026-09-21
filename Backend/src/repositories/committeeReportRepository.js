@@ -20,10 +20,10 @@ export const committeeReportRepository = {
 
 async getItemsByJob(jobId) {
     const result = await db.query(
-      `SELECT ri.id, ri.purchase_request_id, ri.item_name, ri.quantity, ri.item_description
+      `SELECT ri.id, ri.purchase_request_id, ri.item_name, ri.quantity, ri.item_description,
+              (SELECT pr.request_id FROM purchase_requests pr WHERE pr.id = ri.purchase_request_id) AS request_id
        FROM job_items ji
-       JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
-       JOIN request_items ri ON ri.purchase_request_id = pr.id
+       JOIN request_items ri ON ri.id = ji.request_item_id
        WHERE ji.job_id = $1
        ORDER BY ri.id ASC`,
       [jobId]
@@ -33,21 +33,36 @@ async getItemsByJob(jobId) {
 
   async getTecItemDecisions(scheduleId) {
   const result = await db.query(
-    `SELECT tid.purchase_request_id, tid.supplier_id, tid.decision, tid.remarks,
+    `SELECT tid.purchase_request_id, tid.request_item_id, tid.supplier_id, tid.decision, tid.remarks,
             s.name as supplier_name, s.email,
-            pr.item_name, pr.quantity as item_quantity,
+            COALESCE(ri.item_name, pr.item_name) AS item_name,
+            COALESCE(ri.quantity, pr.quantity) AS item_quantity,
             sip.unit_price, sip.quantity as sip_quantity, sip.total_price,
             sip.vat_percentage, sip.vat_received
      FROM tec_item_decisions tid
      JOIN suppliers s ON tid.supplier_id = s.id
      JOIN purchase_requests pr ON tid.purchase_request_id = pr.id
+     LEFT JOIN request_items ri ON ri.id = tid.request_item_id
      JOIN tec_schedules ts ON tid.tec_schedule_id = ts.id
      LEFT JOIN supplier_item_prices sip
        ON sip.supplier_id = tid.supplier_id
-       AND sip.purchase_request_id = tid.purchase_request_id
+       AND sip.request_item_id = tid.request_item_id
        AND sip.job_id = ts.job_id
      WHERE tid.tec_schedule_id = $1
-     ORDER BY pr.id, s.name`,
+     ORDER BY pr.id, tid.request_item_id, s.name`,
+    [scheduleId]
+  );
+  return result.rows;
+},
+async getTecPanel(scheduleId) {
+  const result = await db.query(
+    `SELECT sm.round, sm.submitted_at, u.full_name, m.designation, m.department
+     FROM tec_schedule_members sm
+     JOIN tec_schedules ts ON ts.id = sm.tec_schedule_id AND ts.round = sm.round
+     JOIN tec_board_members m ON m.id = sm.tec_member_id
+     JOIN users u ON u.id = m.user_id
+     WHERE sm.tec_schedule_id = $1 AND sm.state = 'SUBMITTED'
+     ORDER BY u.full_name ASC`,
     [scheduleId]
   );
   return result.rows;
@@ -88,6 +103,10 @@ async getSupplierResponseStats(jobId) {
     return result.rows[0] || null;
   },
 async deleteCommitteeReportById(reportId) {
+    await db.query(
+      `DELETE FROM committee_approvals WHERE committee_report_id = $1`,
+      [reportId]
+    );
     await db.query(
       `DELETE FROM committee_reports WHERE id = $1`,
       [reportId]
@@ -134,14 +153,80 @@ async deleteCommitteeReportById(reportId) {
     return result.rows[0] || null;
   },
 
-  async submitCommitteeDecision(reportId, userId, decision, notes) {
+  async listActiveCommitteeUsers() {
+    const result = await db.query(
+      `SELECT u.id AS user_id, u.full_name, u.email, u.role,
+              r.display_name AS role_label,
+              m.member_type, m.designation, m.department
+       FROM users u
+       JOIN system_roles r ON r.role_key = u.role
+       LEFT JOIN tec_board_members m ON m.user_id = u.id AND m.deleted_at IS NULL
+       WHERE u.status = 'active'
+         AND r.is_active = TRUE
+         AND r.permissions::text ILIKE '%COMMITTEE_ACCESS%'
+         AND (m.id IS NULL OR m.is_active = TRUE)
+       ORDER BY u.full_name ASC`
+    );
+    return result.rows;
+  },
+
+  async upsertMemberDecision(approvalId, userId, decision, notes) {
+    const result = await db.query(
+      `INSERT INTO committee_member_decisions (committee_approval_id, user_id, decision, notes, decided_at)
+       VALUES ($1, $2, $3, $4, NOW())
+       ON CONFLICT (committee_approval_id, user_id)
+       DO UPDATE SET decision = $3, notes = $4, decided_at = NOW()
+       RETURNING *`,
+      [approvalId, userId, decision, notes || null]
+    );
+    return result.rows[0] || null;
+  },
+
+  async getMemberDecisions(approvalId) {
+    const result = await db.query(
+      `SELECT cmd.user_id, cmd.decision, cmd.notes, cmd.decided_at,
+              u.full_name, u.email
+       FROM committee_member_decisions cmd
+       JOIN users u ON u.id = cmd.user_id
+       WHERE cmd.committee_approval_id = $1
+       ORDER BY cmd.decided_at ASC`,
+      [approvalId]
+    );
+    return result.rows;
+  },
+
+  async finalizeCommitteeApproval(approvalId, status, notes, userId) {
     const result = await db.query(
       `UPDATE committee_approvals
-       SET decision = $1, decision_notes = $2, decided_by = $3,
-           decided_at = NOW(), status = $1, updated_at = NOW()
-       WHERE committee_report_id = $4
+       SET decision = $2, decision_notes = $3, decided_by = $4,
+           decided_at = NOW(), finalized_at = NOW(), status = $2, updated_at = NOW()
+       WHERE id = $1
        RETURNING *`,
-      [decision, notes || null, userId, reportId]
+      [approvalId, status, notes || null, userId]
+    );
+    return result.rows[0] || null;
+  },
+
+  async getJobRouting(jobId) {
+    const result = await db.query(
+      `SELECT j.id, j.job_number, j.status, j.assigned_clerk_id,
+              c.full_name AS assigned_clerk_name
+       FROM jobs j
+       LEFT JOIN users c ON c.id = j.assigned_clerk_id
+       WHERE j.id = $1`,
+      [jobId]
+    );
+    return result.rows[0] || null;
+  },
+
+  async returnScheduleToSupplyBranch(scheduleId, notes, userId) {
+    const result = await db.query(
+      `UPDATE tec_schedules
+       SET tec_decision_status = 'RETURNED', tec_decision_notes = $2,
+           decided_by = $3, decided_at = NOW(), updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, job_id, tec_decision_status`,
+      [scheduleId, notes || null, userId]
     );
     return result.rows[0] || null;
   },
@@ -228,6 +313,19 @@ async getCommitteeApprovedJobs(clerkId) {
          ${clerkFilter}
        ORDER BY j.id, ca.decided_at DESC
      ) sub
+       UNION ALL
+       SELECT j.id, j.job_number, j.procurement_method, j.status,
+              j.purchase_request_id, j.assigned_clerk_id,
+              NULL::integer AS approval_id, 'REPEAT' AS committee_type,
+              ro.approved_at AS decided_at, ro.reason AS decision_notes,
+              apr.full_name AS decided_by_name,
+              ro.report_data,
+              NULL::integer AS schedule_id
+       FROM jobs j
+       JOIN repeat_orders ro ON ro.job_id = j.id AND ro.status = 'APPROVED'
+       LEFT JOIN users apr ON apr.id = ro.approved_by
+       WHERE j.status IN ('COMMITTEE_APPROVED_PENDING_PO', 'PO_GENERATED')
+         ${clerkFilter}
      ORDER BY decided_at DESC`,
     params
   );
@@ -239,8 +337,9 @@ async createPurchaseOrder(poData) {
       (po_number, job_id, supplier_id, supplier_name, supplier_email,
        supplier_address, supplier_mobile, delivery_location, requesting_office,
        delivery_deadline, payment_terms, notes, items, total_amount,
-       status, generated_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'GENERATED',$15)
+       status, generated_by,
+       university_campus, requesting_office_title, contact_phone, supply_days, vat_percentage)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'GENERATED',$15,$16,$17,$18,$19,$20)
      RETURNING *`,
     [
       poData.poNumber, poData.jobId, poData.supplierId,
@@ -249,6 +348,9 @@ async createPurchaseOrder(poData) {
       poData.deliveryLocation, poData.requestingOffice,
       poData.deliveryDeadline, poData.paymentTerms, poData.notes || null,
       JSON.stringify(poData.items), poData.totalAmount, poData.generatedBy,
+      poData.universityCampus || null, poData.requestingOfficeTitle || null,
+      poData.contactPhone || null, poData.supplyDays || 30,
+      poData.vatPercentage ?? null,
     ]
   );
   return result.rows[0];
@@ -293,6 +395,18 @@ async getCommitteeApprovedJobById(jobId) {
      ORDER BY j.id, ca.decided_at DESC`,
     [jobId]
   );
-  return result.rows[0] || null;
+  if (result.rows[0]) return result.rows[0];
+  const repeat = await db.query(
+    `SELECT j.id, j.job_number, j.procurement_method, j.status, j.purchase_request_id,
+            NULL::integer AS approval_id, 'REPEAT' AS committee_type,
+            ro.approved_at AS decided_at, ro.reason AS decision_notes,
+            apr.full_name AS decided_by_name, ro.report_data, NULL::integer AS schedule_id
+       FROM jobs j
+       JOIN repeat_orders ro ON ro.job_id = j.id AND ro.status = 'APPROVED'
+       LEFT JOIN users apr ON apr.id = ro.approved_by
+      WHERE j.id = $1`,
+    [jobId]
+  );
+  return repeat.rows[0] || null;
 },
 };

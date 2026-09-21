@@ -27,6 +27,15 @@ export const supplierController = {
     res.json(result);
   }),
 
+  reactivateSupplier: asyncHandler(async (req, res) => {
+    const result = await supplierService.setSupplierActive(
+      req.user,
+      Number(req.params.supplierId),
+      true,
+    );
+    res.json(result);
+  }),
+
   deactivateSupplier: asyncHandler(async (req, res) => {
     const result = await supplierService.deactivateSupplier(
       req.user,

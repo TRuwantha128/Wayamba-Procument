@@ -3,6 +3,7 @@ import api from "../api/client";
 import Alert from "../components/Alert";
 import universityLogo from "../assets/1.jpeg";
 import "./QuotationLetterStage.css";
+import { dialog } from "../utils/dialog";
 
 const TERMS_HTML = [
   "Please indicate the TAXES separately if you are quoting for same.",
@@ -19,7 +20,7 @@ const TERMS_HTML = [
   "University of Wayamba VAT No. 4091-57602-2525. <em><u>Please indicate your VAT Number in your quotation</u></em>. <strong>Declaration of VAT registration number is a mandatory requirement for determination of tenders and any tendered who do not declare his/her VAT registration number will be liable for rejection of the tender. If any Tender is not registered for VAT he/she should indicate the net value of the tender. Under these category tenderers should obtain a letter from the Commissioner of Inland Revenue Department, certifying that the Company has not been registered for VAT should be attached to the tender.</strong>",
 ];
 
-export default function QuotationLetterStage({ selectedJob, selectedSupplierIds, suppliers }) {
+export default function QuotationLetterStage({ selectedJob, selectedSupplierIds, suppliers, onSent }) {
   const [showPreview, setShowPreview] = useState(false);
   const [letterData, setLetterData] = useState({
     quotationDeadline: "",
@@ -320,7 +321,7 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
   const openPrint = (logoDataUrl) => {
     const printWindow = window.open("", "_blank", "width=960,height=800");
     if (!printWindow) {
-      alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
+      dialog.alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
       setGenerating(false);
       return;
     }
@@ -335,6 +336,10 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
 
   const handleSendEmails = async () => {
     if (emailRecipients.length === 0) { setError("No suppliers selected for email"); return; }
+    if (letterData.requestedDeliveryDate && letterData.quotationDeadline && letterData.requestedDeliveryDate < letterData.quotationDeadline) {
+      setError("Requested delivery date must be on or after the quotation deadline");
+      return;
+    }
     setSendingEmail(true);
     setError("");
     try {
@@ -351,6 +356,7 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
 
       setSuccess(`Quotation letters sent to ${emailRecipients.length} supplier(s)`);
       setShowPreview(false);
+      if (onSent) onSent(emailRecipients.length);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to send emails");
     } finally {
@@ -369,6 +375,10 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     }
     if (emailRecipients.length === 0) {
       setError("No suppliers selected for email");
+      return;
+    }
+    if (letterData.requestedDeliveryDate && letterData.requestedDeliveryDate < letterData.quotationDeadline) {
+      setError("Requested delivery date must be on or after the quotation deadline");
       return;
     }
     setSendingEmail(true);
@@ -398,7 +408,8 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
       img.src = universityLogo;
 
       setTimeout(() => {
-        window.location.reload();
+        if (onSent) onSent(emailRecipients.length);
+        else window.location.reload();
       }, 800);
 
     } catch (err) {
@@ -429,11 +440,12 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
           <div className="ql-form-group">
             <label htmlFor="requestedDeliveryDate">
               Requested Delivery Date
-              <span className="ql-hint">Optional</span>
+              <span className="ql-hint">Optional · after the deadline</span>
             </label>
             <input
               id="requestedDeliveryDate" type="date" name="requestedDeliveryDate"
               value={letterData.requestedDeliveryDate} onChange={handleFieldChange}
+              min={letterData.quotationDeadline || minDeadlineDate.toISOString().split("T")[0]}
             />
           </div>
         </div>
@@ -622,7 +634,7 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
                   <div>Web: www.wyb.ac.lk</div>
                 </div>
 
-                <div style={{ marginTop: "2.5rem", paddingTop: "1.5rem", borderTop: "1px dashed #ccc" }}>
+                <div style={{ marginTop: "2.5rem", paddingTop: "1.5rem", borderTop: "1px dashed var(--gray-300)" }}>
                   <ol style={{ listStyle: "none", fontSize: "11pt", lineHeight: 1.9 }}>
                     {TERMS_HTML.map((termHtml, i) => (
                       <li

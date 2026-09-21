@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import "./components.css";
 
 export default function SearchableSelect({
   label,
@@ -77,7 +78,6 @@ export default function SearchableSelect({
         </div>
       )}
 
-      {/* hidden native input to preserve HTML5 required validation */}
       {required && (
         <input
           tabIndex={-1}

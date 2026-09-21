@@ -1,4 +1,5 @@
   import { tecBoardService } from "../services/tecBoardService.js";
+  import { tecEvaluationService } from "../services/tecEvaluationService.js";
   import { asyncHandler } from "../utils/asyncHandler.js";
 
   export const tecBoardController = {
@@ -37,6 +38,78 @@
         Number(req.params.memberId)
       );
       res.json(result);
+    }),
+
+    listCommitteeRoles: asyncHandler(async (req, res) => {
+      res.json(await tecBoardService.listCommitteeRoles(req.user));
+    }),
+
+    listCommitteeAccounts: asyncHandler(async (req, res) => {
+      res.json(await tecBoardService.listCommitteeAccounts(req.user));
+    }),
+
+    setCommitteeAccountActive: asyncHandler(async (req, res) => {
+      res.json(await tecBoardService.setCommitteeAccountActive(req.user, Number(req.params.userId), !!req.body?.isActive));
+    }),
+
+    deleteCommitteeAccount: asyncHandler(async (req, res) => {
+      res.json(await tecBoardService.deleteCommitteeAccount(req.user, Number(req.params.userId)));
+    }),
+
+    deleteMember: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.deleteTecMember(req.user, Number(req.params.memberId));
+      res.json(result);
+    }),
+
+    getEvaluation: asyncHandler(async (req, res) => {
+      const result = await tecEvaluationService.getEvaluation(req.user, Number(req.params.scheduleId));
+      res.json(result);
+    }),
+
+    saveEvaluationDraft: asyncHandler(async (req, res) => {
+      const result = await tecEvaluationService.saveDraft(req.user, Number(req.params.scheduleId), req.body);
+      res.json(result);
+    }),
+
+    submitEvaluation: asyncHandler(async (req, res) => {
+      const result = await tecEvaluationService.submit(req.user, Number(req.params.scheduleId), req.body);
+      res.json(result);
+    }),
+
+    reopenEvaluation: asyncHandler(async (req, res) => {
+      const result = await tecEvaluationService.reopen(req.user, Number(req.params.scheduleId));
+      res.json(result);
+    }),
+
+    myQueue: asyncHandler(async (req, res) => {
+      res.json(await tecEvaluationService.queue(req.user));
+    }),
+
+    myHistory: asyncHandler(async (req, res) => {
+      res.json(await tecEvaluationService.history(req.user));
+    }),
+
+    myPendingCount: asyncHandler(async (req, res) => {
+      res.json({ count: await tecEvaluationService.pendingCount(req.user) });
+    }),
+
+    downloadTecReport: asyncHandler(async (req, res) => {
+      const { workbook, filename } = await tecEvaluationService.buildTecReport(
+        req.user,
+        Number(req.params.scheduleId)
+      );
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      await workbook.xlsx.write(res);
+      res.end();
+    }),
+
+    getCommitteeThreshold: asyncHandler(async (req, res) => {
+      res.json(await tecEvaluationService.getThreshold());
+    }),
+
+    setCommitteeThreshold: asyncHandler(async (req, res) => {
+      res.json(await tecEvaluationService.setThreshold(req.user, req.body?.threshold));
     }),
 
     sendScheduleToTecBoard: asyncHandler(async (req, res) => {
@@ -108,7 +181,8 @@
     generateCommitteeReport: asyncHandler(async (req, res) => {
       const result = await tecBoardService.generateCommitteeReport(
         req.user,
-        Number(req.params.scheduleId)
+        Number(req.params.scheduleId),
+        req.body
       );
       res.status(201).json(result);
     }),

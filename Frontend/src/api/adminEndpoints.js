@@ -3,19 +3,19 @@ import api from "./client";
 // Admin uses the same api client but with adminToken
 const adminApi = {
   get: (url) => {
-    const token = localStorage.getItem("adminToken");
+    const token = sessionStorage.getItem("adminToken");
     return api.get(url, { headers: { Authorization: `Bearer ${token}` } });
   },
   post: (url, data) => {
-    const token = localStorage.getItem("adminToken");
+    const token = sessionStorage.getItem("adminToken");
     return api.post(url, data, { headers: { Authorization: `Bearer ${token}` } });
   },
   put: (url, data) => {
-    const token = localStorage.getItem("adminToken");
+    const token = sessionStorage.getItem("adminToken");
     return api.put(url, data, { headers: { Authorization: `Bearer ${token}` } });
   },
   delete: (url) => {
-    const token = localStorage.getItem("adminToken");
+    const token = sessionStorage.getItem("adminToken");
     return api.delete(url, { headers: { Authorization: `Bearer ${token}` } });
   },
 };
@@ -29,10 +29,14 @@ export const adminEndpoints = {
   rejectAccount:     (id)                => adminApi.put(`/admin/accounts/${id}/reject`),
   deactivateAccount: (id)                => adminApi.put(`/admin/accounts/${id}/deactivate`),
   activateAccount:   (id)                => adminApi.put(`/admin/accounts/${id}/activate`),
+  resetPassword:     (id)                => adminApi.post(`/admin/accounts/${id}/reset-password`),
+
+  getPasswordRequests:    ()             => adminApi.get("/admin/password-requests"),
+  dismissPasswordRequest: (id)           => adminApi.put(`/admin/password-requests/${id}/dismiss`),
 
   getReminders:      ()                  => adminApi.get("/admin/reminders"),
   sendReminder:      (message)           => api.post("/admin/reminders", { message }, {
-    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+    headers: { Authorization: `Bearer ${sessionStorage.getItem("token")}` }
   }),
   dismissReminder:   (id)                => adminApi.put(`/admin/reminders/${id}/dismiss`),
 
@@ -57,7 +61,12 @@ saveCustomWorkflow:    (data)      => adminApi.post("/admin/custom-workflows", d
 deleteCustomWorkflow:  (id)        => adminApi.delete(`/admin/custom-workflows/${id}`),
 
   getAllRequests:     ()                  => adminApi.get("/admin/requests"),
-  getAuditLog:       (limit)             => adminApi.get(`/admin/audit-log${limit ? `?limit=${limit}` : ""}`),
+  getRequestDetail:  (id)                => adminApi.get(`/admin/requests/${id}`),
+  getAuditLog:       (params = {})       => {
+    const q = new URLSearchParams(Object.entries(typeof params === "object" ? params : { limit: params })
+      .filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
+    return adminApi.get(`/admin/audit-log${q ? `?${q}` : ""}`);
+  },
 
   addDepartment:    (facultyId, data)         => adminApi.post(`/admin/faculties/${facultyId}/departments`, data),
 updateDepartment: (facultyId, deptId, data) => adminApi.put(`/admin/faculties/${facultyId}/departments/${deptId}`, data),
@@ -87,4 +96,15 @@ getPublicItemTypes: ()          => api.get("/admin/item-types/public"),
 getRequestNumberConfigs:    ()          => adminApi.get("/admin/request-number-configs"),
   saveRequestNumberConfig:    (data)      => adminApi.post("/admin/request-number-configs", data),
   deleteRequestNumberConfig:  (id)        => adminApi.delete(`/admin/request-number-configs/${id}`),
+
+  // ── System settings ───────────────────────────────────────────
+  getSettings:        ()            => adminApi.get("/admin/settings"),
+  updateSetting:      (key, value)  => adminApi.put(`/admin/settings/${key}`, { value }),
+  getPublicSettings:  ()            => api.get("/admin/settings/public"),
+
+  // ── Backup & recovery ─────────────────────────────────────────
+  getBackupStatus:    ()            => adminApi.get("/admin/backups"),
+  requestBackup:      ()            => adminApi.post("/admin/backups/request"),
+  cancelBackupRequest:(id)          => adminApi.post(`/admin/backups/request/${id}/cancel`),
+  updateBackupSchedule:(data)       => adminApi.put("/admin/backups/schedule", data),
 };

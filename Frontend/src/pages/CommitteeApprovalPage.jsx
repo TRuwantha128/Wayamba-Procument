@@ -1,272 +1,53 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import api from "../api/client";
+import {
+  ArrowLeft, Landmark, Loader2, CheckCircle2, XCircle, HelpCircle, RefreshCw,
+  Users, AlertTriangle, FileSpreadsheet, ShieldCheck, Send, Info, Download,
+} from "lucide-react";
 import Alert from "../components/Alert";
+import { JobDocuments } from "../components/RequestDocuments";
+import { getCommitteeApproval, submitCommitteeDecision, downloadCommitteeReport } from "../api/committeeReportEndpoints";
+import { committeeStatusPill } from "./CommitteeHistory";
+import { dialog } from "../utils/dialog";
+import "./TecEvaluation.css";
+import "./Committee.css";
 
-const DECISION_OPTIONS = [
-  { value: "APPROVED", label: "Approve", icon: "✓", color: "#059669", bg: "linear-gradient(135deg,#ecfdf5,#d1fae5)", border: "#6ee7b7", activeText: "#fff", activeGrad: "linear-gradient(135deg,#059669,#047857)" },
-  { value: "REJECTED", label: "Reject", icon: "✕", color: "#dc2626", bg: "linear-gradient(135deg,#fef2f2,#fee2e2)", border: "#fca5a5", activeText: "#fff", activeGrad: "linear-gradient(135deg,#dc2626,#b91c1c)" },
-  { value: "CLARIFICATION_REQUESTED", label: "Request Clarification", icon: "?", color: "#d97706", bg: "linear-gradient(135deg,#fffbeb,#fef3c7)", border: "#fcd34d", activeText: "#fff", activeGrad: "linear-gradient(135deg,#d97706,#b45309)" },
-  { value: "RECOMMEND_AMENDMENT", label: "Recommend Amendment", icon: "↻", color: "#7c3aed", bg: "linear-gradient(135deg,#faf5ff,#ede9fe)", border: "#c4b5fd", activeText: "#fff", activeGrad: "linear-gradient(135deg,#7c3aed,#6d28d9)" },
+const DECISIONS = [
+  { value: "APPROVED", label: "Approve", Icon: CheckCircle2 },
+  { value: "REJECTED", label: "Reject", Icon: XCircle },
+  { value: "CLARIFICATION_REQUESTED", label: "Request clarification", Icon: HelpCircle },
+  { value: "RECOMMEND_AMENDMENT", label: "Recommend amendment", Icon: RefreshCw },
 ];
 
-const styles = {
-  page: {
-    maxWidth: "860px",
-    margin: "0 auto",
-    padding: "2.5rem 1.5rem 4rem",
-    fontFamily: "'DM Sans', 'Segoe UI', sans-serif",
-  },
-  header: {
-    marginBottom: "2.5rem",
-  },
-  headerTop: {
-    display: "flex",
-    alignItems: "center",
-    gap: "1rem",
-    flexWrap: "wrap",
-    marginBottom: "0.5rem",
-  },
-  title: {
-    fontSize: "1.5rem",
-    fontWeight: 800,
-    color: "#0f172a",
-    margin: 0,
-    letterSpacing: "-0.5px",
-  },
-  badge: (isMinor) => ({
-    padding: "4px 12px",
-    borderRadius: "20px",
-    fontSize: "0.7rem",
-    fontWeight: 700,
-    letterSpacing: "0.8px",
-    textTransform: "uppercase",
-    background: isMinor ? "linear-gradient(135deg,#dbeafe,#bfdbfe)" : "linear-gradient(135deg,#fef3c7,#fde68a)",
-    color: isMinor ? "#1e40af" : "#92400e",
-    border: `1px solid ${isMinor ? "#93c5fd" : "#fcd34d"}`,
-  }),
-  subtitle: {
-    color: "#94a3b8",
-    fontSize: "0.82rem",
-    fontWeight: 500,
-    letterSpacing: "0.2px",
-  },
-  card: {
-    background: "#fff",
-    border: "1px solid #e2e8f0",
-    borderRadius: "16px",
-    marginBottom: "1.25rem",
-    overflow: "hidden",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04)",
-  },
-  cardHeader: {
-    padding: "1rem 1.5rem",
-    borderBottom: "1px solid #f1f5f9",
-    background: "linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%)",
-    display: "flex",
-    alignItems: "center",
-    gap: "0.6rem",
-  },
-  cardHeaderTitle: {
-    fontSize: "0.72rem",
-    fontWeight: 700,
-    color: "#fff",
-    textTransform: "uppercase",
-    letterSpacing: "1.2px",
-    margin: 0,
-  },
-  cardHeaderDot: {
-    width: "6px",
-    height: "6px",
-    borderRadius: "50%",
-    background: "rgba(255,255,255,0.5)",
-    flexShrink: 0,
-  },
-  detailsGrid: {
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-    gap: "0",
-    padding: "0.5rem 1.5rem 1rem",
-  },
-  detailItem: {
-    padding: "0.85rem 1rem 0.85rem 0",
-    borderBottom: "1px solid #f8fafc",
-    display: "flex",
-    flexDirection: "column",
-    gap: "4px",
-  },
-  detailLabel: {
-    fontSize: "0.68rem",
-    fontWeight: 700,
-    color: "#94a3b8",
-    textTransform: "uppercase",
-    letterSpacing: "0.8px",
-  },
-  detailValue: {
-    fontSize: "0.9rem",
-    color: "#0f172a",
-    fontWeight: 600,
-  },
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-  },
-  th: (rightAlign) => ({
-    padding: "10px 20px",
-    textAlign: rightAlign ? "right" : "left",
-    background: "#f8fafc",
-    color: "#64748b",
-    fontWeight: 700,
-    fontSize: "0.7rem",
-    textTransform: "uppercase",
-    letterSpacing: "0.8px",
-    borderBottom: "1px solid #e2e8f0",
-    whiteSpace: "nowrap",
-  }),
-  td: (rightAlign, bold) => ({
-    padding: "13px 20px",
-    borderBottom: "1px solid #f1f5f9",
-    color: bold ? "#0f172a" : "#475569",
-    fontSize: "0.875rem",
-    fontWeight: bold ? 600 : 400,
-    textAlign: rightAlign ? "right" : "left",
-  }),
-  totalBanner: {
-    margin: "0 1.25rem 1.25rem",
-    background: "linear-gradient(135deg, #ecfdf5, #d1fae5)",
-    border: "1px solid #6ee7b7",
-    borderRadius: "10px",
-    padding: "14px 18px",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  totalLabel: {
-    fontSize: "0.82rem",
-    fontWeight: 700,
-    color: "#065f46",
-    textTransform: "uppercase",
-    letterSpacing: "0.5px",
-  },
-  totalValue: {
-    fontSize: "1.1rem",
-    fontWeight: 800,
-    color: "#065f46",
-  },
-  decisionCard: {
-    background: "#fff",
-    border: "1px solid #e2e8f0",
-    borderRadius: "16px",
-    marginBottom: "1.25rem",
-    overflow: "hidden",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04)",
-  },
-  decisionBody: {
-    padding: "1.5rem",
-  },
-  decisionGrid: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "0.5rem",
-    marginBottom: "1.5rem",
-  },
-  decisionBtn: (opt, isSelected) => ({
-    padding: "0.5rem 1.2rem",
-    borderRadius: "20px",
-    border: `1.5px solid ${opt.border}`,
-    background: isSelected ? opt.activeGrad : opt.bg,
-    color: isSelected ? "#fff" : opt.color,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontSize: "0.8rem",
-    transition: "all 0.18s cubic-bezier(0.4,0,0.2,1)",
-    display: "flex",
-    alignItems: "center",
-    gap: "0.45rem",
-    letterSpacing: "0.2px",
-    boxShadow: isSelected ? `0 3px 12px ${opt.color}55` : `0 1px 4px ${opt.color}22`,
-    whiteSpace: "nowrap",
-    transform: isSelected ? "translateY(-1px)" : "none",
-  }),
-  decisionIcon: (opt, isSelected) => ({
-    width: "17px",
-    height: "17px",
-    borderRadius: "50%",
-    background: isSelected ? "rgba(255,255,255,0.25)" : `${opt.color}22`,
-    border: `1.5px solid ${isSelected ? "rgba(255,255,255,0.5)" : opt.color}`,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "0.62rem",
-    fontWeight: 800,
-    color: isSelected ? "#fff" : opt.color,
-    flexShrink: 0,
-  }),
-  textareaLabel: {
-    display: "block",
-    fontSize: "0.72rem",
-    fontWeight: 700,
-    color: "#64748b",
-    textTransform: "uppercase",
-    letterSpacing: "0.8px",
-    marginBottom: "0.6rem",
-  },
-  textarea: {
-    width: "100%",
-    padding: "0.85rem 1rem",
-    borderRadius: "10px",
-    border: "1.5px solid #e2e8f0",
-    fontSize: "0.875rem",
-    color: "#334155",
-    resize: "vertical",
-    boxSizing: "border-box",
-    outline: "none",
-    fontFamily: "inherit",
-    lineHeight: 1.7,
-    background: "#fafafa",
-    transition: "border-color 0.15s, background 0.15s",
-  },
-  submitBtn: (canSubmit) => ({
-    marginTop: "1.25rem",
-    padding: "0.8rem 2.25rem",
-    borderRadius: "10px",
-    border: "none",
-    background: canSubmit ? "linear-gradient(135deg, #0f172a, #1e3a8a)" : "#e2e8f0",
-    color: canSubmit ? "#fff" : "#94a3b8",
-    fontWeight: 700,
-    cursor: canSubmit ? "pointer" : "not-allowed",
-    fontSize: "0.875rem",
-    letterSpacing: "0.3px",
-    transition: "all 0.2s",
-    boxShadow: canSubmit ? "0 4px 14px rgba(15,23,42,0.25)" : "none",
-  }),
-  decisionRecorded: {
-    background: "linear-gradient(135deg, #ecfdf5, #d1fae5)",
-    border: "1px solid #6ee7b7",
-    borderRadius: "12px",
-    padding: "1rem 1.5rem",
-    display: "flex",
-    alignItems: "center",
-    gap: "0.75rem",
-  },
-  dot: {
-    width: "9px",
-    height: "9px",
-    borderRadius: "50%",
-    background: "#16a34a",
-    flexShrink: 0,
-    boxShadow: "0 0 0 3px #bbf7d0",
-  },
-  loadingWrap: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    height: "60vh",
-    flexDirection: "column",
-    gap: "1rem",
-    color: "#94a3b8",
-  },
-};
+const money = (v) =>
+  `Rs. ${Number(v || 0).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const fmtDate = (d) =>
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+
+const initials = (name) =>
+  (name || "?").split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+function MemberCard({ m, isMe }) {
+  const pill = m.decision ? committeeStatusPill(m.decision) : null;
+  return (
+    <div className={`cmt-member ${m.decision ? `dec-${m.decision}` : "waiting"} ${isMe ? "me" : ""}`}>
+      <div className="cmt-member-top">
+        <div className="cmt-avatar">{initials(m.name)}</div>
+        <div style={{ minWidth: 0 }}>
+          <div className="cmt-member-name">
+            {m.name} {isMe && <span className="cmt-you">You</span>}
+          </div>
+          <div className="cmt-member-sub">{m.designation || m.roleLabel || "Committee member"}</div>
+        </div>
+      </div>
+      {pill
+        ? <span className={`tev-pill ${pill.cls}`}>{pill.label} · {fmtDate(m.decidedAt)}</span>
+        : <span className="tev-pill gray">Not decided yet</span>}
+      {m.notes && <div className="cmt-member-notes">{m.notes}</div>}
+    </div>
+  );
+}
 
 export default function CommitteeApprovalPage({ user }) {
   const { approvalId } = useParams();
@@ -275,263 +56,418 @@ export default function CommitteeApprovalPage({ user }) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const [info, setInfo] = useState("");
   const [decision, setDecision] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [hoverRow, setHoverRow] = useState(null);
+  const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => { loadDetail(); }, [approvalId]);
-
-  const loadDetail = async () => {
-    setLoading(true);
+  const load = useCallback(async () => {
     try {
-      const res = await api.get(`/committee-reports/approvals/${approvalId}`);
-      setDetail(res.data.data);
-    } catch {
-      setError("Failed to load committee report");
+      const res = await getCommitteeApproval(approvalId);
+      const data = res.data.data || res.data;
+      setDetail(data);
+      setDecision(data.myDecision || "");
+      setNotes(data.myNotes || "");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load the committee report");
     } finally {
       setLoading(false);
+    }
+  }, [approvalId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    setError("");
+    try {
+      const res = await downloadCommitteeReport(detail.scheduleId);
+      const blob = new Blob([res.data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Committee-Report-${String(detail.jobNumber).replace(/[^\w-]+/g, "_")}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch {
+      setError("Failed to download the committee report");
+    } finally {
+      setDownloading(false);
     }
   };
 
   const handleSubmit = async () => {
     if (!decision) return;
-    if ((decision === "REJECTED" || decision === "CLARIFICATION_REQUESTED" || decision === "RECOMMEND_AMENDMENT") && !notes.trim()) {
-      setError("Please provide notes for this decision");
+    if (decision !== "APPROVED" && !notes.trim()) {
+      setError("Explain this decision in the notes so Supply Branch knows what to change");
       return;
     }
+
+    const chosen = DECISIONS.find((d) => d.value === decision);
+    const consequence =
+      decision === "APPROVED"
+        ? `This report is approved only when every ${detail.committeeType} Committee member approves it. Once they all do, job ${detail.jobNumber} goes to the Supply Branch assistant to raise the Purchase Order.`
+        : decision === "REJECTED"
+        ? `Rejecting closes this report for the whole committee straight away, even if the other members have not decided. Job ${detail.jobNumber} goes back to the Supply Branch assistant.`
+        : `Job ${detail.jobNumber} goes back to the Supply Branch assistant to update the schedule and send it to the TEC Board again, once the committee agrees.`;
+
+    const ok = await dialog.confirm(consequence, {
+      title: detail.myDecision
+        ? `Change your decision to "${chosen?.label}"?`
+        : `Submit "${chosen?.label}" for ${detail.jobNumber}?`,
+      tone: decision === "APPROVED" ? "success" : decision === "REJECTED" ? "danger" : "warning",
+      confirmText: detail.myDecision ? "Change my decision" : chosen?.label,
+    });
+    if (!ok) return;
+
     setSubmitting(true);
     setError("");
+    setInfo("");
     try {
-      await api.post(`/committee-reports/approvals/${approvalId}/decision`, { decision, notes });
-      setSuccessMsg("Decision submitted successfully");
-      setTimeout(() => navigate("/dashboard"), 2000);
+      const res = await submitCommitteeDecision(approvalId, decision, notes);
+      const out = res.data.data || res.data;
+      await load();
+      if (out.finalized) {
+        setInfo(
+          out.status === "APPROVED"
+            ? "Every member approved. The job has gone to the Supply Branch assistant for the Purchase Order."
+            : "The committee has closed this report. It has gone back to the Supply Branch assistant."
+        );
+      } else if (out.conflict) {
+        setInfo("Your decision is saved, but the members do not agree yet. Compare the decisions below and revise if needed.");
+      } else {
+        setInfo("Your decision is saved. The report closes once every member has decided the same way.");
+      }
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to submit decision");
+      setError(err.response?.data?.message || "Failed to submit your decision");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const formatDate = (d) => {
-    if (!d) return "—";
-    return new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-  };
-
   if (loading) {
-    return (
-      <div style={styles.loadingWrap}>
-        <div className="loading-spinner" />
-        <p style={{ fontSize: "0.85rem", margin: 0 }}>Loading report...</p>
-      </div>
-    );
+    return <div className="tev-page"><div className="tev-loading"><Loader2 size={18} className="tev-spin" /> Loading report…</div></div>;
   }
 
   if (!detail) {
-    return (
-      <div style={{ padding: "2rem" }}>
-        <Alert type="error">Committee report not found.</Alert>
-      </div>
-    );
+    return <div className="tev-page"><Alert type="error">Committee report not found.</Alert></div>;
   }
 
   const rd = detail.reportData || {};
+  const pill = committeeStatusPill(detail.status);
   const isPending = detail.status === "PENDING";
-  const isMinor = detail.committeeType !== "MAJOR";
+  const assigned = detail.progress?.assigned || 0;
+  const submitted = detail.progress?.submitted || 0;
+  const pct = assigned > 0 ? Math.round((submitted / assigned) * 100) : 0;
+  const changed = decision !== (detail.myDecision || "") || notes !== (detail.myNotes || "");
 
   return (
-    <div style={styles.page}>
+    <div className="tev-page">
+      <button type="button" className="cmt-back" onClick={() => navigate(-1)}>
+        <ArrowLeft size={14} /> Back
+      </button>
+
+      <div className="tev-hero">
+        <div className="tev-hero-icon"><Landmark size={26} /></div>
+        <div className="tev-hero-main">
+          <h1>Committee Report — {detail.jobNumber}</h1>
+          <p>{detail.procurementMethod || "—"} · generated {fmtDate(detail.generatedAt)}</p>
+          <div className="tev-hero-tags">
+            <span className={`tev-pill ${detail.committeeType === "MAJOR" ? "hero-purple" : "hero-blue"}`}>
+              {detail.committeeType} Committee
+            </span>
+            <span className={`tev-pill hero-${pill.cls === "blue" ? "gray" : pill.cls}`}>{pill.label}</span>
+            <span className="tev-pill"><Users size={11} /> {submitted} of {assigned} decided</span>
+          </div>
+        </div>
+        <div className="tev-hero-actions">
+          <button
+            type="button"
+            className="tev-btn tev-btn-ghost-light"
+            onClick={handleDownload}
+            disabled={downloading}
+          >
+            {downloading ? <Loader2 size={15} className="tev-spin" /> : <Download size={15} />}
+            {detail.committeeType === "MAJOR" ? "Major committee report" : "Minor committee report"}
+          </button>
+        </div>
+      </div>
+
       {error && <Alert type="error" onClose={() => setError("")}>{error}</Alert>}
-      {successMsg && <Alert type="success">{successMsg}</Alert>}
+      {info && <Alert type="success" onClose={() => setInfo("")}>{info}</Alert>}
 
-      {/* Page Header */}
-      <div style={styles.header}>
-        <div style={styles.headerTop}>
-          <h1 style={styles.title}>Committee Report — {detail.jobNumber}</h1>
-          <span style={styles.badge(isMinor)}>{detail.committeeType} Committee</span>
+      {detail.conflict && isPending && (
+        <div className="tev-banner red">
+          <AlertTriangle size={20} />
+          <div className="tev-banner-body">
+            <h3>The committee does not agree</h3>
+            <p>
+              Every member has decided, but the decisions are not the same. A report is only approved when all
+              members choose the same thing. Read the members' notes below and revise your own decision if you agree with them.
+            </p>
+          </div>
         </div>
-        <div style={styles.subtitle}>
-          {detail.procurementMethod}&nbsp;&nbsp;·&nbsp;&nbsp;Generated {formatDate(detail.generatedAt)}
-        </div>
-      </div>
+      )}
 
-      {/* Report Details */}
-      <div style={styles.card}>
-        <div style={styles.cardHeader}>
-          <div style={styles.cardHeaderDot} />
-          <h2 style={styles.cardHeaderTitle}>Report Details</h2>
+      {!isPending && (
+        <div className={`tev-banner ${detail.status === "APPROVED" ? "green" : "amber"}`}>
+          {detail.status === "APPROVED" ? <CheckCircle2 size={20} /> : <Send size={20} />}
+          <div className="tev-banner-body">
+            <h3>{pill.label} by the {detail.committeeType} Committee</h3>
+            <p>
+              {detail.status === "APPROVED"
+                ? `Decided ${fmtDate(detail.decidedAt)}. The job has gone to ${detail.assignedAssistant || "the Supply Branch assistant"} to raise the Purchase Order.`
+                : `Decided ${fmtDate(detail.decidedAt)}. The schedule has gone back to ${detail.assignedAssistant || "the Supply Branch assistant"} to update and send to the TEC Board again.`}
+            </p>
+            {detail.decisionNotes && <p style={{ marginTop: "0.5rem" }}><strong>Notes:</strong> {detail.decisionNotes}</p>}
+          </div>
         </div>
-        <div style={styles.detailsGrid}>
-          {[
-            ["Requester", rd.requesterName || "—"],
-            ["Email", rd.requesterEmail || "—"],
-            ["TEC Decision", rd.status || "—"],
-            ["Decided By", rd.decidedBy || "—"],
-            ["Decision Notes", rd.decisionNotes || "—"],
-            ["Decided At", formatDate(rd.decidedAt)],
-          ].map(([label, value], i) => (
-            <div key={i} style={styles.detailItem}>
-              <span style={styles.detailLabel}>{label}</span>
-              <span style={styles.detailValue}>{value}</span>
+      )}
+
+      {/* ── TEC evaluation this report is based on ── */}
+      <div className="tev-card">
+        <div className="cmt-card-head-dark">
+          <ShieldCheck size={18} />
+          <div>
+            <h2>Technical Evaluation Committee report</h2>
+            <p>The technical evaluation this committee report was prepared from</p>
+          </div>
+        </div>
+        <div className="tev-card-body cmt-tec-body">
+          <div className="cmt-facts">
+            {[
+              ["TEC report reference", rd.tecReportRef || "—"],
+              ["TEC decision", String(rd.status || "—").replace(/_/g, " ")],
+              ["Finalized", fmtDate(rd.decidedAt)],
+              ["Quotations called", `${rd.suppliersCalled ?? "—"} supplier(s)`],
+              ["Quotations received", `${rd.suppliersResponded ?? "—"} supplier(s)`],
+              ["Supply Branch officer", rd.requesterName || "—"],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <div className="cmt-fact-label">{label}</div>
+                <div className="cmt-fact-value">{value}</div>
+              </div>
+            ))}
+          </div>
+
+          {rd.tecMembers?.length > 0 && (
+            <div className="cmt-people">
+              {rd.tecMembers.map((m, i) => (
+                <span key={i} className="cmt-person">
+                  <span className="cmt-person-name">{m.name}</span>
+                  <span className="cmt-person-role">{m.designation || m.department || "TEC member"}</span>
+                </span>
+              ))}
             </div>
-          ))}
+          )}
+
+          {rd.decisionNotes && (
+            <div className="cmt-member-notes" style={{ marginTop: "1rem" }}>
+              <strong>TEC notes:</strong> {rd.decisionNotes}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Recommended Suppliers */}
+      {detail.jobItems?.length > 0 && <JobDocuments items={detail.jobItems} />}
+
+      {/* ── Recommended suppliers ── */}
       {rd.recommendedSuppliers?.length > 0 && (
-        <div style={styles.card}>
-          <div style={styles.cardHeader}>
-            <div style={styles.cardHeaderDot} />
-            <h2 style={styles.cardHeaderTitle}>Recommended Suppliers</h2>
+        <div className="tev-card">
+          <div className="tev-card-head">
+            <div>
+              <h2 className="tev-card-title"><FileSpreadsheet size={18} /> Items recommended for purchase</h2>
+              <p className="tev-card-sub">The supplier and price the committee is asked to approve for each item</p>
+            </div>
           </div>
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                {["Supplier", "Item", "Qty", "Unit Price", "Total"].map((h, i) => (
-                  <th key={i} style={styles.th(i >= 2)}>{h}</th>
+          <div className="tev-table-wrap">
+            <table className="tev-table">
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Item</th>
+                  <th className="tev-num">Qty</th>
+                  <th className="tev-num">Rate (Rs.)</th>
+                  <th className="tev-num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rd.recommendedSuppliers.map((s, i) => (
+                  <tr key={i}>
+                    <td><strong>{s.supplierName}</strong></td>
+                    <td>{s.itemName}</td>
+                    <td className="tev-num">{s.quantity}</td>
+                    <td className="tev-num">{money(s.unitPrice)}</td>
+                    <td className="tev-num"><strong>{money(s.totalPrice)}</strong></td>
+                  </tr>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rd.recommendedSuppliers.map((s, i) => (
-                <tr key={i}
-                  onMouseEnter={() => setHoverRow(`rec-${i}`)}
-                  onMouseLeave={() => setHoverRow(null)}
-                  style={{ background: hoverRow === `rec-${i}` ? "#f8fafc" : "transparent", transition: "background 0.12s" }}>
-                  <td style={styles.td(false, false)}>{s.supplierName}</td>
-                  <td style={styles.td(false, false)}>{s.itemName}</td>
-                  <td style={styles.td(true, false)}>{s.quantity}</td>
-                  <td style={styles.td(true, false)}>Rs. {parseFloat(s.unitPrice).toFixed(2)}</td>
-                  <td style={styles.td(true, true)}>Rs. {parseFloat(s.totalPrice).toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Supplier Totals */}
-      {rd.supplierTotals?.length > 0 && (
-        <div style={styles.card}>
-          <div style={styles.cardHeader}>
-            <div style={styles.cardHeaderDot} />
-            <h2 style={styles.cardHeaderTitle}>Total Per Supplier</h2>
+              </tbody>
+            </table>
           </div>
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                <th style={styles.th(false)}>Supplier</th>
-                <th style={styles.th(true)}>Total Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rd.supplierTotals.map((s, i) => (
-                <tr key={i}
-                  onMouseEnter={() => setHoverRow(`tot-${i}`)}
-                  onMouseLeave={() => setHoverRow(null)}
-                  style={{ background: hoverRow === `tot-${i}` ? "#f8fafc" : "transparent", transition: "background 0.12s" }}>
-                  <td style={styles.td(false, false)}>{s.supplierName}</td>
-                  <td style={styles.td(true, true)}>Rs. {parseFloat(s.total).toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div style={styles.totalBanner}>
-            <span style={styles.totalLabel}>Total Amount of Job</span>
-            <span style={styles.totalValue}>Rs. {parseFloat(rd.totalAmountJob || 0).toFixed(2)}</span>
+          <div className="cmt-total">
+            <span className="cmt-total-label">Total value of the job</span>
+            <span className="cmt-total-value">{money(rd.totalAmountJob)}</span>
           </div>
         </div>
       )}
 
-      {/* Rejected Suppliers */}
+      {/* ── Per-supplier totals ── */}
+      {rd.supplierTotals?.length > 1 && (
+        <div className="tev-card">
+          <div className="tev-card-head">
+            <h2 className="tev-card-title">Value per supplier</h2>
+          </div>
+          <div className="tev-table-wrap">
+            <table className="tev-table">
+              <thead>
+                <tr><th>Supplier</th><th className="tev-num">Total</th></tr>
+              </thead>
+              <tbody>
+                {rd.supplierTotals.map((s, i) => (
+                  <tr key={i}>
+                    <td>{s.supplierName}</td>
+                    <td className="tev-num"><strong>{money(s.total)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ── Rejected suppliers ── */}
       {rd.rejectedSuppliers?.length > 0 && (
-        <div style={styles.card}>
-          <div style={{ ...styles.cardHeader, background: "linear-gradient(135deg, #7f1d1d, #dc2626)" }}>
-            <div style={styles.cardHeaderDot} />
-            <h2 style={styles.cardHeaderTitle}>Rejected Suppliers</h2>
+        <div className="tev-card">
+          <div className="tev-card-head">
+            <div>
+              <h2 className="tev-card-title"><XCircle size={18} /> Quotations not recommended</h2>
+              <p className="tev-card-sub">Quotations the TEC Board did not recommend, with their reasons</p>
+            </div>
           </div>
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                {["Supplier", "Item", "Status", "Remarks"].map((h, i) => (
-                  <th key={i} style={styles.th(false)}>{h}</th>
+          <div className="tev-table-wrap">
+            <table className="tev-table">
+              <thead>
+                <tr><th>Supplier</th><th>Item</th><th>Decision</th><th>Reason</th></tr>
+              </thead>
+              <tbody>
+                {rd.rejectedSuppliers.map((s, i) => (
+                  <tr key={i}>
+                    <td>{s.supplierName}</td>
+                    <td>{s.itemName}</td>
+                    <td><span className="tev-pill red">{String(s.status || "").replace(/_/g, " ")}</span></td>
+                    <td>{s.remarks || "—"}</td>
+                  </tr>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rd.rejectedSuppliers.map((s, i) => (
-                <tr key={i}
-                  onMouseEnter={() => setHoverRow(`rej-${i}`)}
-                  onMouseLeave={() => setHoverRow(null)}
-                  style={{ background: hoverRow === `rej-${i}` ? "#fff5f5" : "transparent", transition: "background 0.12s" }}>
-                  <td style={styles.td(false, false)}>{s.supplierName}</td>
-                  <td style={styles.td(false, false)}>{s.itemName}</td>
-                  <td style={styles.td(false, false)}>{s.status}</td>
-                  <td style={styles.td(false, false)}>{s.remarks}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Decision Panel */}
-      {isPending ? (
-        <div style={styles.decisionCard}>
-          <div style={styles.cardHeader}>
-            <div style={styles.cardHeaderDot} />
-            <h2 style={styles.cardHeaderTitle}>Your Decision</h2>
+      {/* ── Committee panel ── */}
+      <div className="tev-card">
+        <div className="tev-card-head">
+          <div>
+            <h2 className="tev-card-title"><Users size={18} /> {detail.committeeType} Committee panel</h2>
+            <p className="tev-card-sub">Every active member of this committee must decide, and all decisions must match</p>
           </div>
-          <div style={styles.decisionBody}>
-            <div style={styles.decisionGrid}>
-              {DECISION_OPTIONS.map((opt) => {
-                const isSelected = decision === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    onClick={() => setDecision(opt.value)}
-                    style={styles.decisionBtn(opt, isSelected)}
-                  >
-                    <span style={styles.decisionIcon(opt, isSelected)}>{opt.icon}</span>
-                    {opt.label}
-                  </button>
-                );
-              })}
+          <div className="tev-progress">
+            <div className="tev-progress-bar">
+              <span className={submitted >= assigned && assigned > 0 ? "full" : ""} style={{ width: `${pct}%` }} />
+            </div>
+            <div className="tev-progress-text">{submitted} of {assigned} decided</div>
+          </div>
+        </div>
+        <div className="tev-card-body">
+          {detail.panel?.length > 0 ? (
+            <div className="cmt-panel">
+              {detail.panel.map((m) => (
+                <MemberCard key={m.userId} m={m} isMe={Number(m.userId) === Number(user?.id)} />
+              ))}
+            </div>
+          ) : (
+            <div className="tev-empty">
+              <Users size={30} color="var(--s)" />
+              <strong>No active members on this committee</strong>
+              <span>Supply Branch registers committee members from the Supply Branch Dashboard.</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Your decision ── */}
+      {detail.canDecide && (
+        <div className="tev-card">
+          <div className="tev-card-head">
+            <div>
+              <h2 className="tev-card-title"><CheckCircle2 size={18} /> Your decision</h2>
+              <p className="tev-card-sub">
+                {detail.myDecision ? "You have already decided. You can revise it until the committee agrees." : "Choose one option"}
+              </p>
+            </div>
+          </div>
+          <div className="tev-card-body">
+            <div className="cmt-decisions">
+              {DECISIONS.map(({ value, label, Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`${value} ${decision === value ? "on" : ""}`}
+                  onClick={() => setDecision(value)}
+                  disabled={submitting}
+                >
+                  <Icon size={15} /> {label}
+                </button>
+              ))}
             </div>
 
-            <div>
-              <label style={styles.textareaLabel}>
-                Notes / Remarks{" "}
-                {decision !== "APPROVED" && <span style={{ color: "#ef4444" }}>*</span>}
+            <p className="cmt-hint">
+              <Info size={12} style={{ verticalAlign: "-2px" }} />{" "}
+              A single rejection closes the report for the whole committee and sends the job back to the Supply Branch
+              assistant. Every other decision waits for the rest of the members.
+            </p>
+
+            <div className="tev-remark">
+              <label style={{ display: "block", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--s)", marginBottom: "0.4rem" }}>
+                Notes {decision && decision !== "APPROVED" && <span style={{ color: "var(--r)" }}>*</span>}
               </label>
               <textarea
+                className="tev-textarea"
                 rows={4}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Enter your decision notes or conditions..."
-                style={styles.textarea}
-                onFocus={e => { e.target.style.borderColor = "#6366f1"; e.target.style.background = "#fff"; }}
-                onBlur={e => { e.target.style.borderColor = "#e2e8f0"; e.target.style.background = "#fafafa"; }}
+                placeholder="Explain your decision, or any condition attached to your approval…"
+                disabled={submitting}
               />
             </div>
 
-            <button
-              onClick={handleSubmit}
-              disabled={!decision || submitting}
-              style={styles.submitBtn(!!decision && !submitting)}
-            >
-              {submitting ? "Submitting…" : "Submit Decision"}
-            </button>
+            <div style={{ marginTop: "1rem", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="tev-btn tev-btn-primary"
+                onClick={handleSubmit}
+                disabled={!decision || submitting || (!!detail.myDecision && !changed)}
+              >
+                {submitting ? <Loader2 size={15} className="tev-spin" /> : <Send size={15} />}
+                {submitting ? "Saving…" : detail.myDecision ? "Revise my decision" : "Submit decision"}
+              </button>
+            </div>
           </div>
         </div>
-      ) : (
-        <div style={styles.decisionRecorded}>
-          <span style={styles.dot} />
-          <span style={{ fontWeight: 700, color: "#15803d", fontSize: "0.9rem" }}>
-            Decision recorded: {detail.status.replace(/_/g, " ")}
-          </span>
+      )}
+
+      {!detail.canDecide && isPending && !detail.onPanel && (
+        <div className="tev-banner blue">
+          <Info size={20} />
+          <div className="tev-banner-body">
+            <h3>You are not on this committee</h3>
+            <p>This report is for the {detail.committeeType} Procurement Committee, so you can read it but not decide on it.</p>
+          </div>
         </div>
       )}
     </div>

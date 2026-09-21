@@ -3,6 +3,7 @@ import Card from "../components/Card";
 import Button from "../components/Button";
 import Alert from "../components/Alert";
 import { mppEndpoints } from "../api/mppEndpoints";
+import { dialog } from "../utils/dialog";
 
 export default function MppAllocation() {
   const [status, setStatus] = useState(null);
@@ -26,7 +27,7 @@ export default function MppAllocation() {
   };
 
   const handleSave = async () => {
-    if (!window.confirm("Are you sure you want to change the MPP allocation? This affects the whole year's budget tracking.")) return;
+    if (!(await dialog.confirm("This affects the whole year's budget tracking.", { title: "Change MPP allocation?", tone: "warning", confirmText: "Save changes" }))) return;
     setError(""); setSuccess("");
     try {
       await mppEndpoints.setAllocation(amount);
@@ -42,7 +43,7 @@ export default function MppAllocation() {
   const remaining = status?.remaining ?? 0;
 
   return (
-    <div style={{ maxWidth: 560, width: "100%", margin: "2rem auto 0", boxSizing: "border-box", padding: "0 1rem" }}>
+    <div className="page-container">
       <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
         <h1 style={{ margin: 0 }}>MPP Allocation</h1>
       </div>
@@ -60,17 +61,17 @@ export default function MppAllocation() {
           <h2>Current Status</h2>
         </div>
         <div style={{ padding: "16px 20px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #eee" }}>
-            <span style={{ color: "#666" }}>Total Allocation</span>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--gray-100)" }}>
+            <span style={{ color: "var(--gray-600)" }}>Total Allocation</span>
             <strong>Rs. {(status?.total || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</strong>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #eee" }}>
-            <span style={{ color: "#666" }}>Spent (Approved MPP Requests)</span>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--gray-100)" }}>
+            <span style={{ color: "var(--gray-600)" }}>Spent (Approved MPP Requests)</span>
             <strong>Rs. {(status?.spent || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</strong>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0" }}>
-            <span style={{ color: "#666" }}>Remaining</span>
-            <strong style={{ color: remaining < 0 ? "#c0392b" : "#1b7a3d" }}>
+            <span style={{ color: "var(--gray-600)" }}>Remaining</span>
+            <strong style={{ color: remaining < 0 ? "var(--danger)" : "var(--success)" }}>
               Rs. {remaining.toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </strong>
           </div>
@@ -82,13 +83,13 @@ export default function MppAllocation() {
           <h2>Set / Update Yearly MPP Total</h2>
         </div>
         <div style={{ padding: "16px 20px" }}>
-          <label style={{ display: "block", marginBottom: 8, color: "#666", fontSize: 13 }}>Amount (Rs.)</label>
+          <label style={{ display: "block", marginBottom: 8, color: "var(--gray-600)", fontSize: 13 }}>Amount (Rs.)</label>
           <input
             type="number"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="e.g. 5000000"
-            style={{ width: "100%", padding: "10px 12px", borderRadius: 6, border: "1px solid #ccc", marginBottom: 14, fontSize: 14, boxSizing: "border-box" }}
+            style={{ width: "100%", padding: "10px 12px", borderRadius: 6, border: "1px solid var(--gray-300)", marginBottom: 14, fontSize: 14, boxSizing: "border-box" }}
           />
           <Button variant="primary" onClick={handleSave}>Save Allocation</Button>
         </div>

@@ -4,6 +4,7 @@ import { env } from "../config/env.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { adminRepository } from "../repositories/adminRepository.js";
 import { ApiError } from "../utils/apiError.js";
+import { validatePassword } from "../utils/passwordPolicy.js";
 
 
 const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()).includes(p);
@@ -83,7 +84,25 @@ async registerManageAssistant(currentUser, payload) {
     if (!isSupplyBranch(currentUser)) {
       throw new ApiError(403, "Only supply branch can view manage assistants");
     }
-    return userRepository.findByPermission("MANAGE_ASSISTANT", null);
+    const list = await userRepository.findByPermission("MANAGE_ASSISTANT", null);
+    return list.filter((u) => u.status !== "deleted");
+  },
+
+  async deleteManageAssistant(currentUser, userId) {
+    if (!isSupplyBranch(currentUser)) {
+      throw new ApiError(403, "Only supply branch can delete manage assistants");
+    }
+    if (Number(userId) === Number(currentUser.id)) {
+      throw new ApiError(400, "You cannot delete your own account");
+    }
+    const list = await userRepository.findByPermission("MANAGE_ASSISTANT", null);
+    const target = list.find((u) => Number(u.id) === Number(userId) && u.status !== "deleted");
+    if (!target) throw new ApiError(404, "Manage assistant not found");
+    await userRepository.softDelete(target.id);
+    try {
+      await adminRepository.logAction(currentUser.id, "ACCOUNT_DELETED", "user", target.id, { email: target.email });
+    } catch {}
+    return { id: target.id, deleted: true };
   },
   async login(email, password) {
     const user = await userRepository.findByEmail(email);
@@ -94,7 +113,7 @@ async registerManageAssistant(currentUser, payload) {
 
     if (user.status === "pending")
       throw new ApiError(403, "Your account is pending admin approval");
-    if (user.status === "inactive" || user.status === "rejected")
+    if (user.status === "inactive" || user.status === "rejected" || user.status === "deleted")
       throw new ApiError(403, "Your account has been deactivated");
 
     // ── Fetch permissions for this role ──────────────────────────────
@@ -112,16 +131,81 @@ async registerManageAssistant(currentUser, payload) {
       created_at:  user.created_at,
       permissions,
       work_queue_type: roleRecord?.work_queue_type || null,
+      must_change_password: !!user.must_change_password,
     };
 
     return { user: safeUser, token: signToken(safeUser) };
+  },
+
+  async changePassword(userId, currentPassword, newPassword) {
+    const user = await userRepository.findByIdWithPassword(userId);
+    if (!user) throw new ApiError(404, "User not found");
+
+    if (!currentPassword) throw new ApiError(400, "Current password is required.");
+    const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!isMatch) throw new ApiError(400, "Current password is incorrect.");
+
+    const problem = validatePassword(newPassword);
+    if (problem) throw new ApiError(400, problem);
+
+    const sameAsOld = await bcrypt.compare(newPassword, user.password_hash);
+    if (sameAsOld) throw new ApiError(400, "New password must be different from your current password.");
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const updated = await userRepository.updatePassword(userId, passwordHash, false);
+
+    try {
+      await adminRepository.logAction(userId, "PASSWORD_CHANGED", "user", userId, {
+        email: updated.email,
+        after_reset: !!user.must_change_password,
+      });
+    } catch {}
+
+    const safeUser = {
+      id: updated.id,
+      name: updated.full_name,
+      email: updated.email,
+      role: updated.role,
+      faculty: updated.faculty,
+    };
+
+    return {
+      message: "Password changed successfully.",
+      token: signToken(safeUser),
+      must_change_password: false,
+    };
+  },
+
+  async requestPasswordReset(email, note) {
+    const genericReply = {
+      message: "If this email belongs to an account, the administrator has been notified and will contact you with a temporary password.",
+    };
+    if (!email || typeof email !== "string") throw new ApiError(400, "Email is required.");
+
+    const user = await userRepository.findByEmail(email.trim());
+    if (!user || user.is_admin) return genericReply;
+
+    const cleanNote = typeof note === "string" ? note.trim().slice(0, 300) : "";
+    await userRepository.createPasswordResetRequest(user.id, cleanNote || null);
+    return genericReply;
   },
   async registerTecOrCommitteeMember(currentUser, payload) {
   if (!isSupplyBranch(currentUser)) {
     throw new ApiError(403, "Only supply branch can register this member");
   }
   const permKey = payload.memberType === "TEC_BOARD" ? "TEC_BOARD_ACCESS" : "COMMITTEE_ACCESS";
-  const role = await findRoleByPermission(permKey);
+  let role = null;
+  if (payload.roleKey) {
+    const roles = await adminRepository.getAllRoles();
+    role = roles.find((r) => r.role_key === payload.roleKey && r.is_active) || null;
+    if (!role) throw new ApiError(400, "That role is not available");
+    const perms = Array.isArray(role.permissions) ? role.permissions : JSON.parse(role.permissions || "[]");
+    if (!perms.map((p) => String(p).toUpperCase()).includes(permKey)) {
+      throw new ApiError(400, `The role ${role.display_name} does not have ${permKey}`);
+    }
+  } else {
+    role = await findRoleByPermission(permKey);
+  }
   if (!role) {
     throw new ApiError(400, `No role configured with ${permKey}. Ask admin to enable it in Roles & Permissions.`);
   }

@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Plus, Eye } from "lucide-react";
 import api from "../api/client";
 import Card from "../components/Card";
 import Button from "../components/Button";
 import Alert from "../components/Alert";
+import UrgentBadge from "../components/UrgentBadge";
+import { urgentRowClass, urgentStatusLabel } from "../utils/urgency";
 import "./Dashboard.css";
 
 const ROLE_LABELS = {
@@ -31,6 +33,10 @@ const getRoleLabel = (role) => {
 
 const getSmartStatus = (req) => {
   const { status, active_approver_role, rejected_by_role, clarification_by_role } = req;
+  const urgentLabel = urgentStatusLabel(req);
+  if (urgentLabel) {
+    return { label: urgentLabel, badge: status === "APPROVED" ? "badge-purple" : "badge-warning" };
+  }
   switch (status) {
     case "SUBMITTED":
       return { label: "Submitted", badge: "badge-info" };
@@ -113,10 +119,27 @@ export default function Dashboard({ user, forceEndpoint }) {
   const isRequesterPerm = hasPerm("SUBMIT_REQUESTS");
   const isApprover = hasPerm("APPROVE_REQUESTS");
   const isSpecChecker = hasPerm("MANAGE_SPECIFICATIONS");
+  const navigate = useNavigate();
   const isSupplyBranch = user?.work_queue_type === "PROCUREMENT";
   const isTecBoard = user?.work_queue_type === "TEC_BOARD";
   const isCommitteeMember = user?.work_queue_type === "COMMITTEE";
   const isSubjectClerk = user?.work_queue_type === "DELIVERY";
+
+  // Clicking anywhere on a row takes the user straight into the work they have
+  // to do on that request — the spec review or approval modal, already open.
+  // Only the plain queues are wired up; the specialised ones (TEC, Committee,
+  // Delivery, Procurement) are keyed on job numbers, not request ids, so their
+  // rows stay as they were. The eye button is unaffected either way: it always
+  // opens the read-only request detail page.
+  const rowWorkTarget = (requestId) => {
+    // "My Requests" lists the user's own submissions, not work assigned to
+    // them. An approver opening their own request there must not be sent to
+    // the approval screen for it — the eye button is the way in.
+    if (isMyRequestsView) return null;
+    if (user?.work_queue_type === "SPEC_REVIEW") return `/specification-review?request=${requestId}`;
+    if (user?.work_queue_type === "APPROVALS")   return `/approvals?request=${requestId}`;
+    return null;
+  };
 
   // Requester status is derived from permissions/endpoint, not a hardcoded role list —
   // so any admin-created role with SUBMIT_REQUESTS works automatically.
@@ -156,6 +179,20 @@ export default function Dashboard({ user, forceEndpoint }) {
           endpoint = "/requests/assigned/specification";
         } else if (wq === "PROCUREMENT") {
           endpoint = "/requests/approved/without-jobs";
+          try {
+            const [jobsRes, urgentRes] = await Promise.all([
+              api.get(endpoint),
+              api.get("/urgent/queue").catch(() => ({ data: { data: [] } })),
+            ]);
+            const standard = jobsRes.data.data || jobsRes.data || [];
+            const urgent = urgentRes.data.data || urgentRes.data || [];
+            preloadedData = [
+              ...(Array.isArray(urgent) ? urgent : []),
+              ...(Array.isArray(standard) ? standard : []),
+            ];
+          } catch {
+            preloadedData = null;
+          }
         } else if (wq === "DELIVERY") {
           endpoint = "/procurement/jobs/assigned";
         } else if (wq === "TEC_BOARD") {
@@ -296,8 +333,22 @@ export default function Dashboard({ user, forceEndpoint }) {
             <tbody>
               {requests.map((req) => {
                 const { label, badge } = getSmartStatus(req);
+                const workTarget = rowWorkTarget(req.id);
                 return (
-                  <tr key={req.approvalId || req.id}>
+                  <tr
+                    key={req.approvalId || req.id}
+                    className={urgentRowClass(req, workTarget ? "row-clickable" : "")}
+                    title={workTarget ? "Open this request for review" : undefined}
+                    onClick={
+                      workTarget
+                        ? (e) => {
+                            // Let the Action column keep its own behaviour.
+                            if (e.target.closest("a, button")) return;
+                            navigate(workTarget);
+                          }
+                        : undefined
+                    }
+                  >
                     {isCommitteeMember ? (
                       <>
                         <td><strong>{req.jobNumber}</strong></td>
@@ -358,7 +409,7 @@ export default function Dashboard({ user, forceEndpoint }) {
                         </td>
                         <td>
                           {req.items?.length > 0
-                            ? req.items.map((item, idx) => <div key={idx}>{item.department}</div>)
+                            ? req.items.map((item, idx) => <div key={idx}>{item.department || "No Department"}</div>)
                             : "—"}
                         </td>
                         <td>
@@ -367,13 +418,16 @@ export default function Dashboard({ user, forceEndpoint }) {
                       </>
                     ) : (
                       <>
-                        <td><strong>{req.request_id || `#${req.id}`}</strong></td>
+                        <td>
+                          <strong>{req.request_id || `#${req.id}`}</strong>
+                          <UrgentBadge request={req} />
+                        </td>
                         <td>
                           {req.items && req.items.length > 0
                             ? req.items.map((item, idx) => <div key={idx}>• {item.item_name}</div>)
                             : req.item_name}
                         </td>
-                        <td>{req.faculty || req.department}</td>
+                        <td>{req.department || "No Department"}</td>
                         <td>
                           <span className={`badge ${badge}`}>{label}</span>
                         </td>

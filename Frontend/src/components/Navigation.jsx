@@ -2,18 +2,58 @@ import { Link, useLocation } from "react-router-dom";
 import {
   Menu, LogOut, LayoutDashboard, FileText, CheckCircle,
   ClipboardList, Briefcase, X, PlusCircle, MessageSquare, BarChart2,
+  ChevronDown, KeyRound, Wallet, Truck,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import NotificationBell from "./NotificationBell";
+import useOpenDeliveries from "../hooks/useOpenDeliveries";
 import api from "../api/client";
 import logo from "../assets/1.jpeg";
 import { PERM, hasPerm as hasPermUtil, hasWorkQueuePerm } from "../utils/permissions";
 import "./Navigation.css";
 
+// Same work_queue_type -> endpoint mapping Dashboard.jsx uses to build the
+// "Pending Work" list, so the badge count always matches what the page shows.
+const WORK_QUEUE_ENDPOINTS = {
+  APPROVALS:   "/approvals/mine/pending",
+  SPEC_REVIEW: "/requests/assigned/specification",
+  PROCUREMENT: "/requests/approved/without-jobs",
+  DELIVERY:    "/procurement/jobs/assigned",
+  TEC_BOARD:   "/tec-board/schedules/all",
+  COMMITTEE:   "/committee-reports/pending",
+};
+
 export default function Navigation({ user, onLogout }) {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [pendingWork, setPendingWork] = useState(0);
+  const [tecPending, setTecPending] = useState(0);
+  const [messagingEnabled, setMessagingEnabled] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [hasBudget, setHasBudget] = useState(false);
+  const openDeliveries = useOpenDeliveries(user);
+
+  useEffect(() => {
+    api.get("/budgets/mine")
+      .then((res) => setHasBudget((res.data?.years || []).length > 0))
+      .catch(() => setHasBudget(false));
+  }, [user?.id]);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   const hasPerm = (p) => hasPermUtil(user, p);
 
@@ -24,18 +64,81 @@ export default function Navigation({ user, onLogout }) {
         setUnreadMessages(res.data.data?.count ?? res.data.count ?? 0);
       } catch {}
     };
+    if (!messagingEnabled) {
+      setUnreadMessages(0);
+      return;
+    }
+
     fetchUnread();
     const interval = setInterval(fetchUnread, 15000);
     return () => clearInterval(interval);
+  }, [messagingEnabled]);
+
+  useEffect(() => {
+    // Feature switches are read once per page load. Default to showing
+    // messaging so a failed request never hides a working feature.
+    api.get("/admin/settings/public")
+      .then((res) => {
+        const value = res.data?.settings?.messaging_enabled;
+        setMessagingEnabled(value !== "false");
+      })
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const endpoint = WORK_QUEUE_ENDPOINTS[user?.work_queue_type];
+    if (!endpoint || !hasWorkQueuePerm(user)) {
+      setPendingWork(0);
+      return;
+    }
+
+    const fetchPendingWork = async () => {
+      try {
+        const res = await api.get(endpoint);
+        const data = res.data.data || res.data;
+        let count = Array.isArray(data) ? data.length : 0;
+        if (user?.work_queue_type === "COMMITTEE" && Array.isArray(data)) {
+          count = data.filter((r) => !r.myDecision || r.conflict).length;
+        }
+        if (user?.work_queue_type === "PROCUREMENT") {
+          const urgentRes = await api.get("/urgent/queue").catch(() => null);
+          const urgent = urgentRes?.data?.data;
+          if (Array.isArray(urgent)) count += urgent.length;
+        }
+        setPendingWork(count);
+      } catch {
+        // silent fail — the badge simply stays hidden
+      }
+    };
+
+    fetchPendingWork();
+    const interval = setInterval(fetchPendingWork, 30000);
+    return () => clearInterval(interval);
+  }, [user?.work_queue_type, user?.role]);
+
+  useEffect(() => {
+    if (!hasPermUtil(user, PERM.TEC_BOARD_ACCESS)) {
+      setTecPending(0);
+      return undefined;
+    }
+    const fetchTecPending = async () => {
+      try {
+        const res = await api.get("/tec-board/my/pending-count");
+        setTecPending(Number(res.data?.count) || 0);
+      } catch {}
+    };
+    fetchTecPending();
+    const interval = setInterval(fetchTecPending, 30000);
+    return () => clearInterval(interval);
+  }, [user?.id, user?.role]);
 
   const getRoleBasedLinks = () => {
     const links = [];
     const seen = new Set();
-    const add = (to, label, icon) => {
+    const add = (to, label, icon, badge = 0) => {
       if (seen.has(to)) return;
       seen.add(to);
-      links.push({ to, label, icon });
+      links.push({ to, label, icon, badge });
     };
 
     // "My Work" is only relevant for roles that actually have a work QUEUE
@@ -43,7 +146,7 @@ export default function Navigation({ user, onLogout }) {
     // TEC, committee). Plain requesters use "My Requests" instead — showing
     // both was causing the duplicate/identical-list bug.
     if (hasWorkQueuePerm(user)) {
-      add("/dashboard", "My Work", LayoutDashboard);
+      add("/dashboard", "My Work", LayoutDashboard, pendingWork);
     }
 
     if (hasPerm(PERM.MANAGE_SPECIFICATIONS)) {
@@ -61,6 +164,7 @@ export default function Navigation({ user, onLogout }) {
     if (hasPerm(PERM.SUBMIT_REQUESTS)) {
       add("/request/new", "Submit Request", PlusCircle);
       add("/my-requests", "My Requests", FileText);
+      add("/deliveries", "Deliveries", Truck, openDeliveries);
     }
 
     if (hasPerm(PERM.VIEW_PROCUREMENT) || hasPerm(PERM.MANAGE_QUOTATIONS) || hasPerm(PERM.MANAGE_SUPPLIERS)) {
@@ -79,8 +183,9 @@ if (hasPerm(PERM.MANAGE_PURCHASE_ORDERS)) {
     }
 
     if (hasPerm(PERM.TEC_BOARD_ACCESS)) {
-      add("/tec-my-work", "TEC My Work", LayoutDashboard);
+      add("/tec-my-work", "TEC My Work", LayoutDashboard, tecPending);
       add("/tec-board", "TEC Board", Briefcase);
+      add("/tec-history", "TEC History", FileText);
     }
 
     if (hasPerm(PERM.COMMITTEE_ACCESS)) {
@@ -89,9 +194,12 @@ if (hasPerm(PERM.MANAGE_PURCHASE_ORDERS)) {
 if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
   add("/committee-history", "Committee History", FileText);
 }
-    if (hasPerm(PERM.MPP_VERIFICATION_CHECKS)) {
-  add("/mpp-allocation", "MPP Allocation", ClipboardList);
-}
+    if (hasPerm(PERM.MANAGE_BUDGETS)) {
+      add("/budgets", "Budgets", Wallet);
+    }
+    if (hasBudget) {
+      add("/my-budget", "My Budget", Wallet);
+    }
 
     if (hasPerm(PERM.VIEW_VC_MONITOR) || hasPerm(PERM.VIEW_OWN_MONITOR) || hasPerm(PERM.VIEW_MY_MONITOR)) {
       add("/vc/monitor", "Monitor", BarChart2);
@@ -147,6 +255,11 @@ if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
                 >
                   <Icon size={16} />
                   {link.label}
+                  {link.badge > 0 && (
+                    <span className="nav-link-badge">
+                      {link.badge > 99 ? "99+" : link.badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -154,23 +267,58 @@ if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
 
           <div className="nav-right">
             <NotificationBell />
-            <Link
-              to="/messages"
-              className={`msg-nav-icon ${location.pathname.startsWith("/messages") ? "active" : ""}`}
-              title="Messages"
-            >
-              <MessageSquare size={20} />
-              {unreadMessages > 0 && (
-                <span className="msg-nav-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>
-              )}
-            </Link>
+            {messagingEnabled && (
+              <Link
+                to="/messages"
+                className={`msg-nav-icon ${location.pathname.startsWith("/messages") ? "active" : ""}`}
+                title="Messages"
+              >
+                <MessageSquare size={20} />
+                {unreadMessages > 0 && (
+                  <span className="msg-nav-badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>
+                )}
+              </Link>
+            )}
 
-            <div className="user-pill">
-              <div className="user-avatar">{getInitials(user?.name)}</div>
-              <div className="user-details">
-                <span className="user-name">{user?.name || "User"}</span>
-                <span className="user-role">{formatRole(user?.role)}</span>
-              </div>
+            <div className="user-menu" ref={menuRef}>
+              <button
+                type="button"
+                className={`user-pill user-pill-btn ${menuOpen ? "open" : ""}`}
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+              >
+                <div className="user-avatar">{getInitials(user?.name)}</div>
+                <div className="user-details">
+                  <span className="user-name">{user?.name || "User"}</span>
+                  <span className="user-role">{formatRole(user?.role)}</span>
+                </div>
+                <ChevronDown size={14} className="user-pill-caret" />
+              </button>
+
+              {menuOpen && (
+                <div className="user-menu-dropdown" role="menu">
+                  <div className="user-menu-head">
+                    <div className="user-avatar user-avatar-lg">{getInitials(user?.name)}</div>
+                    <div className="user-menu-id">
+                      <strong>{user?.name || "User"}</strong>
+                      <span>{user?.email}</span>
+                    </div>
+                  </div>
+                  <Link
+                    to="/change-password"
+                    className="user-menu-item"
+                    role="menuitem"
+                    onClick={() => { setMenuOpen(false); setIsOpen(false); }}
+                  >
+                    <span className="user-menu-item-icon"><KeyRound size={15} /></span>
+                    <span>
+                      <span className="user-menu-item-title">Change password</span>
+                      <span className="user-menu-item-sub">Update your sign-in password</span>
+                    </span>
+                  </Link>
+                </div>
+              )}
             </div>
 
             <button className="logout-btn" onClick={onLogout}>

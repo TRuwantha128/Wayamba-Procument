@@ -1,0 +1,6 @@
+# Add to postgresql.conf (or conf.d/procurement-archiving.conf), then restart PostgreSQL.
+wal_level = replica
+archive_mode = on
+archive_command = 'pgbackrest --stanza=procurement archive-push %p'
+archive_timeout = 300        # ship a WAL file at least every 5 minutes -> at most ~5 minutes of data at risk
+max_wal_senders = 3

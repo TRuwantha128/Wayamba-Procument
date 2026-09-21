@@ -1,7 +1,7 @@
 .tec-page {
-  max-width: 1400px;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 2rem 2.5rem 3rem;
+  padding: var(--space-8) var(--page-pad) var(--space-12);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -13,18 +13,18 @@
   align-items: center;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%);
-  border-radius: 12px;
-  color: #fff;
+  background: var(--brand-surface);
+  border-radius: var(--radius-lg);
+  color: var(--white);
   flex-wrap: wrap;
 }
 
 .tec-header-icon {
-  font-size: 2.2rem;
+  font-size: var(--fs-2xl);
   background: rgba(255,255,255,0.12);
   width: 56px;
   height: 56px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -32,25 +32,25 @@
 }
 
 .tec-page-title {
-  font-size: 1.3rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
   margin: 0 0 0.2rem;
-  color: #fff;
+  color: var(--white);
 }
 
 .tec-page-sub {
-  font-size: 0.83rem;
-  color: #bfdbfe;
+  font-size: var(--fs-sm);
+  color: var(--info-border);
   margin: 0;
 }
 
 .tec-unread-pill {
   margin-left: auto;
-  background: #ef4444;
-  color: #fff;
+  background: var(--danger-solid);
+  color: var(--white);
   padding: 0.35rem 0.9rem;
-  border-radius: 20px;
-  font-size: 0.8rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.3px;
 }
@@ -63,16 +63,16 @@
 }
 
 .tec-left-panel {
-  background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
   overflow: hidden;
   position: sticky;
   top: 80px;
 }
 
 .tec-panel-header {
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  background: var(--brand-surface);
   padding: 1rem 1.25rem;
   display: flex;
   align-items: center;
@@ -80,41 +80,41 @@
 }
 
 .tec-panel-title {
-  color: #fff;
+  color: var(--white);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--fs-base);
   letter-spacing: 0.3px;
 }
 
 .tec-panel-count {
   background: rgba(255,255,255,0.2);
-  color: #fff;
+  color: var(--white);
   padding: 0.2rem 0.65rem;
-  border-radius: 20px;
-  font-size: 0.78rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
 .tec-loading {
   padding: 2rem;
   text-align: center;
-  color: #94a3b8;
-  font-size: 0.9rem;
+  color: var(--gray-400);
+  font-size: var(--fs-base);
 }
 
 .tec-empty-panel {
   padding: 2.5rem 1rem;
   text-align: center;
-  color: #94a3b8;
+  color: var(--gray-400);
 }
 
 .tec-empty-icon {
-  font-size: 2rem;
+  font-size: var(--fs-2xl);
   margin-bottom: 0.5rem;
 }
 
 .tec-empty-panel p {
-  font-size: 0.88rem;
+  font-size: var(--fs-base);
   margin: 0;
 }
 
@@ -126,9 +126,9 @@
 .tec-notif-item {
   position: relative;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--gray-100);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--transition);
 }
 
 .tec-notif-item:last-child {
@@ -136,16 +136,16 @@
 }
 
 .tec-notif-item:hover {
-  background: #f8fafc;
+  background: var(--gray-50);
 }
 
 .tec-notif-selected {
-  background: #eff6ff !important;
-  border-left: 3px solid #2563eb;
+  background: var(--blue-50) !important;
+  border-left: 3px solid var(--blue-600);
 }
 
 .tec-notif-unread {
-  background: #fefce8;
+  background: var(--warning-bg);
 }
 
 .tec-unread-dot {
@@ -154,27 +154,27 @@
   right: 1rem;
   width: 8px;
   height: 8px;
-  background: #ef4444;
+  background: var(--danger-solid);
   border-radius: 50%;
 }
 
 .tec-notif-job {
   font-weight: 700;
-  color: #1e3a8a;
-  font-size: 0.92rem;
+  color: var(--navy-700);
+  font-size: var(--fs-base);
   margin-bottom: 0.2rem;
 }
 
 .tec-notif-meta {
-  font-size: 0.76rem;
-  color: #94a3b8;
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
   margin-bottom: 0.4rem;
 }
 
 .tec-right-panel {
-  background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
   min-height: 400px;
 }
 
@@ -184,20 +184,20 @@
   align-items: center;
   justify-content: center;
   padding: 4rem 2rem;
-  color: #94a3b8;
+  color: var(--gray-400);
   text-align: center;
-  background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
 }
 
 .tec-hint-icon {
-  font-size: 2.5rem;
+  font-size: var(--fs-2xl);
   margin-bottom: 1rem;
 }
 
 .tec-select-hint p {
-  font-size: 0.95rem;
+  font-size: var(--fs-base);
   margin: 0;
 }
 
@@ -208,17 +208,17 @@
   justify-content: center;
   gap: 0.75rem;
   padding: 4rem;
-  color: #64748b;
-  background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  color: var(--gray-500);
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
 }
 
 .tec-spinner {
   width: 28px;
   height: 28px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #2563eb;
+  border: 3px solid var(--gray-200);
+  border-top-color: var(--blue-600);
   border-radius: 50%;
   animation: tec-spin 0.7s linear infinite;
 }
@@ -232,9 +232,9 @@
   flex-direction: column;
   gap: 1.25rem;
   padding: 1.5rem;
-  background: #fff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
 }
 
 .tec-detail-header {
@@ -243,18 +243,18 @@
   align-items: flex-start;
   gap: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--gray-100);
 }
 
 .tec-detail-job {
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
-  color: #1e3a8a;
+  color: var(--navy-700);
 }
 
 .tec-detail-meta {
-  font-size: 0.8rem;
-  color: #94a3b8;
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
   margin-top: 0.2rem;
 }
 
@@ -265,9 +265,9 @@
 }
 
 .tec-section-title {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
-  color: #374151;
+  color: var(--gray-700);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -279,61 +279,61 @@
 }
 
 .tec-item-chip {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
   padding: 0.75rem 1rem;
   min-width: 160px;
 }
 
 .tec-item-name {
   font-weight: 700;
-  color: #1e293b;
-  font-size: 0.9rem;
+  color: var(--gray-800);
+  font-size: var(--fs-base);
 }
 
 .tec-item-desc {
-  font-size: 0.78rem;
-  color: #64748b;
+  font-size: var(--fs-xs);
+  color: var(--gray-500);
   margin-top: 0.15rem;
 }
 
 .tec-item-qty {
-  font-size: 0.78rem;
-  color: #94a3b8;
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
   margin-top: 0.25rem;
 }
 
 .tec-schedule-table-wrap {
   overflow-x: auto;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
 }
 
 .tec-schedule-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: var(--fs-sm);
 }
 
 .tec-schedule-table thead th {
-  background: #f8fafc;
-  color: #475569;
+  background: var(--gray-50);
+  color: var(--gray-600);
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.75rem 0.9rem;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid var(--gray-200);
   white-space: nowrap;
   text-align: left;
 }
 
 .tec-schedule-table tbody td {
   padding: 0.75rem 0.9rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--gray-100);
   vertical-align: middle;
-  color: #374151;
+  color: var(--gray-700);
 }
 
 .tec-schedule-table tbody tr:last-child td {
@@ -341,44 +341,44 @@
 }
 
 .tec-schedule-table tbody tr:hover td {
-  background: #f8fafc;
+  background: var(--gray-50);
 }
 
 .tec-row-winner td {
-  background: #f0fdf4 !important;
+  background: var(--success-bg) !important;
 }
 
 .tec-sup-name {
   font-weight: 700;
-  color: #1e293b;
+  color: var(--gray-800);
 }
 
 .tec-sup-email {
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
 }
 
 .tec-winner-tag {
   display: inline-block;
-  font-size: 0.7rem;
-  color: #15803d;
+  font-size: var(--fs-xs);
+  color: var(--success);
   font-weight: 600;
   margin-top: 2px;
 }
 
 .tec-price-cell {
   font-weight: 600;
-  color: #1e293b;
+  color: var(--gray-800);
 }
 
 .tec-qty-note {
-  font-size: 0.72rem;
-  color: #94a3b8;
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
 }
 
 .tec-total-cell {
   font-weight: 700;
-  color: #1e3a8a;
+  color: var(--navy-700);
   white-space: nowrap;
 }
 
@@ -388,12 +388,12 @@
 
 .tec-date-cell {
   white-space: nowrap;
-  color: #64748b;
+  color: var(--gray-500);
 }
 
 .tec-notes-cell {
-  color: #64748b;
-  font-size: 0.8rem;
+  color: var(--gray-500);
+  font-size: var(--fs-xs);
   max-width: 180px;
 }
 
@@ -401,40 +401,40 @@
   display: inline-flex;
   align-items: center;
   padding: 0.25rem 0.7rem;
-  border-radius: 20px;
-  font-size: 0.73rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .tec-badge-pending {
-  background: #fef9c3;
-  color: #a16207;
-  border: 1px solid #fde047;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
 }
 
 .tec-badge-approved {
-  background: #dcfce7;
-  color: #15803d;
-  border: 1px solid #86efac;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success-border);
 }
 
 .tec-badge-rejected {
-  background: #fee2e2;
-  color: #dc2626;
-  border: 1px solid #fca5a5;
+  background: var(--danger-bg);
+  color: var(--danger-solid);
+  border: 1px solid var(--danger-border);
 }
 
 .tec-badge-clarify {
-  background: #dbeafe;
-  color: #1d4ed8;
-  border: 1px solid #93c5fd;
+  background: var(--blue-100);
+  color: var(--blue-700);
+  border: 1px solid var(--info-border);
 }
 
 .tec-decision-section {
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 12px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
   padding: 1.25rem 1.5rem;
   display: flex;
   flex-direction: column;
@@ -455,52 +455,52 @@
 
 .tec-decision-opt {
   padding: 0.6rem 1.25rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 2px solid transparent;
-  font-size: 0.875rem;
+  font-size: var(--fs-base);
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.15s;
+  transition: all var(--transition);
 }
 
 .tec-btn-approve {
-  background: #f0fdf4;
-  color: #15803d;
-  border-color: #86efac;
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: var(--success-border);
 }
 
 .tec-btn-approve:hover,
 .tec-btn-approve.tec-decision-selected {
-  background: #16a34a;
-  color: #fff;
-  border-color: #16a34a;
+  background: var(--success-solid);
+  color: var(--white);
+  border-color: var(--success-solid);
 }
 
 .tec-btn-reject {
-  background: #fff1f2;
-  color: #dc2626;
-  border-color: #fca5a5;
+  background: var(--danger-bg);
+  color: var(--danger-solid);
+  border-color: var(--danger-border);
 }
 
 .tec-btn-reject:hover,
 .tec-btn-reject.tec-decision-selected {
-  background: #dc2626;
-  color: #fff;
-  border-color: #dc2626;
+  background: var(--danger-solid);
+  color: var(--white);
+  border-color: var(--danger-solid);
 }
 
 .tec-btn-clarify {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #93c5fd;
+  background: var(--blue-50);
+  color: var(--blue-700);
+  border-color: var(--info-border);
 }
 
 .tec-btn-clarify:hover,
 .tec-btn-clarify.tec-decision-selected {
-  background: #1d4ed8;
-  color: #fff;
-  border-color: #1d4ed8;
+  background: var(--blue-700);
+  color: var(--white);
+  border-color: var(--blue-700);
 }
 
 .tec-notes-field {
@@ -510,49 +510,46 @@
 }
 
 .tec-field-label {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--gray-500);
 }
 
 .tec-textarea {
   width: 100%;
   padding: 0.6rem 0.85rem;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 8px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
   font-family: inherit;
-  font-size: 0.875rem;
-  color: #1e293b;
+  font-size: var(--fs-base);
+  color: var(--gray-800);
   resize: vertical;
   box-sizing: border-box;
-  transition: border-color 0.15s;
+  transition: border-color var(--transition);
 }
 
 .tec-textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  border-color: var(--blue-600);
+  box-shadow: var(--ring);
 }
 
 .tec-submit-btn {
   align-self: flex-start;
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
-  color: #fff;
+  background: var(--blue-600);
+  color: var(--white);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 0.65rem 1.5rem;
-  font-size: 0.9rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.15s;
+  transition: all var(--transition);
 }
 
 .tec-submit-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+  box-shadow: var(--shadow-md);
 }
 
 .tec-submit-btn:disabled {
@@ -562,29 +559,29 @@
 }
 
 .tec-decided-banner {
-  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
-  border: 1.5px solid #16a34a;
-  border-radius: 12px;
+  background: var(--success-bg);
+  border: 1px solid var(--success-solid);
+  border-radius: var(--radius-lg);
   padding: 1.25rem 1.5rem;
 }
 
 .tec-decided-title {
   font-weight: 700;
-  color: #15803d;
-  font-size: 1rem;
+  color: var(--success);
+  font-size: var(--fs-md);
   margin-bottom: 0.4rem;
 }
 
 .tec-decided-notes {
-  color: #166534;
-  font-size: 0.875rem;
+  color: var(--success);
+  font-size: var(--fs-base);
   font-style: italic;
   margin-bottom: 0.3rem;
 }
 
 .tec-decided-meta {
-  font-size: 0.78rem;
-  color: #4ade80;
+  font-size: var(--fs-xs);
+  color: var(--success-solid);
 }
 
 @media (max-width: 900px) {
@@ -621,18 +618,18 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.45rem 1rem;
-  background: #16a34a;
-  color: #fff;
+  background: var(--success-solid);
+  color: var(--white);
   border: none;
-  border-radius: 6px;
-  font-size: 0.8rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s;
+  transition: background var(--transition);
 }
 .tec-excel-btn:hover:not(:disabled) {
-  background: #15803d;
+  background: var(--success);
 }
 .tec-excel-btn:disabled {
   opacity: 0.6;
@@ -645,8 +642,8 @@
 }
 
 .tec-no-docs {
-  color: #94a3b8;
-  font-size: 0.82rem;
+  color: var(--gray-400);
+  font-size: var(--fs-sm);
 }
 
 .tec-doc-links {
@@ -660,21 +657,38 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.25rem 0.55rem;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 5px;
-  color: #1d4ed8;
-  font-size: 0.75rem;
+  background: var(--blue-50);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  color: var(--blue-700);
+  font-size: var(--fs-xs);
   font-weight: 500;
   text-decoration: none;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--transition), border-color 0.15s;
   white-space: nowrap;
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tec-doc-link:hover {
-  background: #dbeafe;
-  border-color: #93c5fd;
+  background: var(--blue-100);
+  border-color: var(--info-border);
   text-decoration: none;
+}
+
+/* ── Page title (shared look) ── */
+.tec-page-title {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  width: auto;
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-transform: none;
 }

@@ -71,6 +71,15 @@ export const committeeReportController = {
   const thin = { style: "thin" };
   const allBorders = { top: thin, left: thin, bottom: thin, right: thin };
 
+  const fmtDay = (v) => {
+    if (!v) return "";
+    const dt = new Date(v);
+    return `${String(dt.getDate()).padStart(2, "0")}.${String(dt.getMonth() + 1).padStart(2, "0")}.${dt.getFullYear()}`;
+  };
+  const tecRefText = (d.tecReportPageFrom || d.tecReportPageTo)
+    ? `report Page No ${d.tecReportPageFrom || "?"}-${d.tecReportPageTo || "?"}`
+    : `report No ${d.tecReportRef || `TEC/${d.jobNumber}`}${d.decidedAt ? ` dated ${fmtDay(d.decidedAt)}` : ""}`;
+
   let r = 1;
   const addMergedText = (range, text, { size = 12, bold = true, align = "center", wrap = true } = {}) => {
     sheet.mergeCells(range);
@@ -93,10 +102,7 @@ export const committeeReportController = {
     r++;
     r++; // blank row
 
-    const pageRange = (d.tecReportPageFrom || d.tecReportPageTo)
-      ? `${d.tecReportPageFrom || "?"}-${d.tecReportPageTo || "?"}`
-      : "___-___";
-    const summaryLine = `Quotations are called from ${d.suppliersCalled} suppliers and responded only ${String(d.suppliersResponded).padStart(2, "0")}. The minor committee report is based on Technical Evalution Committee report Page No ${pageRange}. Forward for the approval of the DPC(Minor) Committee`;
+    const summaryLine = `Quotations are called from ${d.suppliersCalled} suppliers and responded only ${String(d.suppliersResponded).padStart(2, "0")}. The minor committee report is based on Technical Evaluation Committee ${tecRefText}. Forward for the approval of the DPC(Minor) Committee`;
     sheet.mergeCells(`A${r}:I${r + 1}`);
     const summaryCell = sheet.getCell(`A${r}`);
     summaryCell.value = summaryLine;
@@ -118,17 +124,15 @@ export const committeeReportController = {
 
   } else {
     addMergedText(`A${r}:F${r}`, "Procurement Committee Meeting - MAJOR PROCUREMENT GUIDELINE REFERENCES: 2.11.3", { size: 12 }); r++;
-    r++; // blank
+    if (d.itemsTitle) { addMergedText(`A${r}:F${r}`, `Purchasing of ${d.itemsTitle}`, { size: 11 }); r++; }
+    r++;
 
     addMergedText(`G${r}:I${r}`, `File No: ${d.jobNumber}`, { size: 11, align: "center" });
     sheet.getCell(`G${r}`).border = allBorders;
     r++;
     r++; // blank row
 
-    const pageRange = (d.tecReportPageFrom || d.tecReportPageTo)
-      ? `${d.tecReportPageFrom || "?"}-${d.tecReportPageTo || "?"}`
-      : "___-___";
-    const summaryLine = `Quotations were called from ${d.suppliersCalled} suppliers and responded only ${String(d.suppliersResponded).padStart(2, "0")}. The major committee report is based on Technical Evalution Committee report Page No ${pageRange}. Forwarded for the approval of the DPC (Major) Committee.`;
+    const summaryLine = `Quotations were called from ${d.suppliersCalled} suppliers and responded only ${String(d.suppliersResponded).padStart(2, "0")}. The major committee report is based on Technical Evaluation Committee ${tecRefText}. Forwarded for the approval of the DPC (Major) Committee.`;
     sheet.mergeCells(`A${r}:I${r + 1}`);
     const summaryCell = sheet.getCell(`A${r}`);
     summaryCell.value = summaryLine;
@@ -136,7 +140,16 @@ export const committeeReportController = {
     summaryCell.alignment = { horizontal: "left", vertical: "top", wrapText: true };
     r += 2;
 
-    r += 2; // gap before header (no Deputy Bursar / meeting lines for Major)
+    r += 3;
+    addMergedText(`A${r}:E${r}`, "Deputy Bursar / Supplies", { size: 11, align: "left" }); r++;
+    r++;
+
+    sheet.mergeCells(`A${r}:I${r + 1}`);
+    const majorMeetingCell = sheet.getCell(`A${r}`);
+    majorMeetingCell.value = "The UPC (Major) met on ……………………... at ………….. and decided to purchase the following Items;";
+    majorMeetingCell.font = { name: FONT, size: 11, bold: false };
+    majorMeetingCell.alignment = { horizontal: "left", vertical: "top", wrapText: true };
+    r += 2;
   }
 
   const headers = [
@@ -231,6 +244,112 @@ export const committeeReportController = {
     r++;
   }
 
+  const notRecommended = (d.rejectedSuppliers || []).filter((s) => s.status && s.status !== "RECOMMENDED");
+  const decisionText = { REJECTED: "Rejected", RECALL: "Recall", CALL_SAMPLE: "Call Sample", NOT_QUOTED: "Not Quoted" };
+  if (notRecommended.length > 0 || (d.itemsNotAwarded || []).length > 0) {
+    r += 2;
+    sheet.mergeCells(`A${r}:I${r}`);
+    const nrTitle = sheet.getCell(`A${r}`);
+    nrTitle.value = "Quotations not recommended by the Technical Evaluation Committee";
+    nrTitle.font = { name: FONT, bold: true, size: 11 };
+    r++;
+
+    if (notRecommended.length > 0) {
+      const nrHead = [["A", "B", "Company"], ["C", "D", "Description of Articles"], ["E", "F", "TEC Decision"], ["G", "I", "Reason"]];
+      nrHead.forEach(([from, to, text]) => {
+        sheet.mergeCells(`${from}${r}:${to}${r}`);
+        const c = sheet.getCell(`${from}${r}`);
+        c.value = text;
+        c.font = { name: FONT, bold: true, size: 10 };
+        c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        c.border = allBorders;
+      });
+      r++;
+      for (const s of notRecommended) {
+        const vals = [
+          ["A", "B", s.supplierName],
+          ["C", "D", s.itemName],
+          ["E", "F", decisionText[s.status] || s.status],
+          ["G", "I", s.remarks && s.remarks !== "—" ? s.remarks : ""],
+        ];
+        vals.forEach(([from, to, text]) => {
+          sheet.mergeCells(`${from}${r}:${to}${r}`);
+          const c = sheet.getCell(`${from}${r}`);
+          c.value = text;
+          c.font = { name: FONT, size: 10 };
+          c.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+          c.border = allBorders;
+        });
+        sheet.getRow(r).height = 30;
+        r++;
+      }
+    }
+
+    if ((d.itemsNotAwarded || []).length > 0) {
+      r++;
+      sheet.mergeCells(`A${r}:I${r}`);
+      const na = sheet.getCell(`A${r}`);
+      na.value = `Items not awarded: ${(d.itemsNotAwarded || []).map((i) => i.name).join(", ")}`;
+      na.font = { name: FONT, size: 10, italic: true };
+      na.alignment = { horizontal: "left", wrapText: true };
+      r++;
+    }
+  }
+
+  const committee = d.committee;
+  if (committee && committee.status && committee.status !== "PENDING") {
+    r += 2;
+    sheet.mergeCells(`A${r}:I${r}`);
+    const decTitle = sheet.getCell(`A${r}`);
+    decTitle.value = `Decision of the ${committee.type} Procurement Committee`;
+    decTitle.font = { name: FONT, bold: true, size: 11 };
+    r++;
+
+    const statusText = {
+      APPROVED: "Approved",
+      REJECTED: "Rejected",
+      CLARIFICATION_REQUESTED: "Clarification requested",
+      RECOMMEND_AMENDMENT: "Amendment recommended",
+    };
+
+    sheet.mergeCells(`A${r}:I${r}`);
+    const decLine = sheet.getCell(`A${r}`);
+    decLine.value = `${statusText[committee.status] || committee.status} on ${fmtDay(committee.decidedAt)} with the agreement of all ${committee.members.length} committee member(s).${committee.decisionNotes ? ` Notes: ${committee.decisionNotes}` : ""}`;
+    decLine.font = { name: FONT, size: 10 };
+    decLine.alignment = { horizontal: "left", vertical: "top", wrapText: true };
+    sheet.getRow(r).height = 30;
+    r++;
+
+    const memHead = [["A", "C", "Committee member"], ["D", "E", "Decision"], ["F", "I", "Notes"]];
+    memHead.forEach(([from, to, text]) => {
+      sheet.mergeCells(`${from}${r}:${to}${r}`);
+      const c = sheet.getCell(`${from}${r}`);
+      c.value = text;
+      c.font = { name: FONT, bold: true, size: 10 };
+      c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+      c.border = allBorders;
+    });
+    r++;
+
+    for (const m of committee.members) {
+      const vals = [
+        ["A", "C", m.designation ? `${m.name} (${m.designation})` : m.name],
+        ["D", "E", m.decisionLabel || statusText[m.decision] || "Not decided"],
+        ["F", "I", m.notes || ""],
+      ];
+      vals.forEach(([from, to, text]) => {
+        sheet.mergeCells(`${from}${r}:${to}${r}`);
+        const c = sheet.getCell(`${from}${r}`);
+        c.value = text;
+        c.font = { name: FONT, size: 10 };
+        c.alignment = { horizontal: "left", vertical: "middle", wrapText: true };
+        c.border = allBorders;
+      });
+      sheet.getRow(r).height = 26;
+      r++;
+    }
+  }
+
   r += 4;
   sheet.mergeCells(`A${r}:C${r}`);
   sheet.getCell(`A${r}`).value = "Prepared By:";
@@ -264,6 +383,24 @@ export const committeeReportController = {
       sheet.getCell(`${col}${r}`).font = { name: FONT, size: 10 };
       sheet.getCell(`${col}${r}`).alignment = { horizontal: "center" };
     });
+  } else {
+    [["A", "C", "Chairman"], ["D", "F", "Member"], ["G", "I", "Member"]].forEach(([from, to]) => {
+      sheet.mergeCells(`${from}${r}:${to}${r}`);
+      sheet.getCell(`${from}${r}`).value = "-------------------------";
+      sheet.getCell(`${from}${r}`).alignment = { horizontal: "center", vertical: "bottom" };
+    });
+    r++;
+    [["A", "C", "Chairman"], ["D", "F", "Member"], ["G", "I", "Member"]].forEach(([from, to, text]) => {
+      sheet.mergeCells(`${from}${r}:${to}${r}`);
+      sheet.getCell(`${from}${r}`).value = text;
+      sheet.getCell(`${from}${r}`).font = { name: FONT, size: 10 };
+      sheet.getCell(`${from}${r}`).alignment = { horizontal: "center" };
+    });
+    r++;
+    sheet.mergeCells(`A${r}:I${r}`);
+    sheet.getCell(`A${r}`).value = "Major Procurement Committee";
+    sheet.getCell(`A${r}`).font = { name: FONT, size: 10, bold: true };
+    sheet.getCell(`A${r}`).alignment = { horizontal: "center" };
   }
 
   res.setHeader(
@@ -447,7 +584,12 @@ downloadPurchaseOrder: asyncHandler(async (req, res) => {
     merge(`A${r}:G${r}`, `This order has the reference to your response for our quotation No :- ${po.job_number}`, { bold: true });
     r++;
 
-    const headers = ["Item\nNo.", "Quantity", "Description of Articles", "Rate", "Unit Value with\n18% VAT", "Total Value without\n18% VAT", "Total with VAT\n(Rs.)"];
+    const vatRate = po.vat_percentage === null || po.vat_percentage === undefined
+      ? 18
+      : parseFloat(po.vat_percentage);
+    const vatLabel = `${vatRate % 1 === 0 ? vatRate : vatRate.toFixed(2)}% VAT`;
+
+    const headers = ["Item\nNo.", "Quantity", "Description of Articles", "Rate", `Unit Value with\n${vatLabel}`, `Total Value without\n${vatLabel}`, "Total with VAT\n(Rs.)"];
     headers.forEach((h, i) => {
       const cell = sheet.getCell(r, i + 1);
       cell.value = h;
@@ -462,7 +604,7 @@ downloadPurchaseOrder: asyncHandler(async (req, res) => {
     items.forEach((it, idx) => {
       const rate = parseFloat(it.unitPrice || 0);
       const qty = parseFloat(it.quantity || 1);
-      const unitWithVat = rate * 1.18;
+      const unitWithVat = rate * (1 + vatRate / 100);
       const totalNoVat = rate * qty;
       const totalWithVat = unitWithVat * qty;
       totalWithoutVat += totalNoVat;
@@ -479,22 +621,26 @@ downloadPurchaseOrder: asyncHandler(async (req, res) => {
       r++;
     });
 
-    merge(`C${r}:G${r}`, "Note:-01  This Item/s to be supplied within the delivery deadline stated below.", { size: 9 });
+    merge(`C${r}:G${r}`, `Note:-01  This Item/s to be supplied within ${po.supply_days || 30} days of this order.`, { size: 9 });
     r++;
     merge(`C${r}:G${r}`, "Note:-02  If you are registered for VAT, please send a Tax Invoice and show the VAT value separately.", { size: 9 });
+    if (vatRate === 0) {
+      r++;
+      merge(`C${r}:G${r}`, "Note:-03  This supplier is not registered for VAT, so no VAT has been added to this order.", { size: 9, italic: true });
+    }
     r++;
 
-    const vat = totalWithoutVat * 0.18;
+    const vat = totalWithoutVat * (vatRate / 100);
     const totalWithVat = totalWithoutVat + vat;
 
-    merge(`A${r}:E${r}`, "Total without 18% VAT", { bold: true, align: "right" });
+    merge(`A${r}:E${r}`, `Total without ${vatLabel}`, { bold: true, align: "right" });
     sheet.getCell(`F${r}`).value = totalWithoutVat;
     sheet.getCell(`F${r}`).numFmt = "#,##0.00";
     sheet.getCell(`F${r}`).font = { name: FONT, bold: true };
     sheet.getCell(`F${r}`).border = allBorders;
     r++;
 
-    merge(`A${r}:E${r}`, "18% VAT", { bold: true, align: "right" });
+    merge(`A${r}:E${r}`, vatLabel, { bold: true, align: "right" });
     sheet.getCell(`F${r}`).value = vat;
     sheet.getCell(`F${r}`).numFmt = "#,##0.00";
     sheet.getCell(`F${r}`).font = { name: FONT, bold: true };
@@ -538,9 +684,12 @@ downloadPurchaseOrder: asyncHandler(async (req, res) => {
     merge(`F${r}:G${r}`, "Deputy Bursar/Supplies", { size: 9 });
     r++;
     merge(`F${r}:G${r}`, fmtDate(po.created_at), { size: 9 });
+    if (po.contact_phone) {
+      merge(`D${r}:E${r}`, po.contact_phone, { size: 9 });
+    }
     r += 2;
 
-    merge(`A${r}:G${r}`, `Copy:- ${po.requesting_office || ""}`, { size: 9 });
+    merge(`A${r}:G${r}`, `Copy:- ${po.requesting_office_title || po.requesting_office || ""}`, { size: 9 });
     r++;
     merge(`A${r}:G${r}`, "If not delivered within the specified period, please inform to supplies division.", { size: 9, bold: true });
     r++;

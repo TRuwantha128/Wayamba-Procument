@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 import { useState, useEffect } from "react";
 import Layout from "./components/Layout";
+import InAppOnly from "./components/InAppOnly";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -16,24 +17,31 @@ import ApprovalDashboard from "./pages/ApprovalDashboard";
 import SupplyBranchDashboard from "./pages/SupplyBranchDashboard";
 import RequestDetails from "./pages/RequestDetails";
 import ClerkJobDashboard from "./pages/ClerkJobDashboard";
+import ClerkJobWorkspace from "./pages/ClerkJobWorkspace";
+import ClerkMyWork from "./pages/ClerkMyWork";
 import Messages from "./pages/Messages";
 import TecBoardDashboard from "./pages/Tecboarddashboard";
 import TecMyWork from "./pages/TecMyWork";
+import TecHistory from "./pages/TecHistory";
 import CommitteeApprovalPage from "./pages/CommitteeApprovalPage";
 import CommitteeMyWork from "./pages/CommitteeMyWork";
 import ProcurementOrders from "./pages/ProcurementOrders";
 import ProcurementOrderDetail from "./pages/ProcurementOrderDetail";
 import ProcurementOrderDelivery from "./pages/ProcurementOrderDelivery";
-import DeliveryConfirmation from "./pages/DeliveryConfirmation";
+import MyDeliveries from "./pages/MyDeliveries";
+import Notifications from "./pages/Notifications";
 import Reports from "./pages/Reports";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import VCMonitor from './pages/Vcmonitor';
+import ChangePassword from "./pages/ChangePassword";
 
 import "./App.css";
 import "./pages/AdminLogin.css";
 import "./pages/AdminDashboard.css";
-import MppAllocation from "./pages/MppAllocation";
+import Budgets from "./pages/Budgets";
+import MyBudget from "./pages/MyBudget";
+import { PERM, hasPerm } from "./utils/permissions";
 import ApprovalHistory from "./pages/ApprovalHistory";
 import { hasWorkQueuePerm, hasMonitorAccess } from "./utils/permissions";
 import api from "./api/client";
@@ -45,8 +53,8 @@ function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 useEffect(() => {
-  const token = localStorage.getItem("token");
-  const userData = localStorage.getItem("user");
+  const token = sessionStorage.getItem("token");
+  const userData = sessionStorage.getItem("user");
   if (token && userData) {
     const cachedUser = JSON.parse(userData);
     setUser(cachedUser); // show cached user immediately, no blank screen
@@ -57,12 +65,12 @@ useEffect(() => {
       .then((res) => {
         const fresh = { ...cachedUser, ...res.data };
         setUser(fresh);
-        localStorage.setItem("user", JSON.stringify(fresh));
+        sessionStorage.setItem("user", JSON.stringify(fresh));
       })
       .catch(() => {
         // token invalid/expired — force logout
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
         setUser(null);
       });
   }
@@ -89,6 +97,9 @@ useEffect(() => {
     if (!hasWorkQueuePerm(user)) {
       return <Navigate to="/my-requests" replace />;
     }
+    if (user.work_queue_type === "DELIVERY") {
+      return <ClerkMyWork user={user} />;
+    }
     return <Dashboard user={user} />;
   };
 
@@ -98,39 +109,54 @@ useEffect(() => {
         {/* ── Public routes ── */}
         <Route path="/login"                   element={<Login setUser={setUser} />} />
         <Route path="/register"                element={<Register setUser={setUser} />} />
-        <Route path="/delivery-confirm/:token" element={<DeliveryConfirmation />} />
+        <Route path="/delivery-confirm/:token" element={<Navigate to="/deliveries" replace />} />
 
         {/* ── Admin routes ── */}
         <Route path="/admin/login"     element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
 
         {/* ── Authenticated user routes ── */}
-        {user ? (
+        {user && user.must_change_password ? (
+          <>
+            <Route path="/change-password" element={<ChangePassword user={user} setUser={setUser} forced />} />
+            <Route path="*" element={<Navigate to="/change-password" replace />} />
+          </>
+        ) : user ? (
           <Route element={<Layout user={user} setUser={setUser} />}>
             <Route path="/dashboard" element={getDashboardElement()} />
             <Route path="/request/new"                        element={<RequestSubmission user={user} />} />
-            <Route path="/request/:id"                        element={<RequestDetails user={user} />} />
-            <Route path="/request/:id/modify"                 element={<RequestModify user={user} />} />
+            <Route path="/request/:id"                        element={<InAppOnly><RequestDetails user={user} /></InAppOnly>} />
+            <Route path="/request/:id/modify"                 element={<InAppOnly><RequestModify user={user} /></InAppOnly>} />
             <Route path="/specification-review"               element={<SpecificationReview user={user} />} />
             <Route path="/approvals"                          element={<ApprovalDashboard user={user} />} />
             <Route path="/supply-branch"                      element={<SupplyBranchDashboard user={user} />} />
             <Route path="/clerk-jobs"                         element={<ClerkJobDashboard user={user} />} />
+            <Route path="/clerk-jobs/:jobId"                  element={<InAppOnly><ClerkJobWorkspace user={user} /></InAppOnly>} />
             <Route path="/messages"                           element={<Messages user={user} />} />
-            <Route path="/messages/:userId"                   element={<Messages user={user} />} />
+            <Route path="/messages/:userId"                   element={<InAppOnly><Messages user={user} /></InAppOnly>} />
             <Route path="/my-requests"                        element={<Dashboard user={user} forceEndpoint="/requests/mine" />} />
+            <Route path="/deliveries"                         element={<MyDeliveries user={user} />} />
+            <Route path="/notifications"                      element={<Notifications />} />
             <Route path="/tec-board"                          element={<TecBoardDashboard user={user} />} />
             <Route path="/tec-my-work"                        element={<TecMyWork user={user} />} />
+            <Route path="/tec-history"                        element={<TecHistory user={user} />} />
             <Route path="/committee-my-work"                  element={<CommitteeMyWork user={user} />} />
-            <Route path="/committee-approval/:approvalId"     element={<CommitteeApprovalPage user={user} />} />
+            <Route path="/committee-approval/:approvalId"     element={<InAppOnly><CommitteeApprovalPage user={user} /></InAppOnly>} />
             <Route path="/committee-history" element={<CommitteeHistory user={user} />} />
             <Route path="/procurement-orders"                 element={<ProcurementOrders user={user} />} />
-            <Route path="/procurement-orders/:jobId"          element={<ProcurementOrderDetail user={user} />} />
-            <Route path="/procurement-orders/:jobId/delivery" element={<ProcurementOrderDelivery user={user} />} />
+            <Route path="/procurement-orders/:jobId"          element={<InAppOnly><ProcurementOrderDetail user={user} /></InAppOnly>} />
+            <Route path="/procurement-orders/:jobId/delivery" element={<InAppOnly><ProcurementOrderDelivery user={user} /></InAppOnly>} />
             <Route path="/reports"                            element={<Reports user={user} />} />
+            <Route path="/change-password"                    element={<ChangePassword user={user} setUser={setUser} />} />
            
             <Route path="/"                                   element={<Navigate to="/dashboard" replace />} />
             <Route path="*"                                   element={<Navigate to="/dashboard" replace />} />
-            <Route path="/mpp-allocation" element={<MppAllocation />} />
+            <Route path="/mpp-allocation" element={<Navigate to="/my-budget" replace />} />
+            <Route path="/my-budget" element={<MyBudget />} />
+            <Route
+              path="/budgets"
+              element={hasPerm(user, PERM.MANAGE_BUDGETS) ? <Budgets /> : <Navigate to="/dashboard" replace />}
+            />
             <Route path="/approval-history" element={<ApprovalHistory user={user} />} />
             <Route
               path="/vc/monitor"

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import universityLogo from "../assets/1.jpeg";
 import "./PurchaseRequestForm.css";
+import { dialog } from "../utils/dialog";
 
 export default function PurchaseRequestForm({ requestData }) {
   const [showPreview, setShowPreview] = useState(false);
@@ -297,7 +298,7 @@ export default function PurchaseRequestForm({ requestData }) {
   const openPrint = (logoDataUrl) => {
     const printWindow = window.open("", "_blank", "width=1400,height=900");
     if (!printWindow) {
-      alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
+      dialog.alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
       setPrinting(false);
       return;
     }

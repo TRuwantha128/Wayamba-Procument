@@ -42,14 +42,37 @@ export const authenticate = async (req, res, next) => {
       is_admin: payload.is_admin || false,
     };
 
+    let dbUser = null;
     try {
       const { userRepository } = await import("../repositories/userRepository.js");
-      const dbUser = await userRepository.findById(payload.sub);
+      dbUser = await userRepository.findById(payload.sub);
       req.user.faculty = dbUser?.faculty || null;
       req.user.department = dbUser?.department || null;
     } catch {
       req.user.faculty = null;
       req.user.department = null;
+    }
+
+    if (dbUser?.status === "deleted") {
+      return res.status(401).json({ message: "This account has been deleted." });
+    }
+
+    if (dbUser?.password_changed_at && payload.iat) {
+      const changedAt = Math.floor(new Date(dbUser.password_changed_at).getTime() / 1000);
+      if (payload.iat < changedAt) {
+        return res.status(401).json({ message: "Your password was changed. Please sign in again." });
+      }
+    }
+
+    if (dbUser?.must_change_password && !req.user.is_admin) {
+      const path = (req.originalUrl || "").split("?")[0];
+      const allowed = ["/api/auth/change-password", "/api/auth/me"];
+      if (!allowed.includes(path)) {
+        return res.status(403).json({
+          code: "PASSWORD_CHANGE_REQUIRED",
+          message: "You must change your password before continuing.",
+        });
+      }
     }
 
     try {

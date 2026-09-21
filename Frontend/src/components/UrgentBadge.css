@@ -1,0 +1,102 @@
+@import "../styles/theme.css";
+
+.urgent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 3px 10px 3px 4px;
+  border-radius: var(--radius-pill);
+  background: var(--urgent-fill);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+  box-shadow: 0 2px 8px var(--urgent-glow);
+}
+
+.urgent-badge-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.urgent-badge-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55);
+  animation: urgent-ping 2.2s ease-out infinite;
+}
+
+.urgent-badge.is-detailed {
+  margin-left: 0;
+  padding: 4px 12px 4px 5px;
+  font-size: var(--fs-xs);
+}
+.urgent-badge.is-detailed .urgent-badge-icon { width: 20px; height: 20px; }
+
+.urgent-badge.on-dark {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 4px 14px rgba(225, 29, 72, 0.45);
+}
+
+@keyframes urgent-ping {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+  70%  { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urgent-badge-icon::after { animation: none; }
+}
+
+table tbody tr.urgent-row {
+  background: var(--urgent-row-bg);
+}
+table tbody tr.urgent-row > td:first-child {
+  box-shadow: inset 4px 0 0 var(--urgent-solid);
+}
+table tbody tr.urgent-row.urgent-row:hover,
+table tbody tr.urgent-row.urgent-row.is-selected {
+  background: var(--urgent-bg);
+}
+
+.urgent-card {
+  border-left: 4px solid var(--urgent-solid) !important;
+  background: var(--urgent-row-bg) !important;
+}
+
+.urgent-reason {
+  border: 1px solid var(--urgent-border);
+  border-left: 4px solid var(--urgent-solid);
+  background: var(--urgent-bg);
+  border-radius: var(--radius-lg);
+  padding: 0.85rem 1rem;
+}
+.urgent-reason-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--urgent);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.urgent-reason p {
+  margin: 6px 0 0;
+  font-size: var(--fs-base);
+  color: var(--gray-800);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}

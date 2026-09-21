@@ -1,0 +1,84 @@
+export const SPECIALIZATION_GROUPS = [
+  {
+    key: "ict",
+    label: "ICT & Electronics",
+    tone: "blue",
+    items: [
+      "Information Technology",
+      "Computer Hardware & Networking",
+      "Software & Licensing",
+      "Telecommunication",
+      "Audio Visual & Multimedia",
+      "Electronics",
+      "Cyber Security",
+    ],
+  },
+  {
+    key: "eng",
+    label: "Engineering & Works",
+    tone: "amber",
+    items: [
+      "Electrical Engineering",
+      "Civil Engineering",
+      "Mechanical Engineering",
+      "Building & Construction Works",
+      "Air Conditioning & Refrigeration",
+      "Water Supply & Sanitation",
+      "Solar & Renewable Energy",
+      "Automobile & Vehicles",
+    ],
+  },
+  {
+    key: "sci",
+    label: "Science & Laboratory",
+    tone: "teal",
+    items: [
+      "Laboratory Equipment",
+      "Scientific Instruments",
+      "Chemicals & Reagents",
+      "Biological Sciences",
+      "Agricultural Equipment",
+      "Food Science & Technology",
+      "Environmental Science",
+    ],
+  },
+  {
+    key: "med",
+    label: "Health & Medical",
+    tone: "red",
+    items: ["Medical Equipment", "Pharmaceuticals", "Health & Safety", "Dental Equipment"],
+  },
+  {
+    key: "office",
+    label: "Office & Facilities",
+    tone: "violet",
+    items: [
+      "Office Equipment",
+      "Furniture & Fittings",
+      "Stationery & Printing",
+      "Library & Books",
+      "Sports Equipment",
+      "Cleaning & Janitorial Services",
+      "Security Services",
+      "Catering Services",
+      "Transport Services",
+    ],
+  },
+  {
+    key: "admin",
+    label: "Finance & Administration",
+    tone: "green",
+    items: [
+      "General Procurement",
+      "Finance & Accounts",
+      "Legal & Contracts",
+      "Consultancy Services",
+      "Training & Education Services",
+    ],
+  },
+];
+
+export const ALL_SPECIALIZATIONS = SPECIALIZATION_GROUPS.flatMap((g) => g.items);
+
+export const specializationGroup = (value) =>
+  SPECIALIZATION_GROUPS.find((g) => g.items.includes(value)) || null;

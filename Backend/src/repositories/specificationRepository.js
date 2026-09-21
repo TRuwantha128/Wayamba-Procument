@@ -105,7 +105,8 @@ export const specificationRepository = {
        pr.request_id,
        pr.item_name,
        pr.department,
-       pr.estimated_cost
+       pr.estimated_cost,
+       pr.procurement_method
      FROM specification_feedback sf
      JOIN purchase_requests pr ON pr.id = sf.purchase_request_id
      WHERE sf.checker_id = $1
@@ -122,7 +123,8 @@ export const specificationRepository = {
        pr.request_id,
        pr.item_name,
        pr.department,
-       pr.estimated_cost
+       pr.estimated_cost,
+       pr.procurement_method
      FROM purchase_requests pr
      WHERE pr.specification_checker_id = $1
        AND pr.status NOT IN ('SPEC_REVIEW_PENDING', 'SPEC_REWORK_REQUESTED')

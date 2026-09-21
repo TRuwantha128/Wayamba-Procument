@@ -1,0 +1,23 @@
+.sd-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--fs-xs);
+  color: var(--gray-600);
+}
+.sd-contact span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.sd-contact span svg { color: var(--gray-400); flex-shrink: 0; }
+.sd-contact .sd-wa { color: #15803d; font-weight: 600; }
+.sd-contact .sd-wa svg { color: #16a34a; }
+
+.sd-address {
+  max-width: 220px;
+  font-size: var(--fs-xs);
+  color: var(--gray-600);
+  line-height: 1.45;
+}

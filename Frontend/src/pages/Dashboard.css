@@ -12,31 +12,30 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 0.7rem 1.4rem;
-    background: linear-gradient(135deg, #2563eb, #3b82f6);
-    color: white;
+    background: var(--blue-600);
+    color: var(--white);
     text-decoration: none;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     font-weight: 600;
-    font-size: 0.9rem;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    font-size: var(--fs-base);
+    transition: all var(--transition);
+    box-shadow: var(--shadow-md);
     white-space: nowrap;
     border: none;
     cursor: pointer;
   }
 
   .dashboard-header .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
-    background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    box-shadow: var(--shadow-lg);
+    background: var(--blue-600);
   }
 
   .loading-state {
     text-align: center;
     padding: 5rem 2rem;
-    color: #3b82f6;
+    color: var(--blue-500);
     font-weight: 500;
-    font-size: 0.95rem;
+    font-size: var(--fs-base);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -46,8 +45,8 @@
   .loading-spinner {
     width: 36px;
     height: 36px;
-    border: 3px solid #e2e8f0;
-    border-top-color: #3b82f6;
+    border: 3px solid var(--gray-200);
+    border-top-color: var(--blue-500);
     border-radius: 50%;
     animation: spin 0.7s linear infinite;
   }
@@ -59,27 +58,25 @@
   .empty-state {
     text-align: center;
     padding: 5rem 2rem;
-    color: #94a3b8;
-    font-size: 0.95rem;
+    color: var(--gray-400);
+    font-size: var(--fs-base);
   }
 
   .selected-row {
-    background-color: #eff6ff !important;
+    background-color: var(--blue-50) !important;
   }
 
   .dashboard-table-card {
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
-    border: 1px solid #e2e8f0;
-    box-shadow:
-      0 4px 24px rgba(15, 23, 42, 0.08),
-      0 1px 4px rgba(15, 23, 42, 0.04);
-    background: #ffffff;
+    border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-lg);
+    background: var(--white);
     width: 100%;
   }
 
   .dashboard-table-header {
-    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #1d4ed8 100%);
+    background: var(--brand-surface);
     padding: 1rem 1.5rem;
     display: flex;
     align-items: center;
@@ -87,21 +84,21 @@
   }
 
   .dashboard-table-header h2 {
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
-    color: #ffffff !important;
+    color: var(--white) !important;
     text-transform: uppercase;
     letter-spacing: 1px;
     margin: 0;
   }
 
   .dashboard-table-header .record-count {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: rgba(255, 255, 255, 0.65);
     font-weight: 500;
     background: rgba(255, 255, 255, 0.1);
     padding: 0.2rem 0.65rem;
-    border-radius: 20px;
+    border-radius: var(--radius-pill);
     border: 1px solid rgba(255, 255, 255, 0.15);
   }
 
@@ -112,26 +109,26 @@
   }
 
   .dashboard-table-card .table thead tr {
-    background: #f8fafc;
+    background: var(--gray-50);
   }
 
   .dashboard-table-card .table th {
     padding: 0.85rem 1.25rem;
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
-    color: #64748b;
+    color: var(--gray-500);
     text-transform: uppercase;
     letter-spacing: 0.7px;
-    border-bottom: 2px solid #e2e8f0;
+    border-bottom: 2px solid var(--gray-200);
     white-space: nowrap;
     text-align: left;
   }
 
   .dashboard-table-card .table td {
     padding: 0.95rem 1.25rem;
-    border-bottom: 1px solid #f1f5f9;
-    color: #334155;
-    font-size: 0.9rem;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-700);
+    font-size: var(--fs-base);
     vertical-align: middle;
   }
 
@@ -140,11 +137,17 @@
   }
 
   .dashboard-table-card .table tbody tr {
-    transition: background 0.15s ease;
+    transition: background var(--transition);
   }
 
   .dashboard-table-card .table tbody tr:hover {
-    background: #f0f7ff;
+    background: var(--blue-50);
+  }
+
+  /* Rows that open the user's own work queue on click. The Action column
+     keeps its own behaviour — the handler ignores clicks on links/buttons. */
+  .dashboard-table-card .table tbody tr.row-clickable {
+    cursor: pointer;
   }
 
   /* ═══════════════════════════════════════
@@ -156,8 +159,8 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.3rem 0.75rem;
-    border-radius: 6px;
-    font-size: 0.72rem;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-xs);
     font-weight: 600;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -166,44 +169,44 @@
 
   /* Submitted — steel blue */
   .badge-info {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #bfdbfe;
+    background: var(--blue-50);
+    color: var(--blue-700);
+    border: 1px solid var(--info-border);
   }
 
   /* Approved / Completed — emerald */
   .badge-success {
-    background: #ecfdf5;
-    color: #065f46;
-    border: 1px solid #6ee7b7;
+    background: var(--success-bg);
+    color: var(--success);
+    border: 1px solid var(--success-border);
   }
 
   /* Rejected — rose */
   .badge-danger {
-    background: #fff1f2;
-    color: #9f1239;
-    border: 1px solid #fecdd3;
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
   }
 
   /* Awaiting approval / rework — amber */
   .badge-warning {
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fcd34d;
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--warning-border);
   }
 
   /* Returned — action required — violet */
   .badge-purple {
-    background: #f5f3ff;
-    color: #5b21b6;
-    border: 1px solid #c4b5fd;
+    background: var(--attention-bg);
+    color: var(--attention);
+    border: 1px solid var(--attention-border);
   }
 
   /* Clarification needed — orange */
   .badge-orange {
-    background: #fff7ed;
-    color: #9a3412;
-    border: 1px solid #fdba74;
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--warning-border);
   }
 
   @media (max-width: 768px) {

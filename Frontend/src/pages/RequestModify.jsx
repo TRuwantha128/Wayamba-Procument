@@ -9,6 +9,9 @@ import Button from "../components/Button";
 import Alert from "../components/Alert";
 import "./RequestSubmission.css";
 import "./RequestModify.css";
+import AttachmentUpload from "../components/AttachmentUpload";
+import AttachmentList from "../components/AttachmentList";
+import { uploadAllAttachments } from "../api/attachmentEndpoints";
 
 const itemTypeOptions = [
   { label: "IT Equipment", value: "IT" },
@@ -38,6 +41,8 @@ export default function RequestModify({ user }) {
   const [items, setItems] = useState([]);
   const [showConfirm, setShowConfirm] = useState(false);
   const [isClarification, setIsClarification] = useState(false);
+  const [attachments, setAttachments] = useState([]);
+  const [newRequestFiles, setNewRequestFiles] = useState([]);
   const [requestDetails, setRequestDetails] = useState({
     funding_source: "",
     department: "",
@@ -97,8 +102,11 @@ export default function RequestModify({ user }) {
             quantity: String(item.quantity || ""),
             estimated_cost: String(item.estimated_cost || ""),
             itemType: item.item_type || "",
+            attachments: [],
           }))
         );
+
+        setAttachments(data.attachment_files || []);
 
         setRequestDetails({
           funding_source: data.funding_source || "",
@@ -135,6 +143,12 @@ export default function RequestModify({ user }) {
     const { name, value } = e.target;
     setItems((prev) =>
       prev.map((item, i) => (i === index ? { ...item, [name]: value } : item))
+    );
+  };
+
+  const handleItemFilesChange = (index, files) => {
+    setItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, attachments: files } : item))
     );
   };
 
@@ -186,12 +200,34 @@ export default function RequestModify({ user }) {
 
       await api.put(`/requests/${id}`, payload);
 
+      // Documents already on the request stay attached; only the newly staged
+      // files need to be sent. A failure here must not read as a failed
+      // resubmission, because the request itself has already been updated.
+      let uploadWarning = "";
+      const hasNewFiles =
+        newRequestFiles.length > 0 || items.some((item) => item.attachments.length > 0);
+
+      if (hasNewFiles) {
+        try {
+          await uploadAllAttachments(
+            id,
+            items.map((item) => item.attachments),
+            newRequestFiles
+          );
+        } catch (uploadErr) {
+          uploadWarning =
+            " However, some documents could not be uploaded: " +
+            (uploadErr.response?.data?.message || uploadErr.message || "upload failed") +
+            ".";
+        }
+      }
+
       setSuccess(
-        isClarification
+        (isClarification
           ? "Clarification submitted successfully."
-          : "Request updated and resubmitted to Director ICT for review."
+          : "Request updated and resubmitted to Director ICT for review.") + uploadWarning
       );
-      setTimeout(() => navigate(`/request/${id}`), 1500);
+      setTimeout(() => navigate(`/request/${id}`), uploadWarning ? 4000 : 1500);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to update request. Try again.");
     } finally {
@@ -307,7 +343,7 @@ export default function RequestModify({ user }) {
                     </div>
                     <div className="confirm-detail-cell" style={{ borderBottom: "none" }}>
                       <div className="confirm-detail-label">Department</div>
-                      <div className="confirm-detail-value">{requestDetails.department}</div>
+                      <div className="confirm-detail-value">{requestDetails.department || "No Department"}</div>
                     </div>
                     <div className="confirm-detail-cell" style={{ borderBottom: "none", borderRight: "none" }}>
                       <div className="confirm-detail-label">Justification</div>
@@ -433,6 +469,14 @@ export default function RequestModify({ user }) {
                       step="0.01"
                     />
                   </div>
+
+                  <AttachmentUpload
+                    label="Add documents for this item"
+                    hint="Anything already attached stays on the request. Use this to add revised specifications, drawings or other files asked for above."
+                    files={item.attachments}
+                    onChange={(files) => handleItemFilesChange(index, files)}
+                    disabled={submitting}
+                  />
                 </div>
               </div>
             </Card>
@@ -483,6 +527,28 @@ export default function RequestModify({ user }) {
                   value={requestDetails.justification}
                   onChange={handleDetailsChange}
                   required
+                />
+              </div>
+
+              <div className="form-section">
+                <div className="form-section-header" style={{ margin: "0 -2rem 1.5rem", padding: "0.75rem 1.5rem" }}>
+                  <h2>Supporting Documents</h2>
+                </div>
+
+                <div style={{ marginBottom: "1.5rem" }}>
+                  <AttachmentList
+                    attachments={attachments}
+                    items={items}
+                    emptyText="No documents are attached to this request yet."
+                  />
+                </div>
+
+                <AttachmentUpload
+                  label="Add documents for the whole request"
+                  hint="Approval letters, revised quotations or any other file that applies to the request as a whole."
+                  files={newRequestFiles}
+                  onChange={setNewRequestFiles}
+                  disabled={submitting}
                 />
               </div>
             </div>

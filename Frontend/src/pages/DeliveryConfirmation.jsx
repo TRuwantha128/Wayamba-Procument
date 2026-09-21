@@ -6,7 +6,7 @@ import uniLogo from "../assets/1.jpeg";
 const styles = {
   bg: {
     minHeight: "100vh",
-    background: "linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%)",
+    background: "var(--navy-800)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -14,8 +14,8 @@ const styles = {
     fontFamily: "'DM Sans','Segoe UI',sans-serif",
   },
   card: {
-    background: "#fff",
-    borderRadius: "20px",
+    background: "var(--white)",
+    borderRadius: "var(--radius-pill)",
     boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
     padding: "2.5rem",
     width: "100%",
@@ -35,30 +35,30 @@ const styles = {
     marginBottom: "0.5rem",
   },
   uniName: {
-    fontSize: "0.75rem",
+    fontSize: "var(--fs-xs)",
     fontWeight: 700,
-    color: "#64748b",
+    color: "var(--gray-500)",
     textTransform: "uppercase",
     letterSpacing: "1px",
     textAlign: "center",
   },
   title: {
-    fontSize: "1.3rem",
+    fontSize: "var(--fs-xl)",
     fontWeight: 800,
-    color: "#0f172a",
+    color: "var(--gray-900)",
     marginBottom: "0.25rem",
     textAlign: "center",
   },
   subtitle: {
-    fontSize: "0.82rem",
-    color: "#94a3b8",
+    fontSize: "var(--fs-sm)",
+    color: "var(--gray-400)",
     textAlign: "center",
     marginBottom: "1.75rem",
   },
   infoBox: {
-    background: "#f8fafc",
-    border: "1px solid #e2e8f0",
-    borderRadius: "12px",
+    background: "var(--gray-50)",
+    border: "1px solid var(--gray-200)",
+    borderRadius: "var(--radius-lg)",
     padding: "1rem 1.25rem",
     marginBottom: "1.5rem",
   },
@@ -67,38 +67,38 @@ const styles = {
     justifyContent: "space-between",
     alignItems: "center",
     padding: "5px 0",
-    borderBottom: "1px solid #f1f5f9",
-    fontSize: "0.85rem",
+    borderBottom: "1px solid var(--gray-100)",
+    fontSize: "var(--fs-sm)",
   },
-  infoLabel: { color: "#64748b", fontWeight: 600 },
-  infoValue: { color: "#0f172a", fontWeight: 700, textAlign: "right", maxWidth: "60%" },
+  infoLabel: { color: "var(--gray-500)", fontWeight: 600 },
+  infoValue: { color: "var(--gray-900)", fontWeight: 700, textAlign: "right", maxWidth: "60%" },
   formField: { display: "flex", flexDirection: "column", gap: "6px", marginBottom: "1rem" },
   label: {
-    fontSize: "0.72rem",
+    fontSize: "var(--fs-xs)",
     fontWeight: 700,
-    color: "#64748b",
+    color: "var(--gray-500)",
     textTransform: "uppercase",
     letterSpacing: "0.8px",
   },
   input: {
     padding: "0.75rem 1rem",
-    borderRadius: "8px",
-    border: "1.5px solid #e2e8f0",
-    fontSize: "0.875rem",
-    color: "#334155",
+    borderRadius: "var(--radius-md)",
+    border: "1.5px solid var(--gray-200)",
+    fontSize: "var(--fs-base)",
+    color: "var(--gray-700)",
     outline: "none",
     fontFamily: "inherit",
-    background: "#fafafa",
+    background: "var(--gray-50)",
   },
   textarea: {
     padding: "0.75rem 1rem",
-    borderRadius: "8px",
-    border: "1.5px solid #e2e8f0",
-    fontSize: "0.875rem",
-    color: "#334155",
+    borderRadius: "var(--radius-md)",
+    border: "1.5px solid var(--gray-200)",
+    fontSize: "var(--fs-base)",
+    color: "var(--gray-700)",
     outline: "none",
     fontFamily: "inherit",
-    background: "#fafafa",
+    background: "var(--gray-50)",
     resize: "vertical",
   },
   checkRow: {
@@ -106,40 +106,40 @@ const styles = {
     alignItems: "center",
     gap: "0.75rem",
     padding: "0.75rem 1rem",
-    background: "#f0fdf4",
-    border: "1.5px solid #86efac",
-    borderRadius: "8px",
+    background: "var(--success-bg)",
+    border: "1.5px solid var(--success-border)",
+    borderRadius: "var(--radius-md)",
     marginBottom: "1.25rem",
     cursor: "pointer",
   },
-  checkLabel: { fontSize: "0.875rem", color: "#166534", fontWeight: 600 },
+  checkLabel: { fontSize: "var(--fs-base)", color: "var(--success)", fontWeight: 600 },
   submitBtn: {
     width: "100%",
     padding: "0.9rem",
-    borderRadius: "10px",
+    borderRadius: "var(--radius-md)",
     border: "none",
-    background: "linear-gradient(135deg,#0f172a,#1e3a8a)",
-    color: "#fff",
+    background: "var(--navy-800)",
+    color: "var(--white)",
     fontWeight: 700,
-    fontSize: "0.95rem",
+    fontSize: "var(--fs-base)",
     cursor: "pointer",
     letterSpacing: "0.3px",
-    boxShadow: "0 4px 14px rgba(15,23,42,0.25)",
+    boxShadow: "0 4px 14px rgba(15, 23, 42,0.25)",
   },
   successBox: {
     textAlign: "center",
     padding: "1.5rem 0",
   },
-  successIcon: { fontSize: "3rem", marginBottom: "0.75rem" },
-  successTitle: { fontSize: "1.2rem", fontWeight: 800, color: "#065f46", marginBottom: "0.5rem" },
-  successText: { fontSize: "0.875rem", color: "#334155" },
+  successIcon: { fontSize: "var(--fs-2xl)", marginBottom: "0.75rem" },
+  successTitle: { fontSize: "var(--fs-lg)", fontWeight: 800, color: "var(--success)", marginBottom: "0.5rem" },
+  successText: { fontSize: "var(--fs-base)", color: "var(--gray-700)" },
   errorBox: {
-    background: "#fef2f2",
-    border: "1px solid #fecaca",
-    borderRadius: "10px",
+    background: "var(--danger-bg)",
+    border: "1px solid var(--danger-border)",
+    borderRadius: "var(--radius-md)",
     padding: "0.85rem 1rem",
-    color: "#991b1b",
-    fontSize: "0.85rem",
+    color: "var(--danger)",
+    fontSize: "var(--fs-sm)",
     marginBottom: "1rem",
     fontWeight: 600,
   },
@@ -230,7 +230,7 @@ export default function DeliveryConfirmation() {
     return (
       <div style={styles.bg}>
         <div style={styles.card}>
-          <div style={{ textAlign: "center", color: "#94a3b8", padding: "2rem" }}>
+          <div style={{ textAlign: "center", color: "var(--gray-400)", padding: "2rem" }}>
             Loading...
           </div>
         </div>
@@ -244,8 +244,8 @@ export default function DeliveryConfirmation() {
         <div style={styles.card}>
           <Logo />
           <div style={{ textAlign: "center", padding: "1.5rem 0" }}>
-            <div style={{ fontSize: "2.5rem", marginBottom: "0.75rem" }}>⚠️</div>
-            <div style={{ fontSize: "1rem", fontWeight: 700, color: "#991b1b" }}>
+            <div style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.75rem" }}>⚠️</div>
+            <div style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: "var(--danger)" }}>
               {error}
             </div>
           </div>
@@ -260,11 +260,11 @@ export default function DeliveryConfirmation() {
         <div style={styles.card}>
           <Logo />
           <div style={styles.usedBox}>
-            <div style={{ fontSize: "2.5rem", marginBottom: "0.75rem" }}>✅</div>
-            <div style={{ fontSize: "1rem", fontWeight: 700, color: "#065f46" }}>
+            <div style={{ fontSize: "var(--fs-2xl)", marginBottom: "0.75rem" }}>✅</div>
+            <div style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: "var(--success)" }}>
               Delivery already confirmed
             </div>
-            <div style={{ fontSize: "0.875rem", color: "#64748b", marginTop: "0.5rem" }}>
+            <div style={{ fontSize: "var(--fs-base)", color: "var(--gray-500)", marginTop: "0.5rem" }}>
               This delivery link has already been used.
             </div>
           </div>
@@ -322,11 +322,11 @@ export default function DeliveryConfirmation() {
 
         {(data?.items || []).length > 0 && (
           <div style={styles.infoBox}>
-            <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "0.5rem" }}>
+            <div style={{ fontSize: "var(--fs-xs)", fontWeight: 700, color: "var(--gray-500)", textTransform: "uppercase", letterSpacing: "0.8px", marginBottom: "0.5rem" }}>
               Items in this Order
             </div>
             {data.items.map((item, i) => (
-              <div key={i} style={{ ...styles.infoRow, borderBottom: i < data.items.length - 1 ? "1px solid #f1f5f9" : "none" }}>
+              <div key={i} style={{ ...styles.infoRow, borderBottom: i < data.items.length - 1 ? "1px solid var(--gray-100)" : "none" }}>
                 <span style={styles.infoLabel}>{item.itemName}</span>
                 <span style={styles.infoValue}>Qty: {item.quantity}</span>
               </div>
@@ -399,7 +399,7 @@ export default function DeliveryConfirmation() {
             name="acceptanceConfirmed"
             checked={form.acceptanceConfirmed}
             onChange={handleChange}
-            style={{ width: "18px", height: "18px", accentColor: "#15803d" }}
+            style={{ width: "18px", height: "18px", accentColor: "var(--success)" }}
           />
           <span style={styles.checkLabel}>
             I confirm that the items have been received and accepted

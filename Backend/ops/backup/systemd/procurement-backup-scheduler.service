@@ -1,0 +1,12 @@
+[Unit]
+Description=Procurement System - backup scheduler (admin schedule and "Run backup now")
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/procurement-backup/bin/request-runner.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=12h

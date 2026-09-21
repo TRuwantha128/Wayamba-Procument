@@ -61,7 +61,7 @@ export const procurementService = {
     return supplierRepository.listAll();
   },
 
-  async createBulkJob(user, { requestIds, procurementMethod, clerkId }) {
+  async createBulkJob(user, { requestIds, itemIds, procurementMethod, clerkId }) {
     if (!isSupplyBranch(user)) {
       throw new ApiError(403, "Only supply branch can create jobs");
     }
@@ -70,37 +70,51 @@ export const procurementService = {
       throw new ApiError(400, "Invalid procurement method");
     }
 
-    if (!requestIds || requestIds.length === 0) {
-      throw new ApiError(400, "At least one request must be selected");
-    }
-
     const clerk = await userRepository.findById(clerkId);
     if (!clerk || !(await isManageAssistant(clerk.role))) {
       throw new ApiError(400, "Selected user is not a manage assistant");
     }
 
-    for (const requestId of requestIds) {
+    let jobItems = [];
+    if (Array.isArray(itemIds) && itemIds.length > 0) {
+      const ids = [...new Set(itemIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+      const found = await jobRepository.findItemsByIds(ids);
+      if (found.length !== ids.length) throw new ApiError(404, "One or more items were not found");
+      const taken = found.find((i) => i.in_job);
+      if (taken) throw new ApiError(409, `"${taken.item_name}" is already in another job`);
+      jobItems = found.map((i) => ({ requestId: Number(i.purchase_request_id), requestItemId: Number(i.id) }));
+    } else if (Array.isArray(requestIds) && requestIds.length > 0) {
+      for (const requestId of requestIds) {
+        const free = await jobRepository.findUnassignedItems(requestId);
+        jobItems.push(...free.map((i) => ({ requestId: Number(i.purchase_request_id), requestItemId: Number(i.id) })));
+      }
+    }
+    if (jobItems.length === 0) {
+      throw new ApiError(400, "At least one item must be selected");
+    }
+
+    const touchedRequestIds = [...new Set(jobItems.map((i) => i.requestId))];
+    for (const requestId of touchedRequestIds) {
       const request = await requestRepository.findById(requestId);
       if (!request) {
         throw new ApiError(404, `Request ${requestId} not found`);
       }
-      if (request.status !== REQUEST_STATUS.APPROVED) {
+      if (![REQUEST_STATUS.APPROVED, REQUEST_STATUS.PROCUREMENT_STARTED].includes(request.status)) {
         throw new ApiError(400, `Request ${request.request_id} is not approved`);
       }
-      const existing = await jobRepository.findByRequestId(request.id);
-      if (existing) {
-        throw new ApiError(409, `Job already exists for request ${request.request_id}`);
+      if (request.procurement_method === "URGENT_SQ") {
+        throw new ApiError(400, `Request ${request.request_id} is on the urgent track and cannot be bundled into a job`);
       }
     }
 
     const job = await jobRepository.createBulkJob({
-      purchaseRequestIds: requestIds,
+      items: jobItems,
       procurementMethod,
       clerkId,
     });
 
     const requesterIds = [];
-    for (const requestId of requestIds) {
+    for (const requestId of touchedRequestIds) {
       const request = await requestRepository.findById(requestId);
       if (request && !requesterIds.includes(request.requester_id)) {
         requesterIds.push(request.requester_id);
@@ -109,6 +123,7 @@ export const procurementService = {
 
     await notificationService.notifyUsers(requesterIds, {
       eventType: "JOB_NUMBER_GENERATED",
+      entityId: job.id,
       subject: `Job number generated (${job.job_number})`,
       message: `Procurement started. Job number: ${job.job_number}.`,
     });
@@ -134,13 +149,13 @@ export const procurementService = {
       throw new ApiError(400, "Only approved requests can start procurement");
     }
 
-    const existing = await jobRepository.findByRequestId(request.id);
-    if (existing) {
-      throw new ApiError(409, "Job already exists for this request");
+    const free = await jobRepository.findUnassignedItems(request.id);
+    if (free.length === 0) {
+      throw new ApiError(409, "All items of this request are already in a job");
     }
 
     const job = await jobRepository.createBulkJob({
-      purchaseRequestIds: [request.id],
+      items: free.map((i) => ({ requestId: Number(i.purchase_request_id), requestItemId: Number(i.id) })),
       procurementMethod,
       clerkId: null,
     });
@@ -149,6 +164,7 @@ export const procurementService = {
 
     await notificationService.notifyUsers([request.requester_id], {
       eventType: "JOB_NUMBER_GENERATED",
+      entityId: job.id,
       subject: `Job number generated (${job.job_number})`,
       message: `Procurement started for ${request.request_id}. Job number: ${job.job_number}.`,
     });
@@ -309,6 +325,7 @@ export const procurementService = {
  
     await notificationService.notifyUsers(tecMemberIds, {
       eventType: "PROCUREMENT_SCHEDULE_SENT_TO_TEC",
+      entityId: job.id,
       subject: `Procurement Schedule Ready for Technical Evaluation (${job.job_number})`,
       message: `Procurement schedule for job ${job.job_number} has been finalized and sent for your technical evaluation.`,
     });

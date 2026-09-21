@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { adminEndpoints } from "../api/adminEndpoints";
+import { dialog } from "../utils/dialog";
 
 const ALL_PERMISSIONS = [
   { key: "SUBMIT_REQUESTS",         label: "Submit Requests"          },
@@ -23,6 +24,8 @@ const ALL_PERMISSIONS = [
  { key: "MANAGE_TEC_BOARD", label: "Manage TEC Board" },
   { key: "MANAGE_PURCHASE_ORDERS", label: "Manage Purchase Orders" },
   { key: "VIEW_ALL_PURCHASE_ORDERS", label: "View All Purchase Orders (Supply Branch)" },
+  { key: "MANAGE_BUDGETS", label: "Manage Budgets — MPP & other funds (Supply Branch)" },
+  { key: "APPROVE_REPEAT_ORDERS", label: "Approve Repeat Orders (Head of Supply / Bursar)" },
 ];
 
 
@@ -103,7 +106,7 @@ export default function AdminRoles() {
       setConfirmDelete(null);
       fetch_();
     } catch (e) {
-      alert(e.response?.data?.message || "Delete failed");
+      dialog.alert(e.response?.data?.message || "Delete failed");
     }
   };
 
@@ -126,7 +129,7 @@ export default function AdminRoles() {
       setModal(false);
       fetch_();
     } catch (e) {
-      alert(e.response?.data?.message || "Error");
+      dialog.alert(e.response?.data?.message || "Error");
     }
   };
 
@@ -161,7 +164,7 @@ export default function AdminRoles() {
               {roles.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    <code style={{ background: "#f0f0f0", padding: "2px 7px", borderRadius: 4, fontSize: 12 }}>
+                    <code style={{ background: "var(--gray-100)", padding: "2px 7px", borderRadius: 4, fontSize: 12 }}>
                       {r.role_key}
                     </code>
                   </td>
@@ -171,7 +174,7 @@ export default function AdminRoles() {
                       {r.location_name ? ` (${r.location_name})` : ""}
                     </strong>
                   </td>
-                  <td style={{ color: "#888", maxWidth: 200 }}>{r.description || "—"}</td>
+                  <td style={{ color: "var(--gray-400)", maxWidth: 200 }}>{r.description || "—"}</td>
                   <td>
                     <span className={`adm-badge-tag ${countPerms(r.permissions) > 0 ? "adm-blue" : "adm-gray"}`}>
                       {countPerms(r.permissions)} permissions
@@ -304,7 +307,7 @@ export default function AdminRoles() {
         <div className="adm-overlay" onClick={() => setConfirmDelete(null)}>
           <div className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380 }}>
             <h4>⚠️ Confirm Delete</h4>
-            <p style={{ fontSize: 13, color: "#555", marginBottom: 20 }}>
+            <p style={{ fontSize: 13, color: "var(--gray-600)", marginBottom: 20 }}>
               Are you sure you want to delete role <strong>{confirmDelete.display_name}</strong>? This cannot be undone.
             </p>
             <div className="adm-modal-actions">

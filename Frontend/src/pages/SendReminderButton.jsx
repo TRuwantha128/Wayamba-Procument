@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { adminEndpoints } from "../api/adminEndpoints";
+import { dialog } from "../utils/dialog";
 
 export default function SendReminderButton() {
   const [sent,    setSent]    = useState(false);
@@ -15,7 +16,7 @@ export default function SendReminderButton() {
       await adminEndpoints.sendReminder("Please approve my account");
       setSent(true);
     } catch {
-      alert("Could not send reminder. Please try again.");
+      dialog.alert("Could not send reminder. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -23,21 +24,21 @@ export default function SendReminderButton() {
 
   if (sent) {
     return (
-      <div style={{ background: "#e8f8f0", border: "1px solid #a9dfbf", borderRadius: 8, padding: "12px 16px", fontSize: 14, color: "#1e8449", marginTop: 16 }}>
+      <div style={{ background: "var(--success-bg)", border: "1px solid var(--success-border)", borderRadius: 8, padding: "12px 16px", fontSize: 14, color: "var(--success)", marginTop: 16 }}>
         ✅ Your reminder has been sent to the administrator. Please wait for approval.
       </div>
     );
   }
 
   return (
-    <div style={{ background: "#fff8e1", border: "1px solid #ffe082", borderRadius: 8, padding: "14px 18px", marginTop: 16 }}>
-      <p style={{ fontSize: 14, color: "#795548", margin: "0 0 10px" }}>
+    <div style={{ background: "var(--warning-bg)", border: "1px solid var(--warning-border)", borderRadius: 8, padding: "14px 18px", marginTop: 16 }}>
+      <p style={{ fontSize: 14, color: "var(--gray-600)", margin: "0 0 10px" }}>
         ⏳ Your account is pending administrator approval. You cannot access full system features until approved.
       </p>
       <button
         onClick={send}
         disabled={loading}
-        style={{ background: "#0f3460", color: "#fff", border: "none", borderRadius: 7, padding: "8px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
+        style={{ background: "var(--navy-700)", color: "var(--white)", border: "none", borderRadius: 7, padding: "8px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}
       >
         {loading ? "Sending..." : "📨 Send Reminder to Admin"}
       </button>

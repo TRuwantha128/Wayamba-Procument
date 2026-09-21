@@ -1,246 +1,217 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  Receipt, Search, Loader2, ChevronRight, Landmark, RefreshCcw,
+  FileCheck2, Truck, Inbox, PackageCheck, CheckCircle2,
+} from "lucide-react";
 import api from "../api/client";
 import Alert from "../components/Alert";
+import "./TecEvaluation.css";
+import "./Committee.css";
 
-const styles = {
-  page: {
-    maxWidth: "1100px",
-    margin: "0 auto",
-    padding: "2.5rem 1.5rem 4rem",
-    fontFamily: "'DM Sans','Segoe UI',sans-serif",
-  },
-  header: { marginBottom: "2rem" },
-  title: {
-    fontSize: "1.5rem", fontWeight: 800,
-    color: "#0f172a", margin: 0, letterSpacing: "-0.5px",
-  },
-  subtitle: { color: "#94a3b8", fontSize: "0.82rem", marginTop: "4px" },
-  card: {
-    background: "#fff", border: "1px solid #e2e8f0",
-    borderRadius: "16px", overflow: "hidden",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-  },
-  table: { width: "100%", borderCollapse: "collapse" },
-  th: {
-    padding: "11px 18px", textAlign: "left",
-    background: "#f8fafc", color: "#64748b",
-    fontWeight: 700, fontSize: "0.7rem",
-    textTransform: "uppercase", letterSpacing: "0.8px",
-    borderBottom: "1px solid #e2e8f0",
-  },
-  td: {
-    padding: "14px 18px", borderBottom: "1px solid #f1f5f9",
-    color: "#334155", fontSize: "0.875rem",
-  },
-  committeeBadge: (type) => ({
-    display: "inline-block", padding: "3px 10px",
-    borderRadius: "20px", fontWeight: 700, fontSize: "0.7rem",
-    background: type === "MAJOR"
-      ? "linear-gradient(135deg,#fef3c7,#fde68a)"
-      : "linear-gradient(135deg,#dbeafe,#bfdbfe)",
-    color: type === "MAJOR" ? "#92400e" : "#1e40af",
-    border: `1px solid ${type === "MAJOR" ? "#fcd34d" : "#93c5fd"}`,
-  }),
-  statusBadge: (status) => {
-    const map = {
-      COMMITTEE_APPROVED_PENDING_PO: {
-        bg: "linear-gradient(135deg,#d1fae5,#a7f3d0)",
-        color: "#065f46", border: "1px solid #6ee7b7",
-        label: "Committee Approved — Pending PO",
-      },
-      PO_GENERATED: {
-        bg: "linear-gradient(135deg,#dbeafe,#bfdbfe)",
-        color: "#1e40af", border: "1px solid #93c5fd",
-        label: "PO Generated",
-      },
-    };
-    const s = map[status] || {
-      bg: "#f1f5f9", color: "#64748b", border: "1px solid #e2e8f0",
-      label: status,
-    };
-    return {
-      display: "inline-block", padding: "3px 10px",
-      borderRadius: "20px", fontWeight: 700, fontSize: "0.7rem",
-      background: s.bg, color: s.color, border: s.border,
-      _label: s.label,
-    };
-  },
-  actionBtn: {
-    padding: "6px 14px", borderRadius: "8px", border: "none",
-    background: "linear-gradient(135deg,#0f172a,#1e3a8a)",
-    color: "#fff", fontWeight: 700, fontSize: "0.75rem",
-    cursor: "pointer", letterSpacing: "0.2px",
-  },
-  deliveryBtn: {
-    padding: "6px 14px", borderRadius: "8px", border: "none",
-    background: "linear-gradient(135deg,#065f46,#059669)",
-    color: "#fff", fontWeight: 700, fontSize: "0.75rem",
-    cursor: "pointer", letterSpacing: "0.2px",
-  },
-  emptyBox: {
-    padding: "3rem", textAlign: "center",
-    color: "#94a3b8", fontSize: "0.9rem",
-  },
-};
-
-const STATUS_LABEL = {
-  COMMITTEE_APPROVED_PENDING_PO: "Committee Approved — Pending PO",
-  PO_GENERATED: "PO Generated",
-};
-
-const STATUS_STYLE = {
-  COMMITTEE_APPROVED_PENDING_PO: {
-    background: "linear-gradient(135deg,#d1fae5,#a7f3d0)",
-    color: "#065f46", border: "1px solid #6ee7b7",
-  },
-  PO_GENERATED: {
-    background: "linear-gradient(135deg,#dbeafe,#bfdbfe)",
-    color: "#1e40af", border: "1px solid #93c5fd",
-  },
-};
+const money = (v) =>
+  `Rs. ${Number(v || 0).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const fmtDate = (v) =>
-  v
-    ? new Date(v).toLocaleDateString("en-GB", {
-        day: "2-digit", month: "short", year: "numeric",
-      })
-    : "—";
+  v ? new Date(v).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
 
-export default function ProcurementOrders({ user }) {
+const STAGES = {
+  AWAITING_PO: { label: "Awaiting Purchase Order", cls: "amber" },
+  DELIVERY: { label: "In delivery", cls: "blue" },
+  VOUCHER: { label: "Voucher needed", cls: "purple" },
+  COMPLETED: { label: "Completed", cls: "green" },
+};
+
+const FILTERS = [
+  { key: "ALL", label: "All active" },
+  { key: "AWAITING_PO", label: "Awaiting PO" },
+  { key: "DELIVERY", label: "In delivery" },
+  { key: "VOUCHER", label: "Voucher needed" },
+  { key: "COMPLETED", label: "Completed" },
+];
+
+export default function ProcurementOrders() {
   const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
-    loadJobs();
+    (async () => {
+      try {
+        const res = await api.get("/committee-reports/approved-for-po");
+        setJobs(res.data.data || []);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load approved jobs");
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
-  const loadJobs = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get("/committee-reports/approved-for-po");
-      setJobs(res.data.data || []);
-    } catch {
-      setError("Failed to load jobs");
-    } finally {
-      setLoading(false);
-    }
+  const bucketOf = (job) =>
+    job.stage || (job.status === "PO_GENERATED" ? "DELIVERY" : "AWAITING_PO");
+
+  const visible = useMemo(
+    () =>
+      jobs.filter(
+        (j) =>
+          (filter === "ALL" ? bucketOf(j) !== "COMPLETED" : bucketOf(j) === filter) &&
+          (!search || String(j.jobNumber).toLowerCase().includes(search.toLowerCase()))
+      ),
+    [jobs, filter, search]
+  );
+
+  const counts = useMemo(() => {
+    const c = { ALL: 0, AWAITING_PO: 0, DELIVERY: 0, VOUCHER: 0, COMPLETED: 0 };
+    jobs.forEach((j) => {
+      const b = bucketOf(j);
+      c[b] = (c[b] || 0) + 1;
+      if (b !== "COMPLETED") c.ALL += 1;
+    });
+    return c;
+  }, [jobs]);
+
+  const pendingValue = useMemo(
+    () =>
+      jobs
+        .filter((j) => bucketOf(j) === "AWAITING_PO")
+        .reduce((sum, j) => sum + Number(j.reportData?.totalAmountJob || 0), 0),
+    [jobs]
+  );
+
+  const committeeTag = (type) => {
+    if (type === "REPEAT") return { label: "Repeat order", cls: "gray", Icon: RefreshCcw };
+    if (type === "MAJOR") return { label: "Major Committee", cls: "purple", Icon: Landmark };
+    return { label: "Minor Committee", cls: "blue", Icon: Landmark };
   };
 
-  if (loading) {
-    return (
-      <div
-        style={{
-          display: "flex", justifyContent: "center",
-          alignItems: "center", height: "60vh", color: "#94a3b8",
-        }}
-      >
-        Loading...
-      </div>
-    );
-  }
-
   return (
-    <div style={styles.page}>
+    <div className="tev-page">
+      <div className="tev-hero">
+        <div className="tev-hero-icon"><Receipt size={26} /></div>
+        <div className="tev-hero-main">
+          <h1>Procurement Orders</h1>
+          <p>Jobs the committee has approved — raise the Purchase Orders, follow the delivery and finish with the payment voucher</p>
+        </div>
+      </div>
+
       {error && <Alert type="error" onClose={() => setError("")}>{error}</Alert>}
 
-      <div style={styles.header}>
-        <h1 style={styles.title}>Procurement Orders</h1>
-        <p style={styles.subtitle}>
-          Committee-approved jobs — Purchase Order generation and delivery management
-        </p>
+      <div className="tev-stats">
+        <button type="button" className={`tev-stat accent-amber ${filter === "AWAITING_PO" ? "active" : ""}`} onClick={() => setFilter("AWAITING_PO")}>
+          <div className="tev-stat-icon tone-amber"><FileCheck2 size={20} /></div>
+          <div><div className="tev-stat-value">{counts.AWAITING_PO}</div><div className="tev-stat-label">Awaiting Purchase Order</div></div>
+        </button>
+        <button type="button" className={`tev-stat accent-blue ${filter === "DELIVERY" ? "active" : ""}`} onClick={() => setFilter("DELIVERY")}>
+          <div className="tev-stat-icon tone-blue"><Truck size={20} /></div>
+          <div><div className="tev-stat-value">{counts.DELIVERY}</div><div className="tev-stat-label">In delivery</div></div>
+        </button>
+        <button type="button" className={`tev-stat accent-red ${filter === "VOUCHER" ? "active" : ""}`} onClick={() => setFilter("VOUCHER")}>
+          <div className="tev-stat-icon tone-red"><Receipt size={20} /></div>
+          <div><div className="tev-stat-value">{counts.VOUCHER}</div><div className="tev-stat-label">Voucher needed</div></div>
+        </button>
+        <button type="button" className={`tev-stat accent-green ${filter === "COMPLETED" ? "active" : ""}`} onClick={() => setFilter("COMPLETED")}>
+          <div className="tev-stat-icon tone-green"><CheckCircle2 size={20} /></div>
+          <div><div className="tev-stat-value">{counts.COMPLETED}</div><div className="tev-stat-label">Completed</div></div>
+        </button>
       </div>
 
-      <div style={styles.card}>
-        {jobs.length === 0 ? (
-          <div style={styles.emptyBox}>
-            <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>📋</div>
-            <p>No committee-approved jobs found</p>
+      {pendingValue > 0 && (
+        <p className="cmt-hint" style={{ margin: 0 }}>
+          <PackageCheck size={13} style={{ verticalAlign: "-2px" }} /> {money(pendingValue)} approved and not yet ordered.
+        </p>
+      )}
+
+      <div className="tev-card">
+        <div className="tev-card-head">
+          <div className="tev-tabs">
+            {FILTERS.map((f) => (
+              <button key={f.key} type="button" className={`tev-tab ${filter === f.key ? "active" : ""}`} onClick={() => setFilter(f.key)}>
+                {f.label} <span className="tev-tab-count">{counts[f.key]}</span>
+              </button>
+            ))}
+          </div>
+          <div style={{ position: "relative", minWidth: 220 }}>
+            <Search size={15} style={{ position: "absolute", left: 10, top: 10, color: "var(--s)" }} />
+            <input
+              className="tev-input"
+              style={{ paddingLeft: 32 }}
+              placeholder="Search job number…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="tev-loading"><Loader2 size={18} className="tev-spin" /> Loading…</div>
+        ) : visible.length === 0 ? (
+          <div className="tev-empty">
+            <Inbox size={34} color="var(--s)" />
+            <strong>{jobs.length === 0 ? "No approved jobs yet" : filter === "COMPLETED" ? "No completed jobs yet" : "No matches"}</strong>
+            <span>
+              {filter === "COMPLETED"
+                ? "A job moves here once every order is received and paid by voucher."
+                : "A job appears here once its procurement committee has approved it."}
+            </span>
           </div>
         ) : (
-          <table style={styles.table}>
-            <thead>
-              <tr>
-                <th style={styles.th}>Job Number</th>
-                <th style={styles.th}>Method</th>
-                <th style={styles.th}>Committee</th>
-                <th style={styles.th}>Approved By</th>
-                <th style={styles.th}>Approved Date</th>
-                <th style={styles.th}>Status</th>
-                <th style={styles.th}>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.map((job) => {
-                const statusStyle = STATUS_STYLE[job.status] || {
-                  background: "#f1f5f9", color: "#64748b", border: "1px solid #e2e8f0",
-                };
-                const statusLabel = STATUS_LABEL[job.status] || job.status;
+          <div className="tev-list">
+            {visible.map((job) => {
+              const stage = bucketOf(job);
+              const st = STAGES[stage] || { label: job.status, cls: "gray" };
+              const tag = committeeTag(job.committeeType);
+              const pending = stage === "AWAITING_PO";
+              const go = () =>
+                navigate(pending ? `/procurement-orders/${job.jobId}` : `/procurement-orders/${job.jobId}/delivery`);
+              const action = {
+                AWAITING_PO: { cls: "tev-btn-primary", Icon: Receipt, text: "Generate PO" },
+                DELIVERY: { cls: "tev-btn-outline", Icon: Truck, text: "Delivery & documents" },
+                VOUCHER: { cls: "tev-btn-primary", Icon: Receipt, text: "Create voucher" },
+                COMPLETED: { cls: "tev-btn-outline", Icon: FileCheck2, text: "View record" },
+              }[stage] || { cls: "tev-btn-outline", Icon: Truck, text: "Open" };
 
-                return (
-                  <tr
-                    key={job.jobId}
-                    style={{ transition: "background 0.12s" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                  >
-                    <td style={{ ...styles.td, fontWeight: 700, color: "#0f172a" }}>
+              return (
+                <button
+                  key={job.jobId}
+                  type="button"
+                  className={`tev-row ${pending || stage === "VOUCHER" ? "state-new" : "state-submitted"}`}
+                  onClick={go}
+                >
+                  <div>
+                    <div className="tev-row-title">
+                      {(pending || stage === "VOUCHER") && <span className="tev-dot-new" />}
                       {job.jobNumber}
-                    </td>
+                      <span className={`tev-pill ${tag.cls}`}><tag.Icon size={11} /> {tag.label}</span>
+                    </div>
+                    <div className="tev-row-meta">
+                      {job.procurementMethod === "RO" ? "Repeat order" : job.procurementMethod || "—"}
+                      {job.decidedBy ? ` · approved by ${job.decidedBy}` : ""} · {fmtDate(job.decidedAt)}
+                      {stage === "COMPLETED" && job.completedAt ? ` · completed ${fmtDate(job.completedAt)}` : ""}
+                    </div>
+                  </div>
 
-                    <td style={styles.td}>{job.procurementMethod}</td>
+                  <div className="tev-num" style={{ fontWeight: 800, color: "var(--ink)" }}>
+                    {money(job.reportData?.totalAmountJob)}
+                  </div>
 
-                    <td style={styles.td}>
-                      <span style={styles.committeeBadge(job.committeeType)}>
-                        {job.committeeType} Committee
-                      </span>
-                    </td>
+                  <div>
+                    <span className={`tev-pill ${st.cls}`}>{st.label}</span>
+                  </div>
 
-                    <td style={styles.td}>{job.decidedBy || "—"}</td>
-
-                    <td style={styles.td}>{fmtDate(job.decidedAt)}</td>
-
-                    <td style={styles.td}>
-                      <span
-                        style={{
-                          display: "inline-block", padding: "3px 10px",
-                          borderRadius: "20px", fontWeight: 700, fontSize: "0.7rem",
-                          ...statusStyle,
-                        }}
-                      >
-                        {statusLabel}
-                      </span>
-                    </td>
-
-                    <td style={styles.td}>
-                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        {job.status === "COMMITTEE_APPROVED_PENDING_PO" && (
-                          <button
-                            style={styles.actionBtn}
-                            onClick={() => navigate(`/procurement-orders/${job.jobId}`)}
-                          >
-                            Generate PO
-                          </button>
-                        )}
-                        {job.status === "PO_GENERATED" && (
-                          <button
-                            style={styles.deliveryBtn}
-                            onClick={() =>
-                              navigate(`/procurement-orders/${job.jobId}/delivery`)
-                            }
-                          >
-                            View Delivery & Documents
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <span className={`tev-btn ${action.cls} tev-btn-sm`}>
+                      <action.Icon size={13} /> {action.text}
+                    </span>
+                    <ChevronRight size={16} color="var(--s)" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>

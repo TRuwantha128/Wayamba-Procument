@@ -7,6 +7,14 @@ import { notificationService } from "./notificationService.js";
 
 const ROLE_HIERARCHY = ["REGISTRAR", "BURSAR", "VICE_CHANCELLOR"];
 
+const notifyUrgentApproved = (request) =>
+  notificationService.notifyUsers([request.requester_id], {
+    eventType: "REQUEST_APPROVED_FINAL",
+    entityId: request.id,
+    subject: `Urgent request approved (${request.request_id})`,
+    message: `Request ${request.request_id} is approved. Contact the supplier, record the quotation and delivery, then send it to Supply Branch from the request page.`,
+  });
+
 export const approvalService = {
   async selectApprovers(user, requestId, payload) {
     if (!user.permissions?.includes("MPP_VERIFICATION_CHECKS")) {
@@ -66,14 +74,18 @@ export const approvalService = {
       const notifyIds = [request.requester_id, ...nextApprovers.map(a => a.approver_id)];
       await notificationService.notifyUsers(notifyIds, {
         eventType: "REQUEST_ROUTED_TO_APPROVERS",
+        entityId: request.id,
         subject: `Request routed for approval (${request.request_id})`,
         message: `Request ${request.request_id} has been routed to next approver(s).`,
       });
+    } else if (request.procurement_method === "URGENT_SQ") {
+      await notifyUrgentApproved(request);
     } else {
       const supplyUsers = await userRepository.findByRole(USER_ROLES.SUPPLY_BRANCH);
       const notifyIds = [request.requester_id, ...supplyUsers.map(u => u.id)];
       await notificationService.notifyUsers(notifyIds, {
         eventType: "REQUEST_APPROVED_FINAL",
+        entityId: request.id,
         subject: `Request approved for procurement (${request.request_id})`,
         message: `Request ${request.request_id} has been approved and sent to Supply Department.`,
       });
@@ -150,12 +162,15 @@ export const approvalService = {
       nextStatus,
     );
 
-    if (nextStatus === REQUEST_STATUS.APPROVED) {
+    if (nextStatus === REQUEST_STATUS.APPROVED && request.procurement_method === "URGENT_SQ") {
+      await notifyUrgentApproved(request);
+    } else if (nextStatus === REQUEST_STATUS.APPROVED) {
       const supplyUsers = await userRepository.findByRole(USER_ROLES.SUPPLY_BRANCH);
       const notifyIds = [request.requester_id, ...supplyUsers.map(u => u.id)];
 
       await notificationService.notifyUsers(notifyIds, {
         eventType: "REQUEST_APPROVED_FINAL",
+        entityId: request.id,
         subject: `Request fully approved (${request.request_id})`,
         message: `Request ${request.request_id} has been fully approved and sent to Supply Department.`,
       });
@@ -170,6 +185,7 @@ export const approvalService = {
 
       await notificationService.notifyUsers([request.requester_id], {
         eventType: "REQUEST_REJECTED",
+        entityId: request.id,
         subject: `Your purchase request was rejected (${request.request_id})`,
         message: `Your purchase request ${request.request_id} has been rejected by ${approverName}. Reason: ${rejectionReason}`,
       });
@@ -177,6 +193,7 @@ export const approvalService = {
       if (previousApproverIds.length > 0) {
         await notificationService.notifyUsers(previousApproverIds, {
           eventType: "REQUEST_REJECTED",
+          entityId: request.id,
           subject: `Purchase request rejected after your approval (${request.request_id})`,
           message: `Request ${request.request_id} that you previously approved has been rejected by ${approverName}. Reason: ${rejectionReason}`,
         });
@@ -186,12 +203,14 @@ export const approvalService = {
 
       await notificationService.notifyUsers(notifyIds, {
         eventType: "APPROVAL_ROUTED",
+        entityId: request.id,
         subject: `Request routed for approval (${request.request_id})`,
         message: `Request ${request.request_id} is now awaiting approval from ${nextApprover.full_name}.`,
       });
     } else {
       await notificationService.notifyUsers([request.requester_id], {
         eventType: "APPROVAL_UPDATED",
+        entityId: request.id,
         subject: `Approval decision recorded (${request.request_id})`,
         message: `Approval decision recorded for ${request.request_id}. Current status: ${nextStatus}.`,
       });
@@ -254,6 +273,7 @@ async myHistory(userId) {
     item_name: r.item_name,
     department: r.department,
     estimated_cost: r.estimated_cost,
+    procurement_method: r.procurement_method,
     items: r.items,
   }));
 

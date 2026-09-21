@@ -4,6 +4,7 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import { procurementController } from "../controllers/procurementController.js";
+import { repeatOrderController } from "../controllers/repeatOrderController.js";
 import { quotationController } from "../controllers/Quotationcontroller.js";
 import { authenticate } from "../middleware/auth.js";
 
@@ -20,14 +21,19 @@ const storage = multer.diskStorage({
   },
 });
 
+const BLOCKED_EXTENSIONS = [
+  ".exe", ".bat", ".cmd", ".com", ".msi", ".scr", ".dll", ".sh", ".ps1",
+  ".vbs", ".js", ".mjs", ".jar", ".html", ".htm", ".php", ".app", ".apk",
+];
+
 const fileFilter = (_req, file, cb) => {
-  const allowed = ["image/jpeg", "image/png", "image/jpg", "application/pdf"];
-  allowed.includes(file.mimetype)
-    ? cb(null, true)
-    : cb(new Error("Only JPG, PNG and PDF files are allowed"), false);
+  const ext = path.extname(file.originalname || "").toLowerCase();
+  BLOCKED_EXTENSIONS.includes(ext)
+    ? cb(new Error("Program and script files cannot be attached"), false)
+    : cb(null, true);
 };
 
-const upload = multer({ storage, fileFilter, limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = multer({ storage, fileFilter, limits: { fileSize: 20 * 1024 * 1024 } });
 
 const router = Router();
 router.use(authenticate);
@@ -37,6 +43,10 @@ router.get("/suppliers", procurementController.listSuppliers);
 router.get("/jobs/assigned", procurementController.listAssignedJobs);
 router.get("/jobs", procurementController.listJobs);
 router.post("/jobs/bulk", procurementController.createBulkJob);
+router.get("/repeat-orders/candidates", repeatOrderController.candidates);
+router.get("/repeat-orders", repeatOrderController.list);
+router.post("/repeat-orders", repeatOrderController.create);
+router.post("/repeat-orders/:jobId/decision", repeatOrderController.decide);
 router.post("/requests/:requestId/start", procurementController.startJob);
 router.post("/jobs/:jobId/assign-clerk", procurementController.assignClerk);
 router.post("/jobs/:jobId/set-method", procurementController.setMethod);
@@ -47,7 +57,8 @@ router.post("/generate-purchase-request", procurementController.generatePurchase
 router.get("/clerks", procurementController.listClerks);
 
 router.get("/jobs/:jobId/schedule", quotationController.getSchedule);
-router.post("/jobs/:jobId/suppliers/:supplierId/quotation", upload.array("documents", 5), quotationController.saveQuotationEntry);
+router.post("/jobs/:jobId/suppliers/:supplierId/quotation", upload.array("documents", 10), quotationController.saveQuotationEntry);
+router.delete("/jobs/:jobId/documents/:docId", quotationController.deleteDocument);
 router.post("/jobs/:jobId/add-winner", quotationController.addWinner);
 router.delete("/jobs/:jobId/winners/:supplierId", quotationController.removeWinner);
 router.get("/jobs/:jobId/schedule/excel", quotationController.downloadExcel);

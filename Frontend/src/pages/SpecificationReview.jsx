@@ -1,11 +1,27 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import api from "../api/client";
 import Card from "../components/Card";
 import Button from "../components/Button";
 import TextArea from "../components/TextArea";
 import Alert from "../components/Alert";
 import Modal from "../components/Modal";
+import AttachmentList from "../components/AttachmentList";
+import UrgentBadge from "../components/UrgentBadge";
+import { urgentRowClass } from "../utils/urgency";
 import "./SpecificationReview.css";
+
+// One type per request — see RequestSubmission, which locks every item to the
+// first item's selection. Shown once on the section header.
+const requestCategory = (items = []) => {
+  const types = [...new Set((items || []).map((i) => i.item_type).filter(Boolean))];
+  if (types.length !== 1) return null;
+  const t = types[0];
+  return {
+    key:   t === "IT" ? "it" : "non-it",
+    label: t === "IT" ? "IT Equipment" : t === "NON_IT" ? "Non-IT Equipment" : t,
+  };
+};
 
 export default function SpecificationReview({ user }) {
   const [requests, setRequests] = useState([]);
@@ -18,10 +34,33 @@ export default function SpecificationReview({ user }) {
   const [feedbackNotes, setFeedbackNotes] = useState("");
   const [requestedChanges, setRequestedChanges] = useState({});
   const [actionLoading, setActionLoading] = useState(false);
+  const [confirmApprove, setConfirmApprove] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     loadReviews();
   }, []);
+
+  // Opened from "My Work": ?request=<id> deep-links straight into the review
+  // modal for that row, so the user doesn't have to find it in the list again.
+  // The ref guards against reopening if the list refreshes; the param is
+  // stripped afterwards so a manual refresh doesn't pop the modal back up.
+  const autoOpenedRef = useRef(false);
+
+  useEffect(() => {
+    const target = searchParams.get("request");
+    if (!target || autoOpenedRef.current || requests.length === 0) return;
+
+    const match = requests.find((r) => String(r.id) === String(target));
+    if (!match) return;
+
+    autoOpenedRef.current = true;
+    handleReviewClick(match);
+    searchParams.delete("request");
+    setSearchParams(searchParams, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requests, searchParams]);
+
 
   const loadReviews = async () => {
     try {
@@ -50,6 +89,7 @@ export default function SpecificationReview({ user }) {
       setReviewNotes("");
       setFeedbackNotes("");
       setRequestedChanges({});
+      setConfirmApprove(false);
       setModalMode("review");
       setIsModalOpen(true);
     } catch (err) {
@@ -63,6 +103,7 @@ export default function SpecificationReview({ user }) {
     setActionLoading(true);
     try {
       await api.post(`/specifications/${selectedRequest.id}/approve`);
+      setConfirmApprove(false);
       setIsModalOpen(false);
       setSelectedRequest(null);
       loadReviews();
@@ -159,9 +200,10 @@ export default function SpecificationReview({ user }) {
             </thead>
             <tbody>
               {requests.map((req) => (
-                <tr key={req.id}>
+                <tr key={req.id} className={urgentRowClass(req)}>
                   <td>
                     <span className="request-id">{req.request_id}</span>
+                    <UrgentBadge request={req} />
                   </td>
                   <td>
                     {req.items && req.items.length > 0 ? (
@@ -176,7 +218,7 @@ export default function SpecificationReview({ user }) {
                       <span>• {req.item_name}</span>
                     )}
                   </td>
-                  <td>{req.department}</td>
+                  <td>{req.department || "No Department"}</td>
                   <td>{req.requested_by_name}</td>
                   <td>
                     <button className="review-btn" onClick={() => handleReviewClick(req)}>
@@ -206,7 +248,7 @@ export default function SpecificationReview({ user }) {
                   </div>
                   <div className="info-item">
                     <strong>Department</strong>
-                    <p>{selectedRequest.department || "N/A"}</p>
+                    <p>{selectedRequest.department || "No Department"}</p>
                   </div>
                   <div className="info-item">
                     <strong>Submitted By</strong>
@@ -230,7 +272,14 @@ export default function SpecificationReview({ user }) {
                 )}
 
                 <div className="items-review-section">
-                  <h3 className="section-title">Items for Review</h3>
+                  <h3 className="section-title section-title-row">
+                    <span>Items for Review</span>
+                    {requestCategory(selectedRequest.items) && (
+                      <span className={`item-type-chip ${requestCategory(selectedRequest.items).key}`}>
+                        {requestCategory(selectedRequest.items).label}
+                      </span>
+                    )}
+                  </h3>
                   {selectedRequest.items && selectedRequest.items.length > 0 ? (
                     <div className="items-grid">
                       {selectedRequest.items.map((item, index) => (
@@ -248,15 +297,9 @@ export default function SpecificationReview({ user }) {
                               <span className="detail-label">Specifications</span>
                               <span className="detail-value">{item.technical_specifications || "-"}</span>
                             </div>
-                            <div className="detail-row detail-inline">
-                              <div>
-                                <span className="detail-label">Quantity</span>
-                                <span className="detail-value">{item.quantity}</span>
-                              </div>
-                              <div>
-                                <span className="detail-label">Type</span>
-                                <span className="detail-value">{item.item_type || "-"}</span>
-                              </div>
+                            <div className="detail-row">
+                              <span className="detail-label">Quantity</span>
+                              <span className="detail-value">{item.quantity}</span>
                             </div>
                             <div className="detail-row detail-highlight">
                               <span className="detail-label">Estimated Cost</span>
@@ -300,9 +343,18 @@ export default function SpecificationReview({ user }) {
                   )}
                 </div>
 
+                <div className="items-review-section">
+                  <h3 className="section-title">Supporting Documents</h3>
+                  <AttachmentList
+                    attachments={selectedRequest.attachment_files || []}
+                    items={selectedRequest.items || []}
+                    emptyText="The requester did not attach any supporting documents."
+                  />
+                </div>
+
                 <div className="modal-actions">
-                  <Button variant="success" onClick={handleSubmitReview} disabled={actionLoading} className="btn-approve">
-                    {actionLoading ? "Approving..." : "✅ Approve Specifications"}
+                  <Button variant="success" onClick={() => setConfirmApprove(true)} disabled={actionLoading} className="btn-approve">
+                    ✅ Approve Specifications
                   </Button>
                   <Button variant="warning" onClick={handleSwitchToFeedback} disabled={actionLoading} className="btn-feedback">
                     📝 Request Changes
@@ -322,7 +374,7 @@ export default function SpecificationReview({ user }) {
                     </div>
                     <div className="info-item">
                       <strong>Department</strong>
-                      <p>{selectedRequest.department}</p>
+                      <p>{selectedRequest.department || "No Department"}</p>
                     </div>
                   </div>
                 </div>
@@ -392,6 +444,47 @@ export default function SpecificationReview({ user }) {
           </div>
         )}
       </Modal>
+
+      {/* Sits above the review modal (z-index 2000) rather than replacing its
+          buttons, so the request stays visible behind the confirmation. */}
+      {confirmApprove && selectedRequest && (
+        <div className="spec-confirm-overlay" onClick={() => !actionLoading && setConfirmApprove(false)}>
+          <div className="spec-confirm-dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="spec-confirm-header">
+              <h3>Approve Specifications</h3>
+            </div>
+
+            <div className="spec-confirm-body">
+              <p className="spec-confirm-lead">
+                Approve the specifications for this request?
+              </p>
+              <div className="spec-confirm-request">{selectedRequest.request_id}</div>
+              <p className="spec-confirm-note">
+                The request moves on to the next stage. This cannot be undone.
+              </p>
+            </div>
+
+            <div className="spec-confirm-footer">
+              <button
+                type="button"
+                className="spec-confirm-yes"
+                onClick={handleSubmitReview}
+                disabled={actionLoading}
+              >
+                {actionLoading ? "Approving…" : "✓ Yes, Approve"}
+              </button>
+              <button
+                type="button"
+                className="spec-confirm-no"
+                onClick={() => setConfirmApprove(false)}
+                disabled={actionLoading}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

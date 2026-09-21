@@ -62,4 +62,51 @@
     export const listAllSchedules = () =>
     api.get("/tec-board/schedules/all");
 
+  export const listCommitteeRoles = () =>
+    api.get("/tec-board/committee/roles");
+
+  export const listCommitteeAccounts = () =>
+    api.get("/tec-board/committee/accounts");
+
+  export const setCommitteeAccountActive = (userId, isActive) =>
+    api.patch(`/tec-board/committee/accounts/${userId}/status`, { isActive });
+
+  export const deleteCommitteeAccount = (userId) =>
+    api.delete(`/tec-board/committee/accounts/${userId}`);
+
+  export const deleteMember = (memberId) =>
+    api.delete(`/tec-board/members/${memberId}`);
+
+  export const getMyTecQueue = () =>
+    api.get("/tec-board/my/queue");
+
+  export const getMyTecHistory = () =>
+    api.get("/tec-board/my/history");
+
+  export const getMyTecPendingCount = () =>
+    api.get("/tec-board/my/pending-count");
+
+  export const getEvaluation = (scheduleId) =>
+    api.get(`/tec-board/schedules/${scheduleId}/evaluation`);
+
+  export const saveEvaluationDraft = (scheduleId, data) =>
+    api.post(`/tec-board/schedules/${scheduleId}/evaluation/draft`, data);
+
+  export const submitEvaluation = (scheduleId, data) =>
+    api.post(`/tec-board/schedules/${scheduleId}/evaluation/submit`, data);
+
+  export const reopenEvaluation = (scheduleId) =>
+    api.post(`/tec-board/schedules/${scheduleId}/evaluation/reopen`);
+
+  export const downloadTecReport = (scheduleId) =>
+    api.get(`/tec-board/schedules/${scheduleId}/tec-report/download`, {
+      responseType: "blob",
+    });
+
+  export const getCommitteeThreshold = () =>
+    api.get("/tec-board/settings/committee-threshold");
+
+  export const setCommitteeThreshold = (threshold) =>
+    api.put("/tec-board/settings/committee-threshold", { threshold });
+
   

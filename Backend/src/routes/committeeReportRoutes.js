@@ -35,5 +35,14 @@ router.post("/pos/:poId/send-delivery-link", deliveryController.sendDeliveryLink
 router.get("/pos/:poId/download-delivery-note", deliveryController.downloadDeliveryNote);
 router.get("/jobs/:jobId/payment-vouchers", deliveryController.getPaymentVouchersByJob);
 router.get("/pos/:poId/download-payment-voucher", deliveryController.downloadPaymentVoucher);
+router.get("/pos/:poId/voucher-draft", deliveryController.getVoucherDraft);
+router.post("/pos/:poId/vouchers", deliveryController.createVoucher);
+router.get("/vouchers/next-number", deliveryController.nextVoucherNumber);
+router.get("/voucher-object-codes", deliveryController.listObjectCodes);
+router.post("/voucher-object-codes", deliveryController.addObjectCode);
+router.delete("/voucher-object-codes/:id", deliveryController.removeObjectCode);
+router.post("/pos/:poId/close", deliveryController.closeOrder);
+router.get("/delivery-notes/:noteId/download", deliveryController.downloadDeliveryNoteById);
+router.get("/payment-vouchers/:voucherId/download", deliveryController.downloadPaymentVoucher);
 
-export default router;
+export default router;

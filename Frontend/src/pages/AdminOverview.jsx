@@ -14,11 +14,11 @@
     }, []);
 
     const CARDS = [
-      { label: "TOTAL USERS",      value: stats.totalUsers    ?? "—", color: "#0f3460" },
-      { label: "PENDING APPROVAL", value: stats.pendingUsers  ?? "—", color: "#d68910" },
-      { label: "TOTAL REQUESTS",   value: stats.totalRequests ?? "—", color: "#1e8449" },
-      { label: "FACULTIES",        value: stats.faculties     ?? "—", color: "#8e44ad" },
-      { label: "ROLES",            value: stats.roles         ?? "—", color: "#c0392b" },
+      { label: "TOTAL USERS",      value: stats.totalUsers    ?? "—", color: "var(--navy-700)" },
+      { label: "PENDING APPROVAL", value: stats.pendingUsers  ?? "—", color: "var(--warning-solid)" },
+      { label: "TOTAL REQUESTS",   value: stats.totalRequests ?? "—", color: "var(--success)" },
+      { label: "FACULTIES",        value: stats.faculties     ?? "—", color: "var(--blue-700)" },
+      { label: "ROLES",            value: stats.roles         ?? "—", color: "var(--danger)" },
     ];
 
     return (

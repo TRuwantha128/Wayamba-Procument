@@ -1,0 +1,35 @@
+# /etc/pgbackrest/pgbackrest.conf
+# Point-in-time recovery for the procurement database.
+# Set the PostgreSQL version in pg1-path to match the server (e.g. 16).
+
+[global]
+# Put the repository on a different disk from the database.
+repo1-path=/srv/backups/pgbackrest
+repo1-retention-full=4
+repo1-retention-full-type=count
+# Encrypt the repository. Store this passphrase with the restic password in the safe.
+repo1-cipher-type=aes-256-cbc
+repo1-cipher-pass=CHANGE_ME_LONG_RANDOM_PASSPHRASE
+
+compress-type=zst
+process-max=2
+start-fast=y
+archive-async=y
+spool-path=/var/spool/pgbackrest
+log-level-console=warn
+log-level-file=info
+
+# Optional second repository offsite (S3-compatible storage or another server).
+# repo2-type=s3
+# repo2-s3-endpoint=s3.example.com
+# repo2-s3-bucket=procurement-pitr
+# repo2-s3-region=us-east-1
+# repo2-s3-key=ACCESS_KEY
+# repo2-s3-key-secret=SECRET_KEY
+# repo2-path=/procurement
+# repo2-retention-full=4
+# repo2-cipher-type=aes-256-cbc
+# repo2-cipher-pass=ANOTHER_LONG_RANDOM_PASSPHRASE
+
+[procurement]
+pg1-path=/var/lib/postgresql/16/main

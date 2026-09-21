@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Navigation from "./Navigation";
 import Footer from "./Footer";
 import api from "../api/client";
+import { dialog } from "../utils/dialog";
+import { LogOut } from "lucide-react";
 import "./Layout.css";
 
 export default function Layout({ user, setUser }) {
@@ -23,7 +25,7 @@ export default function Layout({ user, setUser }) {
         if (current !== fresh) {
           const updatedUser = { ...user, permissions };
           setUser(updatedUser);
-          localStorage.setItem("user", JSON.stringify(updatedUser));
+          sessionStorage.setItem("user", JSON.stringify(updatedUser));
         }
       } catch {
         // silently fail — don't log out user on network error
@@ -32,9 +34,11 @@ export default function Layout({ user, setUser }) {
     refreshPermissions();
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+  const handleLogout = async () => {
+    const ok = await dialog.confirm("You will need to sign in again to continue.", { title: "Log out?", tone: "warning", icon: LogOut, className: "dlg-logout", confirmText: "Log out" });
+    if (!ok) return;
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
     setUser(null);
     navigate("/login");
   };

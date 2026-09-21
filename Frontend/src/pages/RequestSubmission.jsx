@@ -10,7 +10,15 @@ import Button from "../components/Button";
 import Alert from "../components/Alert";
 import "./RequestSubmission.css";
 import SearchableSelect from "../components/SearchableSelect";
+import AttachmentUpload from "../components/AttachmentUpload";
+import { uploadAllAttachments } from "../api/attachmentEndpoints";
+import { PERM, hasPerm } from "../utils/permissions";
+import BudgetNotice from "../components/BudgetNotice";
 // ── helpers ─────────────────────────────────────────────────────────────────
+
+// Stored verbatim so "the requester has no department" is a recorded answer
+// rather than an empty column that reads as missing data downstream.
+const NO_DEPARTMENT = "No Department";
 
 const emptyItem = () => ({
   itemType:                "",
@@ -25,6 +33,7 @@ const emptyItem = () => ({
   existing_quantity:       "",
   quantity:                "",
   estimated_cost:          "",
+  attachments:             [],
 });
 
 const fundingOptions = [
@@ -49,9 +58,14 @@ export default function RequestSubmission({ user }) {
   const [success,           setSuccess]           = useState("");
   const [items,             setItems]             = useState([emptyItem()]);
   const [showConfirm,       setShowConfirm]       = useState(false);
+  const [budgetInfo,        setBudgetInfo]        = useState(null);
+  const [budgetAck,         setBudgetAck]         = useState(false);
   const [showRouting,       setShowRouting]       = useState(false);
   const [selectedApprovers, setSelectedApprovers] = useState([]);
   const [routingNotes,      setRoutingNotes]      = useState("");
+  const [requestFiles,      setRequestFiles]      = useState([]);
+  const [procurementMethod, setProcurementMethod] = useState("STANDARD");
+  const [urgencyJustification, setUrgencyJustification] = useState("");
   const [requestDetails,    setRequestDetails]    = useState({
     funding_source:    "",
     department:        "",
@@ -179,13 +193,25 @@ export default function RequestSubmission({ user }) {
   );
 };
 
+  const handleItemFilesChange = (index, files) => {
+    setItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, attachments: files } : item))
+    );
+  };
+
   const handleDetailsChange = (e) => {
     const { name, value } = e.target;
     setRequestDetails((prev) => ({ ...prev, [name]: value }));
   };
 
+  // The urgent track is part of being able to submit at all — anyone who can
+  // raise a request can choose it. Whether an urgent route actually exists for
+  // them is an admin configuration question, answered server-side at routing.
+  const canUseUrgent = hasPerm(user, PERM.SUBMIT_REQUESTS);
+  const isUrgent = canUseUrgent && procurementMethod === "URGENT_SQ";
+
   const getFinalDepartment = () => {
-    if (requestDetails.department === "__NONE__") return "";
+    if (requestDetails.department === "__NONE__") return NO_DEPARTMENT;
     if (requestDetails.department === "__OTHER__") return requestDetails.department_custom.trim();
     return requestDetails.department;
   };
@@ -224,6 +250,7 @@ export default function RequestSubmission({ user }) {
     }
 
     setError("");
+    setBudgetAck(false);
     setShowConfirm(true);
   };
 
@@ -233,16 +260,28 @@ export default function RequestSubmission({ user }) {
   };
 
   const doSubmit = async (approverRoles) => {
+    if (isUrgent && !urgencyJustification.trim()) {
+      setError("Please explain why this purchase needs the urgent single-quotation route");
+      setShowConfirm(false);
+      setShowRouting(false);
+      return;
+    }
+
     setShowRouting(false);
     setLoading(true);
     try {
       const payload = {
         funding_source: requestDetails.funding_source,
-        department:     (isICTDirector || isDean || isRegistrar || isVC) ? "" : getFinalDepartment(),
+        department:     getFinalDepartment(),
+        procurement_method:    canUseUrgent ? procurementMethod : "STANDARD",
+        urgency_justification: canUseUrgent && procurementMethod === "URGENT_SQ"
+          ? urgencyJustification.trim()
+          : null,
         required_date:  requestDetails.required_date,
         justification:  requestDetails.justification,
         faculty:        user.faculty,
         approver_roles: approverRoles,
+        budget_override: !!(budgetInfo?.over && budgetAck),
         items: items.map((item) => ({
           item_name:               (item.isCustomItem ? item.item_name_custom : item.item_name).trim(),
           item_description:        item.item_description.trim(),
@@ -257,12 +296,44 @@ export default function RequestSubmission({ user }) {
       };
 
       const response = await api.post("/requests", payload);
-      setSuccess(`Request submitted successfully! Request ID: ${response.data.request_id || response.data.id}`);
+      const newId = response.data.id || response.data.request_id;
+
+      // The request has to exist before its documents can be attached, so the
+      // files are uploaded in a second step. If that step fails the request is
+      // still saved — say so instead of showing a plain submit error.
+      let uploadWarning = "";
+      const hasFiles =
+        requestFiles.length > 0 || items.some((item) => item.attachments.length > 0);
+
+      if (hasFiles) {
+        try {
+          await uploadAllAttachments(
+            response.data.id,
+            items.map((item) => item.attachments),
+            requestFiles
+          );
+        } catch (uploadErr) {
+          uploadWarning =
+            " However, some documents could not be uploaded: " +
+            (uploadErr.response?.data?.message || uploadErr.message || "upload failed") +
+            ". You can add them again from the request page.";
+        }
+      }
+
+      setSuccess(
+        `Request submitted successfully! Request ID: ${response.data.request_id || response.data.id}${uploadWarning}`
+      );
       setTimeout(() => {
-        navigate(`/request/${response.data.id || response.data.request_id}`);
-      }, 1500);
+        navigate(`/request/${newId}`);
+      }, uploadWarning ? 4000 : 1500);
     } catch (err) {
-      setError(err.response?.data?.message || err.message || "Failed to submit request");
+      const message = err.response?.data?.message || err.message || "Failed to submit request";
+      if (err.response?.status === 409 && message.startsWith("BUDGET_EXCEEDED")) {
+        setBudgetAck(false);
+        setError(message.replace(/^BUDGET_EXCEEDED:\s*/, "") + " Please review the budget warning and confirm to continue.");
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -277,9 +348,12 @@ export default function RequestSubmission({ user }) {
     (sum, item) => sum + (parseFloat(item.estimated_cost) || 0), 0
   );
 
+  const totalDocs =
+    requestFiles.length + items.reduce((sum, item) => sum + item.attachments.length, 0);
+
   // ── render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="request-submission-page">
+    <div className={`request-submission-page${isUrgent ? " is-urgent" : ""}`}>
       <h1 className="submission-page-title">Submit New Purchase Request</h1>
 
       <div className="request-submission">
@@ -317,10 +391,50 @@ export default function RequestSubmission({ user }) {
                         <div className="confirm-detail-value">{getFinalDepartment() || "No Department"}</div>
                       </div>
                     )}
-                    <div className="confirm-detail-cell" style={{ borderBottom: "none", borderRight: "none" }}>
+                    <div
+                      className="confirm-detail-cell"
+                      style={
+                        totalDocs === 0
+                          ? { borderBottom: "none", borderRight: "none" }
+                          : { borderRight: "none" }
+                      }
+                    >
                       <div className="confirm-detail-label">Justification</div>
                       <div className="confirm-detail-value">{requestDetails.justification}</div>
                     </div>
+                    {totalDocs > 0 && (
+                      <div className="confirm-detail-cell confirm-detail-cell--full confirm-detail-cell--docs">
+                        <div className="confirm-detail-label">
+                          Supporting Documents ({totalDocs})
+                        </div>
+                        <div className="confirm-docs-chips">
+                          {requestFiles.map((file) => (
+                            <span
+                              className="confirm-doc-chip"
+                              key={`req-${file.name}`}
+                              title={file.name}
+                            >
+                              <span className="confirm-doc-chip-icon">📎</span>
+                              <span className="confirm-doc-chip-name">{file.name}</span>
+                              <em>General</em>
+                            </span>
+                          ))}
+                          {items.flatMap((item, index) =>
+                            item.attachments.map((file) => (
+                              <span
+                                className="confirm-doc-chip"
+                                key={`item-${index}-${file.name}`}
+                                title={file.name}
+                              >
+                                <span className="confirm-doc-chip-icon">📎</span>
+                                <span className="confirm-doc-chip-name">{file.name}</span>
+                                <em>Item {index + 1}</em>
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -364,12 +478,21 @@ export default function RequestSubmission({ user }) {
                     </table>
                   </div>
                 </div>
+
               </div>
 
               <div className="confirm-modal-footer">
+                <BudgetNotice
+                  fundingSource={requestDetails.funding_source}
+                  amount={totalCost}
+                  showAck
+                  ack={budgetAck}
+                  onAck={setBudgetAck}
+                  onResult={setBudgetInfo}
+                />
                 <p className="confirm-warning-text">Are you sure you want to submit this request?</p>
                 <div className="confirm-actions">
-                  <button className="btn-confirm-yes" onClick={handleConfirmedSubmit} disabled={loading}>
+                  <button className="btn-confirm-yes" onClick={handleConfirmedSubmit} disabled={loading || !!(budgetInfo?.over && !budgetAck)}>
                     ✓ Yes, Submit
                   </button>
                   <button className="btn-confirm-no" onClick={() => setShowConfirm(false)} disabled={loading}>
@@ -394,7 +517,7 @@ export default function RequestSubmission({ user }) {
                 <div className="confirm-block">
                   <div className="confirm-block-title">Select approvers for routing (optional)</div>
                   <div style={{ padding: "1rem" }}>
-                    <p style={{ fontSize: "0.85rem", color: "#64748b", marginBottom: "1rem", marginTop: 0 }}>
+                    <p style={{ fontSize: "var(--fs-sm)", color: "var(--gray-500)", marginBottom: "1rem", marginTop: 0 }}>
                       Choose who should approve this request next. If you don't select anyone, it will go directly to Supply Department.
                     </p>
                     <div className="routing-approver-list">
@@ -462,6 +585,58 @@ export default function RequestSubmission({ user }) {
 
         {/* ══ Main Form ══════════════════════════════════════════════════════ */}
         <form onSubmit={handleSubmitClick}>
+          {/* Procurement track. Only rendered for accounts whose role carries
+              the Urgent Procurement Track permission — everyone else submits
+              on the standard track without seeing a choice they can't make. */}
+          {canUseUrgent && (
+            <Card>
+              <div className={`track-header${isUrgent ? " is-urgent" : ""}`}>
+                <h2>Procurement Method</h2>
+              </div>
+              <div className="card-body">
+                <div className="track-options">
+                  <button
+                    type="button"
+                    className={`track-option${procurementMethod === "STANDARD" ? " is-selected" : ""}`}
+                    onClick={() => setProcurementMethod("STANDARD")}
+                    disabled={loading}
+                  >
+                    <span className="track-option-title">Standard Procurement</span>
+                    <span className="track-option-desc">
+                      Follows the normal process through the Technical Evaluation Committee.
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`track-option urgent${isUrgent ? " is-selected" : ""}`}
+                    onClick={() => setProcurementMethod("URGENT_SQ")}
+                    disabled={loading}
+                  >
+                    <span className="track-option-title">Urgent — Single Quotation</span>
+                    <span className="track-option-desc">
+                      Faster route using one quotation. Requires a justification and
+                      follows the urgent approval chain set for your account.
+                    </span>
+                  </button>
+                </div>
+
+                {isUrgent && (
+                  <div className="track-justify">
+                    <TextArea
+                      label="Why is this urgent? *"
+                      name="urgency_justification"
+                      value={urgencyJustification}
+                      onChange={(e) => setUrgencyJustification(e.target.value)}
+                      required
+                      placeholder="Explain why the standard process cannot be used for this purchase"
+                    />
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
           {items.map((item, index) => {
             const cats      = categoriesForType(item.itemType);
             const catItems  = itemsForCategory(item.categoryId);
@@ -614,6 +789,14 @@ export default function RequestSubmission({ user }) {
                         step="0.01"
                       />
                     </div>
+
+                    <AttachmentUpload
+                      label="Documents for this item"
+                      hint="Attach the specification sheet, drawing, brochure or photo referenced above. Approvers reviewing this request will be able to open them."
+                      files={item.attachments}
+                      onChange={(files) => handleItemFilesChange(index, files)}
+                      disabled={loading}
+                    />
                   </div>
                 </div>
               </Card>
@@ -642,30 +825,33 @@ export default function RequestSubmission({ user }) {
                     onChange={handleDetailsChange}
                     required
                   />
-                 {!isICTDirector && !isDean && !isRegistrar && !isVC && (
-                    <>
-                      <Select
-                        label="Department *"
-                        name="department"
-                        options={departmentOptions}
-                        value={requestDetails.department}
-                        onChange={handleDetailsChange}
-                        required
-                        placeholder={true}
-                      />
-                      {requestDetails.department === "__OTHER__" && (
-                        <Input
-                          label="Specify Department *"
-                          name="department_custom"
-                          value={requestDetails.department_custom}
-                          onChange={handleDetailsChange}
-                          required
-                          placeholder="Type the department name"
-                        />
-                      )}
-                    </>
+                  <Select
+                    label="Department *"
+                    name="department"
+                    options={departmentOptions}
+                    value={requestDetails.department}
+                    onChange={handleDetailsChange}
+                    required
+                    placeholder={true}
+                  />
+                  {requestDetails.department === "__OTHER__" && (
+                    <Input
+                      label="Specify Department *"
+                      name="department_custom"
+                      value={requestDetails.department_custom}
+                      onChange={handleDetailsChange}
+                      required
+                      placeholder="Type the department name"
+                    />
                   )}
                 </div>
+                {!showConfirm && (
+                  <BudgetNotice
+                    fundingSource={requestDetails.funding_source}
+                    amount={totalCost}
+                    onResult={setBudgetInfo}
+                  />
+                )}
                 <Input
                   label="Required Date *"
                   name="required_date"
@@ -691,6 +877,22 @@ export default function RequestSubmission({ user }) {
                   onChange={handleDetailsChange}
                   required
                   placeholder="Explain why this purchase is necessary"
+                />
+              </div>
+
+              <div className="form-section">
+                <div
+                  className="form-section-header"
+                  style={{ margin: "0 -2rem 1.5rem", padding: "0.75rem 1.5rem" }}
+                >
+                  <h2>Supporting Documents</h2>
+                </div>
+                <AttachmentUpload
+                  label="Documents for the whole request"
+                  hint="Approval letters, existing quotations, budget confirmations or anything else that applies to the request as a whole."
+                  files={requestFiles}
+                  onChange={setRequestFiles}
+                  disabled={loading}
                 />
               </div>
             </div>

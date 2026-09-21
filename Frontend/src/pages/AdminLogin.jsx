@@ -21,8 +21,8 @@ export default function AdminLogin() {
     try {
       const response = await adminEndpoints.login({ email, password });
       const { token, user } = response.data;
-      localStorage.setItem("adminToken", token);
-      localStorage.setItem("adminUser", JSON.stringify(user));
+      sessionStorage.setItem("adminToken", token);
+      sessionStorage.setItem("adminUser", JSON.stringify(user));
       navigate("/admin/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed.");

@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1c3f6e 0%, #2471a3 60%, #1a5276 100%);
+  background: var(--brand-surface);
   font-family: "Segoe UI", sans-serif;
   position: relative;
   overflow: hidden;
@@ -29,10 +29,10 @@
 
 /* ── Card ── */
 .adm-login-card {
-  background: #fff;
-  border-radius: 16px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
   padding: 44px 40px 36px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--shadow-lg);
   text-align: center;
 }
 
@@ -48,42 +48,42 @@
   height: 78px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #e8eaf0;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  border: 3px solid var(--gray-200);
+  box-shadow: var(--shadow-md);
 }
 
 /* ── Badge ── */
 .adm-login-badge {
   display: inline-block;
-  background: #c0392b;
-  color: #fff;
-  font-size: 10px;
+  background: var(--navy-800);
+  color: var(--white);
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 3.5px;
   padding: 5px 18px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   margin-bottom: 14px;
 }
 
 /* ── Title ── */
 .adm-login-title {
-  font-size: 24px;
+  font-size: var(--fs-2xl);
   font-weight: 800;
-  color: #1a2340;
+  color: var(--navy-900);
   margin: 0 0 6px;
   letter-spacing: -0.3px;
 }
 
 .adm-login-sub {
-  font-size: 13px;
-  color: #8a94a8;
+  font-size: var(--fs-sm);
+  color: var(--gray-400);
   margin: 0 0 20px;
 }
 
 /* ── Divider ── */
 .adm-login-divider {
   height: 1px;
-  background: linear-gradient(to right, transparent, #e0e4ed, transparent);
+  background: var(--blue-50);
   margin-bottom: 22px;
 }
 
@@ -94,12 +94,9 @@
 
 /* Override button color for admin red */
 .adm-login-submit-btn {
-  background: #c0392b !important;
   margin-top: 4px;
 }
-.adm-login-submit-btn:hover:not(:disabled) {
-  background: #a93226 !important;
-}
+
 
 /* ── Footer / Back link ── */
 .adm-login-footer {
@@ -112,17 +109,129 @@
 .adm-back-btn {
   background: none;
   border: none;
-  color: #8a94a8;
-  font-size: 13px;
+  color: var(--gray-400);
+  font-size: var(--fs-sm);
   font-weight: 500;
   cursor: pointer;
   padding: 8px 20px;
-  border-radius: 8px;
-  transition: all 0.18s;
+  border-radius: var(--radius-md);
+  transition: all var(--transition);
   letter-spacing: 0.2px;
 }
 
 .adm-back-btn:hover {
-  background: #f4f6fb;
-  color: #1a2340;
+  background: var(--gray-100);
+  color: var(--navy-900);
+}
+
+/* ── Match the main portal login ── */
+.adm-login-wrapper {
+  max-width: 500px;
+}
+
+.adm-login-card {
+  padding: 2rem 2.5rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.adm-login-logo {
+  width: 62px;
+  height: 62px;
+  border: none;
+  box-shadow: none;
+}
+
+.adm-login-logo-wrap {
+  margin-top: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.adm-login-badge {
+  background: var(--danger);
+  color: var(--white);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 1.6px;
+  padding: 4px 14px;
+  margin-bottom: 0.75rem;
+}
+
+.adm-login-title {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  color: var(--blue-700);
+  letter-spacing: -0.5px;
+  margin: 0 0 0.35rem;
+}
+
+.adm-login-sub {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  color: var(--text-muted);
+  margin: 0 0 1.25rem;
+}
+
+.adm-login-divider {
+  background: var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.adm-login-form .form-group {
+  margin-bottom: 1.25rem;
+}
+
+.adm-login-form .form-group label {
+  color: var(--blue-700);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  margin-bottom: 0.35rem;
+}
+
+.adm-login-form .form-group input {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
+}
+
+.adm-login-form .form-group input:focus {
+  border-color: var(--blue-500);
+  box-shadow: var(--ring);
+}
+
+.adm-login-submit-btn {
+  width: 100%;
+  background: var(--brand-surface);
+  border: none;
+  color: var(--white);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 0.25rem;
+}
+
+.adm-login-submit-btn:hover:not(:disabled) {
+  background: var(--brand-surface);
+  filter: brightness(1.12);
+}
+
+.adm-login-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.adm-back-btn {
+  color: var(--blue-600);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+}
+
+.adm-back-btn:hover {
+  background: transparent;
+  color: var(--blue-700);
 }

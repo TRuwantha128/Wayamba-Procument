@@ -25,7 +25,7 @@ export const tecBoardRepository = {
     const result = await db.query(
       `SELECT id, user_id, specialization, designation, department, member_type, is_active, created_at, updated_at
        FROM tec_board_members
-       WHERE id = $1`,
+       WHERE id = $1 AND deleted_at IS NULL`,
       [memberId]
     );
     return result.rows[0] || null;
@@ -37,7 +37,7 @@ export const tecBoardRepository = {
               u.full_name, u.email
        FROM tec_board_members tbm
        JOIN users u ON tbm.user_id = u.id
-       WHERE tbm.is_active = TRUE
+       WHERE tbm.is_active = TRUE AND tbm.deleted_at IS NULL
        ORDER BY u.full_name ASC`
     );
     return result.rows;
@@ -49,6 +49,7 @@ export const tecBoardRepository = {
               tbm.is_active, u.full_name, u.email, u.role, u.status, tbm.created_at
        FROM tec_board_members tbm
        JOIN users u ON tbm.user_id = u.id
+       WHERE tbm.deleted_at IS NULL
        ORDER BY tbm.is_active DESC, u.full_name ASC`
     );
     return result.rows;
@@ -81,11 +82,72 @@ export const tecBoardRepository = {
     return result.rows[0] || null;
   },
 
+  async softDeleteMember(memberId) {
+    const result = await db.query(
+      `UPDATE tec_board_members
+       SET is_active = FALSE, deleted_at = NOW(), updated_at = NOW()
+       WHERE id = $1 AND deleted_at IS NULL
+       RETURNING id, user_id, member_type`,
+      [memberId]
+    );
+    const member = result.rows[0] || null;
+    if (member) {
+      await db.query(
+        `UPDATE users
+         SET status = 'deleted',
+             email = CONCAT('deleted.', id, '.', EXTRACT(EPOCH FROM NOW())::bigint, '.', email)
+         WHERE id = $1 AND status <> 'deleted'`,
+        [member.user_id]
+      );
+    }
+    return member;
+  },
+
+  async listCommitteeRoles() {
+    const result = await db.query(
+      `SELECT role_key, display_name, description
+       FROM system_roles
+       WHERE is_active = TRUE AND permissions::text ILIKE '%COMMITTEE_ACCESS%'
+       ORDER BY display_name ASC`
+    );
+    return result.rows;
+  },
+
+  async listCommitteeAccounts() {
+    const result = await db.query(
+      `SELECT u.id AS user_id, u.full_name, u.email, u.status AS account_status, u.role,
+              r.display_name AS role_label,
+              m.id AS member_id, m.specialization, m.designation, m.department,
+              m.member_type, m.is_active AS member_active
+       FROM users u
+       JOIN system_roles r ON r.role_key = u.role
+       LEFT JOIN tec_board_members m ON m.user_id = u.id AND m.deleted_at IS NULL
+       WHERE u.status <> 'deleted'
+         AND r.is_active = TRUE
+         AND r.permissions::text ILIKE '%COMMITTEE_ACCESS%'
+       ORDER BY u.full_name ASC`
+    );
+    return result.rows;
+  },
+
+  async findCommitteeAccount(userId) {
+    const rows = await this.listCommitteeAccounts();
+    return rows.find((r) => Number(r.user_id) === Number(userId)) || null;
+  },
+
+  async setUserActive(userId, active) {
+    const result = await db.query(
+      `UPDATE users SET status = $2 WHERE id = $1 RETURNING id, status`,
+      [userId, active ? "active" : "inactive"]
+    );
+    return result.rows[0] || null;
+  },
+
   async createSchedule(jobId, scheduleByUserId) {
     const result = await db.query(
       `INSERT INTO tec_schedules (job_id, schedule_sent_by, tec_decision_status)
        VALUES ($1, $2, 'PENDING')
-       RETURNING id, job_id, schedule_sent_by, schedule_sent_at, tec_decision_status, created_at`,
+       RETURNING id, job_id, schedule_sent_by, schedule_sent_at, tec_decision_status, round, created_at`,
       [jobId, scheduleByUserId]
     );
     return result.rows[0];
@@ -135,7 +197,16 @@ export const tecBoardRepository = {
   },
 
   async notifyTecMembers(tecScheduleId) {
-    const members = await this.listActiveMembers();
+    const result = await db.query(
+      `SELECT tbm.id, tbm.user_id, u.full_name, u.email
+       FROM tec_board_members tbm
+       JOIN users u ON tbm.user_id = u.id
+       WHERE tbm.is_active = TRUE AND tbm.deleted_at IS NULL
+         AND COALESCE(tbm.member_type, 'TEC_BOARD') = 'TEC_BOARD'
+         AND u.status = 'active'
+       ORDER BY u.full_name ASC`
+    );
+    const members = result.rows;
     for (const member of members) {
       await db.query(
         `INSERT INTO tec_schedule_notifications (tec_schedule_id, tec_member_id, is_read)
@@ -200,24 +271,25 @@ export const tecBoardRepository = {
     return result.rows;
   },
 
-  async saveItemDecision(tecScheduleId, purchaseRequestId, supplierId, decision, remarks) {
+  async saveItemDecision(tecScheduleId, requestItemId, supplierId, decision, remarks) {
     const result = await db.query(
-      `INSERT INTO tec_item_decisions (tec_schedule_id, purchase_request_id, supplier_id, decision, remarks)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (tec_schedule_id, purchase_request_id, supplier_id)
+      `INSERT INTO tec_item_decisions (tec_schedule_id, purchase_request_id, request_item_id, supplier_id, decision, remarks)
+       VALUES ($1, (SELECT purchase_request_id FROM request_items WHERE id = $2), $2, $3, $4, $5)
+       ON CONFLICT (tec_schedule_id, request_item_id, supplier_id)
        DO UPDATE SET decision = $4, remarks = $5, updated_at = NOW()
        RETURNING *`,
-      [tecScheduleId, purchaseRequestId, supplierId, decision, remarks]
+      [tecScheduleId, requestItemId, supplierId, decision, remarks]
     );
     return result.rows[0];
   },
 
   async getItemDecisionsBySchedule(tecScheduleId) {
     const result = await db.query(
-      `SELECT tid.*, s.name as supplier_name, pr.item_name
+      `SELECT tid.*, s.name as supplier_name, COALESCE(ri.item_name, pr.item_name) AS item_name
        FROM tec_item_decisions tid
        JOIN suppliers s ON tid.supplier_id = s.id
        JOIN purchase_requests pr ON tid.purchase_request_id = pr.id
+       LEFT JOIN request_items ri ON ri.id = tid.request_item_id
        WHERE tid.tec_schedule_id = $1`,
       [tecScheduleId]
     );
@@ -266,7 +338,8 @@ async getMemberDecisionsBySchedule(scheduleId) {
 
 async countActiveMembers() {
   const result = await db.query(
-    `SELECT COUNT(*) as count FROM tec_board_members WHERE is_active = TRUE`
+    `SELECT COUNT(*) as count FROM tec_board_members
+     WHERE is_active = TRUE AND deleted_at IS NULL AND COALESCE(member_type, 'TEC_BOARD') = 'TEC_BOARD'`
   );
   return parseInt(result.rows[0].count, 10);
 },

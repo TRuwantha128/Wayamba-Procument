@@ -95,6 +95,20 @@ export const authController = {
   }
 }),
 
+changePassword: asyncHandler(async (req, res) => {
+    const data = await authService.changePassword(
+      req.user.id,
+      req.body.currentPassword,
+      req.body.newPassword,
+    );
+    res.json(data);
+  }),
+
+  forgotPassword: asyncHandler(async (req, res) => {
+    const data = await authService.requestPasswordReset(req.body.email, req.body.note);
+    res.json(data);
+  }),
+
 registerAssistant: asyncHandler(async (req, res) => {
     const data = await authService.registerManageAssistant(req.user, req.body);
     res.status(201).json(data);
@@ -103,5 +117,10 @@ registerAssistant: asyncHandler(async (req, res) => {
   listManageAssistants: asyncHandler(async (req, res) => {
     const list = await authService.listManageAssistants(req.user);
     res.json(list);
+  }),
+
+  deleteManageAssistant: asyncHandler(async (req, res) => {
+    const data = await authService.deleteManageAssistant(req.user, Number(req.params.id));
+    res.json(data);
   }),
 };

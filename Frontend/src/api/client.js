@@ -18,8 +18,8 @@ api.interceptors.request.use((config) => {
     return config;
   }
 
-  const token = localStorage.getItem("token");
-  const user = localStorage.getItem("user");
+  const token = sessionStorage.getItem("token");
+  const user = sessionStorage.getItem("user");
 
   console.log("🔑 [REQUEST INTERCEPTOR]", {
     url: config.url,
@@ -30,11 +30,11 @@ api.interceptors.request.use((config) => {
   });
 
   if (!token) {
-    console.warn("⚠️  WARNING: No token in localStorage!");
-    console.log("📦 localStorage contents:", {
-      keys: Object.keys(localStorage),
-      token: localStorage.getItem("token") ? "exists" : "NOT FOUND",
-      user: localStorage.getItem("user") ? "exists" : "NOT FOUND",
+    console.warn("⚠️  WARNING: No token in sessionStorage!");
+    console.log("📦 sessionStorage contents:", {
+      keys: Object.keys(sessionStorage),
+      token: sessionStorage.getItem("token") ? "exists" : "NOT FOUND",
+      user: sessionStorage.getItem("user") ? "exists" : "NOT FOUND",
     });
   } else {
     config.headers.Authorization = `Bearer ${token}`;
@@ -90,8 +90,8 @@ api.interceptors.response.use(
     window.location.pathname.startsWith(p)
   );
   if (!isPublicPath) {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
     window.location.href = "/login";
   }
 }

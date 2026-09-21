@@ -9,12 +9,21 @@ export const adminRepository = {
     const params = [];
     if (status) {
       params.push(status);
-      conditions.push(`status = $${params.length}`);
+      conditions.push(`u.status = $${params.length}`);
     }
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    // Permissions belong to the role, not the user row, so they are joined in
+    // here: callers such as the workflow-route requester picker need to know
+    // which accounts may actually submit requests.
     const { rows } = await query(
-      `SELECT id, full_name, email, role, faculty, department, status, is_admin, created_at
-       FROM users ${where} ORDER BY created_at DESC`,
+      `SELECT u.id, u.full_name, u.email, u.role, u.faculty, u.department,
+              u.status, u.is_admin, u.created_at, u.must_change_password,
+              COALESCE(r.permissions, '[]'::jsonb) AS permissions
+       FROM users u
+       LEFT JOIN system_roles r ON r.role_key = u.role
+       ${where}
+       ORDER BY u.created_at DESC`,
       params
     );
     return rows;
@@ -42,6 +51,40 @@ export const adminRepository = {
     const { rows } = await query(
       `SELECT * FROM users WHERE email = $1 AND is_admin = true`,
       [email.toLowerCase()]
+    );
+    return rows[0] || null;
+  },
+
+  // ── Password reset requests ───────────────────────────────────────
+
+  async getPasswordResetRequests() {
+    const { rows } = await query(
+      `SELECT p.id, p.user_id, p.note, p.created_at,
+              u.full_name AS user_name, u.email AS user_email, u.role, u.faculty, u.department, u.status
+       FROM password_reset_requests p
+       JOIN users u ON u.id = p.user_id
+       WHERE p.status = 'pending'
+       ORDER BY p.created_at DESC`
+    );
+    return rows;
+  },
+
+  async resolvePasswordResetRequests(userId, adminId) {
+    await query(
+      `UPDATE password_reset_requests
+          SET status = 'resolved', resolved_at = NOW(), resolved_by = $2
+        WHERE user_id = $1 AND status = 'pending'`,
+      [userId, adminId]
+    );
+  },
+
+  async dismissPasswordResetRequest(id, adminId) {
+    const { rows } = await query(
+      `UPDATE password_reset_requests
+          SET status = 'dismissed', resolved_at = NOW(), resolved_by = $2
+        WHERE id = $1 AND status = 'pending'
+        RETURNING id, user_id`,
+      [id, adminId]
     );
     return rows[0] || null;
   },
@@ -245,6 +288,37 @@ async countUsersByRole(roleKey) {
 
   // ── Stats ─────────────────────────────────────────────────────────
 
+  // ── System settings ─────────────────────────────────────────────
+  async getAllSettings() {
+    const { rows } = await query(
+      `SELECT setting_key, setting_value, description, updated_at
+       FROM system_settings ORDER BY setting_key ASC`
+    );
+    return rows;
+  },
+
+  async getSetting(key) {
+    const { rows } = await query(
+      `SELECT setting_value FROM system_settings WHERE setting_key = $1`,
+      [key]
+    );
+    return rows[0]?.setting_value ?? null;
+  },
+
+  async updateSetting(key, value, updatedBy) {
+    const { rows } = await query(
+      `INSERT INTO system_settings (setting_key, setting_value, updated_by, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (setting_key) DO UPDATE
+         SET setting_value = EXCLUDED.setting_value,
+             updated_by    = EXCLUDED.updated_by,
+             updated_at    = NOW()
+       RETURNING setting_key, setting_value, updated_at`,
+      [key, String(value), updatedBy || null]
+    );
+    return rows[0];
+  },
+
   async getStats() {
     const [users, pending, faculties, roles, requests] = await Promise.all([
       query(`SELECT COUNT(*) FROM users WHERE is_admin = false`),
@@ -272,27 +346,158 @@ async countUsersByRole(roleKey) {
     );
   },
 
-  async getAuditLog(limit = 100) {
-    const { rows } = await query(
-      `SELECT l.*, u.full_name AS admin_name, u.email AS admin_email
-       FROM admin_audit_log l
-       LEFT JOIN users u ON u.id = l.admin_id
-       ORDER BY l.created_at DESC LIMIT $1`,
-      [limit]
-    );
-    return rows;
+  async getAuditLog({ source = "admin", search, action, actorId, from, to, limit = 50, offset = 0 } = {}) {
+    const adminFeed = `
+      SELECT 'a' || l.id AS key, l.admin_id AS actor_id, u.full_name AS actor_name, u.email AS actor_email,
+             l.action, l.target_type, l.target_id, NULL::text AS target_ref,
+             l.details, l.created_at
+      FROM admin_audit_log l
+      LEFT JOIN users u ON u.id = l.admin_id`;
+
+    const activityFeed = `
+      SELECT 'r' || pr.id AS key, pr.requester_id AS actor_id, u.full_name AS actor_name, u.email AS actor_email,
+             'REQUEST_SUBMITTED'::text AS action, 'request'::text AS target_type, pr.id AS target_id, pr.request_id AS target_ref,
+             jsonb_build_object('item', pr.item_name, 'track', pr.procurement_method,
+                                'funding', pr.funding_source, 'department', pr.department) AS details,
+             pr.created_at
+      FROM purchase_requests pr
+      LEFT JOIN users u ON u.id = pr.requester_id
+      UNION ALL
+      SELECT 'p' || a.id, a.approver_id, u.full_name, u.email,
+             'REQUEST_' || a.decision, 'request', pr.id, pr.request_id,
+             jsonb_build_object('approver_role', a.approver_role, 'comments', a.comments),
+             a.decided_at
+      FROM approvals a
+      JOIN purchase_requests pr ON pr.id = a.purchase_request_id
+      LEFT JOIN users u ON u.id = a.approver_id
+      WHERE a.decided_at IS NOT NULL AND a.decision <> 'PENDING'
+      UNION ALL
+      SELECT 's' || s.id, s.checker_id, u.full_name, u.email,
+             'SPEC_' || s.decision, 'request', pr.id, pr.request_id,
+             jsonb_build_object('notes', s.review_notes),
+             s.created_at
+      FROM specification_reviews s
+      JOIN purchase_requests pr ON pr.id = s.purchase_request_id
+      LEFT JOIN users u ON u.id = s.checker_id`;
+
+    const feed = `WITH feed AS (${source === "activity" ? activityFeed : adminFeed})`;
+
+    const where = [];
+    const params = [];
+    const add = (sql, value) => { params.push(value); where.push(sql.replace("?", `$${params.length}`)); };
+
+    if (search) {
+      params.push(`%${search}%`, String(search).replace(/^#/, ""));
+      const like = `$${params.length - 1}`;
+      const exact = `$${params.length}`;
+      where.push(`(f.action ILIKE ${like} OR f.actor_name ILIKE ${like} OR f.actor_email ILIKE ${like}
+                   OR f.target_type ILIKE ${like} OR f.target_ref ILIKE ${like}
+                   OR f.details::text ILIKE ${like} OR f.target_id::text = ${exact})`);
+    }
+    if (action)  add(`f.action = ?`, action);
+    if (actorId) add(`f.actor_id = ?`, actorId);
+    if (from)    add(`f.created_at >= ?::date`, from);
+    if (to)      add(`f.created_at < (?::date + INTERVAL '1 day')`, to);
+
+    const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+    const [list, count, actions, actors] = await Promise.all([
+      query(`${feed} SELECT f.* FROM feed f ${whereSql}
+             ORDER BY f.created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+            [...params, limit, offset]),
+      query(`${feed} SELECT COUNT(*)::int AS total FROM feed f ${whereSql}`, params),
+      query(`${feed} SELECT action, COUNT(*)::int AS count FROM feed GROUP BY action ORDER BY action`),
+      query(`${feed} SELECT actor_id AS id, MAX(actor_name) AS name, COUNT(*)::int AS count
+             FROM feed WHERE actor_id IS NOT NULL GROUP BY actor_id ORDER BY MAX(actor_name)`),
+    ]);
+
+    return {
+      log: list.rows,
+      total: count.rows[0].total,
+      actions: actions.rows,
+      actors: actors.rows,
+    };
   },
 
   // ── All Requests (admin view) ─────────────────────────────────────
 
   async getAllRequests() {
     const { rows } = await query(
-      `SELECT r.*, u.full_name AS requester_name, u.faculty
+      `SELECT r.id, r.request_id, r.status, r.procurement_method, r.funding_source, r.item_type,
+              r.department, r.required_date, r.created_at, r.updated_at,
+              u.full_name AS requester_name, u.email AS requester_email,
+              COALESCE(NULLIF(r.faculty, ''), u.faculty) AS faculty,
+              COALESCE(it.item_count, 1)::int AS item_count,
+              COALESCE(it.first_item, r.item_name) AS item_name,
+              COALESCE(it.total_cost, r.estimated_cost) AS total_cost,
+              ca.approver_name AS current_approver_name,
+              ca.approver_role AS current_approver_role,
+              ap.approved_count, ap.step_count,
+              j.job_number, j.status AS job_status, cl.full_name AS clerk_name
        FROM purchase_requests r
        LEFT JOIN users u ON u.id = r.requester_id
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*) AS item_count,
+                (ARRAY_AGG(ri.item_name ORDER BY ri.id))[1] AS first_item,
+                SUM(ri.estimated_cost) AS total_cost
+         FROM request_items ri WHERE ri.purchase_request_id = r.id
+         HAVING COUNT(*) > 0
+       ) it ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT au.full_name AS approver_name, a.approver_role
+         FROM approvals a LEFT JOIN users au ON au.id = a.approver_id
+         WHERE a.purchase_request_id = r.id AND a.decision = 'PENDING' AND a.is_active
+         ORDER BY a.approval_order LIMIT 1
+       ) ca ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*) FILTER (WHERE a.decision = 'APPROVED')::int AS approved_count,
+                COUNT(*)::int AS step_count
+         FROM approvals a WHERE a.purchase_request_id = r.id
+       ) ap ON TRUE
+       LEFT JOIN jobs j ON j.purchase_request_id = r.id
+       LEFT JOIN users cl ON cl.id = j.assigned_clerk_id
        ORDER BY r.created_at DESC`
     );
     return rows;
+  },
+
+  async getRequestDetail(id) {
+    const { rows } = await query(
+      `SELECT r.*, u.full_name AS requester_name, u.email AS requester_email,
+              COALESCE(NULLIF(r.faculty, ''), u.faculty) AS faculty,
+              sc.full_name AS spec_checker_name
+       FROM purchase_requests r
+       LEFT JOIN users u ON u.id = r.requester_id
+       LEFT JOIN users sc ON sc.id = r.specification_checker_id
+       WHERE r.id = $1`,
+      [id]
+    );
+    if (!rows[0]) return null;
+
+    const [items, approvals, reviews, job, files] = await Promise.all([
+      query(`SELECT id, item_name, item_type, quantity, estimated_cost
+             FROM request_items WHERE purchase_request_id = $1 ORDER BY id`, [id]),
+      query(`SELECT a.id, a.approver_role, a.decision, a.comments, a.decided_at, a.is_active,
+                    a.approval_order, a.created_at, u.full_name AS approver_name
+             FROM approvals a LEFT JOIN users u ON u.id = a.approver_id
+             WHERE a.purchase_request_id = $1 ORDER BY a.approval_order, a.id`, [id]),
+      query(`SELECT s.id, s.decision, s.review_notes, s.created_at, u.full_name AS checker_name
+             FROM specification_reviews s LEFT JOIN users u ON u.id = s.checker_id
+             WHERE s.purchase_request_id = $1 ORDER BY s.created_at`, [id]),
+      query(`SELECT j.job_number, j.procurement_method, j.status, j.created_at, u.full_name AS clerk_name
+             FROM jobs j LEFT JOIN users u ON u.id = j.assigned_clerk_id
+             WHERE j.purchase_request_id = $1`, [id]),
+      query(`SELECT COUNT(*)::int AS count FROM request_attachments WHERE purchase_request_id = $1`, [id]),
+    ]);
+
+    return {
+      ...rows[0],
+      items: items.rows,
+      approvals: approvals.rows,
+      spec_reviews: reviews.rows,
+      job: job.rows[0] || null,
+      attachment_count: files.rows[0].count,
+    };
   },
 
   // ── Item Catalog ──────────────────────────────────────────────────
@@ -429,7 +634,9 @@ async getAllCustomWorkflows() {
                 ) ORDER BY s.step_order
               ) FILTER (WHERE s.id IS NOT NULL),
               '[]'
-            ) AS steps
+            ) AS steps,
+            w.procurement_method, w.min_cost, w.max_cost,
+            w.terminal_stage, w.priority
      FROM custom_workflows w
      JOIN users u ON u.id = w.requester_id
      LEFT JOIN custom_workflow_steps s ON s.workflow_id = w.id
@@ -440,14 +647,46 @@ async getAllCustomWorkflows() {
   return rows;
 },
 
-async saveCustomWorkflow(requester_id, item_type, approverIds) {
-  const { rows } = await query(
-    `INSERT INTO custom_workflows (requester_id, item_type)
-     VALUES ($1, $2)
-     ON CONFLICT (requester_id, item_type) DO UPDATE SET is_active = TRUE, updated_at = NOW()
-     RETURNING *`,
-    [requester_id, item_type]
+async saveCustomWorkflow(requester_id, item_type, approverIds, options = {}) {
+  const {
+    procurement_method = null,
+    min_cost           = null,
+    max_cost           = null,
+    terminal_stage     = 'SUPPLY_BRANCH',
+    priority           = 0,
+  } = options;
+
+  // One route per (requester, item type, track). Matched manually rather
+  // than with ON CONFLICT because the uniqueness is enforced by an
+  // expression index (COALESCE on a nullable column).
+  const existing = await query(
+    `SELECT id FROM custom_workflows
+     WHERE requester_id = $1
+       AND COALESCE(item_type, '*') = COALESCE($2, '*')
+       AND COALESCE(procurement_method, '') = COALESCE($3, '')
+     LIMIT 1`,
+    [requester_id, item_type, procurement_method]
   );
+
+  let rows;
+  if (existing.rows.length > 0) {
+    ({ rows } = await query(
+      `UPDATE custom_workflows
+       SET is_active = TRUE, min_cost = $2, max_cost = $3,
+           terminal_stage = $4, priority = $5, updated_at = NOW()
+       WHERE id = $1 RETURNING *`,
+      [existing.rows[0].id, min_cost, max_cost, terminal_stage, priority]
+    ));
+  } else {
+    ({ rows } = await query(
+      `INSERT INTO custom_workflows
+         (requester_id, item_type, procurement_method, min_cost, max_cost, terminal_stage, priority)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [requester_id, item_type, procurement_method, min_cost, max_cost, terminal_stage, priority]
+    ));
+  }
+
   const workflow = rows[0];
   await query(`DELETE FROM custom_workflow_steps WHERE workflow_id = $1`, [workflow.id]);
   for (let i = 0; i < approverIds.length; i++) {
@@ -462,6 +701,50 @@ async saveCustomWorkflow(requester_id, item_type, approverIds) {
 async deleteCustomWorkflow(id) {
   await query(`DELETE FROM custom_workflow_steps WHERE workflow_id = $1`, [id]);
   await query(`DELETE FROM custom_workflows WHERE id = $1`, [id]);
+},
+
+/**
+ * Picks the workflow route that best fits a request.
+ *
+ * A condition column set to NULL means "any", so a route with no conditions
+ * behaves exactly as routes did before this existed. Where several routes
+ * match, the most specific wins: explicit priority first, then a route that
+ * names a procurement method over one that does not, then a narrower cost
+ * band. That ordering is what lets an admin add
+ *   "SQ, up to 200000" -> urgent chain
+ * alongside the requester's existing catch-all route without editing it.
+ */
+async findMatchingWorkflow({ requesterId, itemType, procurementMethod = null, totalCost = 0 }) {
+  const { rows } = await query(
+    `SELECT id, terminal_stage, procurement_method, min_cost, max_cost, priority
+     FROM custom_workflows
+     WHERE requester_id = $1
+       AND (item_type IS NULL OR item_type = $2)
+       AND is_active    = TRUE
+       AND (procurement_method IS NULL OR procurement_method = $3)
+       AND (min_cost IS NULL OR $4 >= min_cost)
+       AND (max_cost IS NULL OR $4 <= max_cost)
+     ORDER BY priority DESC,
+              (procurement_method IS NOT NULL) DESC,
+              (max_cost IS NOT NULL) DESC,
+              (item_type IS NOT NULL) DESC,
+              id ASC
+     LIMIT 1`,
+    [requesterId, itemType, procurementMethod, totalCost]
+  );
+  return rows[0] || null;
+},
+
+async getWorkflowStepsById(workflowId) {
+  const { rows } = await query(
+    `SELECT s.approver_id AS id, u.role, s.step_type, s.step_label, s.step_order
+     FROM custom_workflow_steps s
+     JOIN users u ON u.id = s.approver_id
+     WHERE s.workflow_id = $1
+     ORDER BY s.step_order ASC`,
+    [workflowId]
+  );
+  return rows;
 },
 
 async getCustomWorkflowSteps(requesterId, itemType) {

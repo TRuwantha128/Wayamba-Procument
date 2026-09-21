@@ -73,6 +73,12 @@ const result = await quotationService.saveQuotationEntry(
   }
 }),
 
+  deleteDocument: asyncHandler(async (req, res) => {
+    const { jobId, docId } = req.params;
+    const result = await quotationService.deleteDocument(Number(jobId), Number(docId));
+    res.json(result);
+  }),
+
   serveDocument: asyncHandler(async (req, res) => {
     await quotationService.serveDocument(Number(req.params.docId), res);
   }),

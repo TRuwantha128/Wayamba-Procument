@@ -1,0 +1,10 @@
+[Unit]
+Description=Procurement System - automatic restore test
+After=postgresql.service procurement-backup-nightly.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/procurement-backup/bin/restore-test.sh
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=6h

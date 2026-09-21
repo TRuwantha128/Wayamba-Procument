@@ -64,7 +64,7 @@ export default function AdminItemTypeApprovers() {
         <div className="adm-panel-header">
           <div>
             <h3>🔀 Item Type → Approver Routing</h3>
-            <p style={{ fontSize: 12, color: "#888", margin: "4px 0 0" }}>
+            <p style={{ fontSize: 12, color: "var(--gray-400)", margin: "4px 0 0" }}>
               Configure which role approves each item type before going to Dean
             </p>
           </div>
@@ -97,11 +97,11 @@ export default function AdminItemTypeApprovers() {
                     </span>
                   </td>
                   <td>
-                    <code style={{ background: "#f0f0f0", padding: "2px 8px", borderRadius: 4, fontSize: 12 }}>
+                    <code style={{ background: "var(--gray-100)", padding: "2px 8px", borderRadius: 4, fontSize: 12 }}>
                       {row.approver_role}
                     </code>
                   </td>
-                  <td style={{ color: "#888", fontSize: 13 }}>{row.description || "—"}</td>
+                  <td style={{ color: "var(--gray-400)", fontSize: 13 }}>{row.description || "—"}</td>
                   <td>
                     <span className={`adm-badge-tag ${row.is_active ? "adm-green" : "adm-gray"}`}>
                       {row.is_active ? "Active" : "Inactive"}
@@ -120,34 +120,34 @@ export default function AdminItemTypeApprovers() {
 
         {/* Flow diagram */}
         {config.length > 0 && (
-          <div style={{ marginTop: 20, padding: "14px 18px", background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", letterSpacing: 1, marginBottom: 10, textTransform: "uppercase" }}>
+          <div style={{ marginTop: 20, padding: "14px 18px", background: "var(--gray-50)", borderRadius: 10, border: "1px solid var(--gray-200)" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--gray-400)", letterSpacing: 1, marginBottom: 10, textTransform: "uppercase" }}>
               Current Approval Flow
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 13 }}>
-              <span style={{ background: "#dbeafe", color: "#1d4ed8", padding: "4px 10px", borderRadius: 6, fontWeight: 600 }}>
+              <span style={{ background: "var(--blue-100)", color: "var(--blue-700)", padding: "4px 10px", borderRadius: 6, fontWeight: 600 }}>
                 Requester
               </span>
-              <span style={{ color: "#94a3b8" }}>→</span>
+              <span style={{ color: "var(--gray-400)" }}>→</span>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 {config.filter((c) => c.is_active).map((c) => (
                   <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ background: c.item_type === "IT" ? "#dbeafe" : "#dcfce7", color: c.item_type === "IT" ? "#1d4ed8" : "#15803d", padding: "3px 8px", borderRadius: 5, fontSize: 12, fontWeight: 600 }}>
+                    <span style={{ background: c.item_type === "IT" ? "var(--blue-100)" : "var(--success-bg)", color: c.item_type === "IT" ? "var(--blue-700)" : "var(--success)", padding: "3px 8px", borderRadius: 5, fontSize: 12, fontWeight: 600 }}>
                       {c.item_type} items
                     </span>
-                    <span style={{ color: "#94a3b8", fontSize: 11 }}>→</span>
-                    <span style={{ background: "#fef3c7", color: "#92400e", padding: "3px 8px", borderRadius: 5, fontSize: 12, fontWeight: 600 }}>
+                    <span style={{ color: "var(--gray-400)", fontSize: 11 }}>→</span>
+                    <span style={{ background: "var(--warning-bg)", color: "var(--warning)", padding: "3px 8px", borderRadius: 5, fontSize: 12, fontWeight: 600 }}>
                       {c.approver_role}
                     </span>
                   </div>
                 ))}
               </div>
-              <span style={{ color: "#94a3b8" }}>→</span>
-              <span style={{ background: "#dcfce7", color: "#15803d", padding: "4px 10px", borderRadius: 6, fontWeight: 600 }}>
+              <span style={{ color: "var(--gray-400)" }}>→</span>
+              <span style={{ background: "var(--success-bg)", color: "var(--success)", padding: "4px 10px", borderRadius: 6, fontWeight: 600 }}>
                 Dean
               </span>
-              <span style={{ color: "#94a3b8" }}>→</span>
-              <span style={{ background: "#f0fdf4", color: "#15803d", padding: "4px 10px", borderRadius: 6, fontWeight: 600 }}>
+              <span style={{ color: "var(--gray-400)" }}>→</span>
+              <span style={{ background: "var(--success-bg)", color: "var(--success)", padding: "4px 10px", borderRadius: 6, fontWeight: 600 }}>
                 Supply Branch
               </span>
             </div>
@@ -169,7 +169,7 @@ export default function AdminItemTypeApprovers() {
                 placeholder="e.g. IT, NON_IT, LAB_EQUIPMENT"
                 disabled={!!editing}
               />
-              <small style={{ color: "#888", fontSize: 11 }}>
+              <small style={{ color: "var(--gray-400)", fontSize: 11 }}>
                 Use IT, NON_IT, or any future type you define
               </small>
             </div>
@@ -229,7 +229,7 @@ export default function AdminItemTypeApprovers() {
       {toast && (
         <div style={{
           position: "fixed", bottom: 24, right: 24,
-          background: "#1a1a2e", color: "#fff",
+          background: "var(--gray-900)", color: "var(--white)",
           padding: "10px 20px", borderRadius: 8,
           fontSize: 13, fontWeight: 600,
           boxShadow: "0 4px 20px rgba(0,0,0,0.25)",

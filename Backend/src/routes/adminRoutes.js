@@ -2,6 +2,7 @@ import { Router } from "express";
 import { adminController } from "../controllers/adminController.js";
 import { adminRepository } from "../repositories/adminRepository.js";
 import { authenticate } from "../middleware/auth.js";
+import { backupController } from "../controllers/backupController.js";
 
 const router = Router();
 
@@ -57,11 +58,28 @@ router.get("/roles/public", async (req, res) => {
   }
 });
 
+// Read-only feature switches. Public because the main app navbar needs to
+// know whether a feature is on before the user does anything.
+router.get("/settings/public", async (req, res) => {
+  try {
+    const settings = await adminRepository.getAllSettings();
+    const map = {};
+    for (const s of settings) map[s.setting_key] = s.setting_value;
+    res.json({ settings: map });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // ── PROTECTED routes (JWT + is_admin required) ────────────────────
 router.use(authenticate, isAdmin);
 
 // Stats
 router.get("/stats",                        adminController.getStats);
+
+// ── System settings ───────────────────────────────────────────────
+router.get("/settings",                     adminController.getSettings);
+router.put("/settings/:key",                adminController.updateSetting);
 
 // Accounts
 router.get("/accounts",                     adminController.getAccounts);
@@ -69,6 +87,11 @@ router.put("/accounts/:id/approve",         adminController.approveAccount);
 router.put("/accounts/:id/reject",          adminController.rejectAccount);
 router.put("/accounts/:id/deactivate",      adminController.deactivateAccount);
 router.put("/accounts/:id/activate",        adminController.activateAccount);
+router.post("/accounts/:id/reset-password", adminController.resetPassword);
+
+// Password reset requests
+router.get("/password-requests",            adminController.getPasswordRequests);
+router.put("/password-requests/:id/dismiss", adminController.dismissPasswordRequest);
 
 // Reminders
 router.get("/reminders",                    adminController.getReminders);
@@ -122,9 +145,17 @@ router.put("/item-type-approvers/:id",                  adminController.updateIt
 
 // All requests (read-only)
 router.get("/requests",                     adminController.getAllRequests);
+router.get("/requests/:id",                 adminController.getRequestDetail);
 
 // Audit log
 router.get("/audit-log",                    adminController.getAuditLog);
+
+// Backup & recovery (status only; the web app never runs shell commands)
+router.get("/backups",                      backupController.status);
+router.post("/backups/request",             backupController.request);
+router.post("/backups/request/:id/cancel",  backupController.cancel);
+router.get("/backups/schedule",             backupController.schedule);
+router.put("/backups/schedule",             backupController.updateSchedule);
 router.get("/custom-workflows", adminController.getCustomWorkflows);
 router.post("/custom-workflows", adminController.saveCustomWorkflow);
 router.delete("/custom-workflows/:id", adminController.deleteCustomWorkflow);

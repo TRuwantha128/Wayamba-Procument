@@ -1,54 +1,59 @@
-request-submission-page {
+.request-submission-page {
   width: 100%;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-8) var(--page-pad) var(--space-12);
+  box-sizing: border-box;
 }
 
 .submission-page-title {
-  text-align: left;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: normal;
-  margin: 0 0 1.5rem 0;
-  padding: 2rem 2.5rem 0;
+  text-align: center;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-6);
+  padding: 0;
 }
 
 .request-submission {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 2.5rem 3rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
   box-sizing: border-box;
 }
 
 .request-submission .card {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 0;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
-  border: 1px solid #e2e8f0;
-  margin-bottom: 1.25rem;
-  background: #ffffff;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--gray-200);
+  margin-bottom: var(--space-6);
+  background: var(--white);
   overflow: hidden;
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--transition);
 }
 
 .request-submission .card:hover {
-  box-shadow: 0 6px 24px rgba(37, 99, 235, 0.10), 0 1px 4px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--shadow-lg);
 }
 
 .item-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  min-height: 52px;
+  padding: var(--space-3) var(--space-5);
+  background: var(--brand-surface);
 }
 
 .item-section-header h2 {
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   margin: 0;
-  color: #ffffff !important;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  color: var(--white) !important;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .card-body {
@@ -56,18 +61,21 @@ request-submission-page {
 }
 
 .form-section-header {
-  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
-  padding: 0.75rem 1.5rem;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  background: var(--brand-surface);
+  padding: var(--space-3) var(--space-5);
   margin: 0 -2rem 1.5rem;
 }
 
 .form-section-header h2 {
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
   margin: 0;
-  color: #ffffff !important;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  color: var(--white) !important;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .card-body .form-section-header:first-child {
@@ -78,13 +86,13 @@ request-submission-page {
 .remove-item-btn {
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #ffffff;
+  color: var(--white);
   padding: 0.3rem 0.85rem;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  transition: all 0.18s ease;
+  transition: all var(--transition);
 }
 
 .remove-item-btn:hover {
@@ -100,14 +108,14 @@ request-submission-page {
 
 .add-item-btn {
   background: none;
-  border: 2px dashed #93c5fd;
-  color: #2563eb;
+  border: 2px dashed var(--info-border);
+  color: var(--blue-600);
   padding: 0.8rem 1.5rem;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--fs-base);
   font-weight: 600;
-  transition: all 0.18s ease;
+  transition: all var(--transition);
   width: 100%;
   display: flex;
   align-items: center;
@@ -115,15 +123,15 @@ request-submission-page {
 }
 
 .add-item-btn:hover {
-  background: #eff6ff;
-  border-color: #3b82f6;
-  color: #1d4ed8;
+  background: var(--blue-50);
+  border-color: var(--blue-500);
+  color: var(--blue-700);
 }
 
 .form-section {
   margin-bottom: 1.5rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--gray-100);
 }
 
 .form-section:last-of-type {
@@ -150,7 +158,7 @@ request-submission-page {
   justify-content: center;
   margin-top: 2rem;
   padding-top: 2rem;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--gray-100);
 }
 
 /* ═══════════════════════════════════════
@@ -175,8 +183,11 @@ request-submission-page {
 }
 
 .confirm-modal {
-  background: #ffffff;
-  border-radius: 20px;
+  background: var(--white);
+  /* A pill radius (999px) gets clamped by the browser to roughly half the
+     modal's height, turning it into a rounded blob and clipping the content
+     that falls outside the curve. A normal card radius keeps it a box. */
+  border-radius: var(--radius-lg);
   width: 92%;
   max-width: 680px;
   max-height: 92dvh;
@@ -184,7 +195,7 @@ request-submission-page {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 32px 80px rgba(10, 18, 38, 0.28);
+  box-shadow: var(--shadow-lg);
   animation: modalIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -194,15 +205,17 @@ request-submission-page {
 }
 
 .confirm-modal-header {
-  background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+  /* Same navy as every other section header in the system (--brand-surface),
+     instead of the standalone bright blue this modal used to carry. */
+  background: var(--brand-surface);
   padding: 1.25rem 2rem;
   flex-shrink: 0;
 }
 
 .confirm-modal-header h2 {
   margin: 0 0 0.2rem 0;
-  color: #ffffff;
-  font-size: 1.1rem;
+  color: var(--white);
+  font-size: var(--fs-lg);
   font-weight: 800;
   letter-spacing: -0.2px;
 }
@@ -210,7 +223,7 @@ request-submission-page {
 .confirm-modal-header p {
   margin: 0;
   color: rgba(255,255,255,0.6);
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 
 .confirm-modal-body {
@@ -224,15 +237,15 @@ request-submission-page {
 }
 
 .confirm-block {
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .confirm-block-title {
   padding: 0.55rem 1rem;
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.8px;
@@ -242,8 +255,8 @@ request-submission-page {
 }
 
 .confirm-block:nth-child(1) .confirm-block-title {
-  background: linear-gradient(90deg, #1e3a5f, #2563eb);
-  color: #ffffff;
+  background: var(--brand-surface-solid);
+  color: var(--white);
   border-bottom: none;
 }
 
@@ -252,14 +265,14 @@ request-submission-page {
   width: 3px;
   height: 11px;
   background: rgba(255,255,255,0.5);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   display: inline-block;
   flex-shrink: 0;
 }
 
 .confirm-block:nth-child(2) .confirm-block-title {
-  background: linear-gradient(90deg, #0f766e, #0d9488);
-  color: #ffffff;
+  background: var(--success-solid);
+  color: var(--white);
   border-bottom: none;
 }
 
@@ -268,8 +281,78 @@ request-submission-page {
   width: 3px;
   height: 11px;
   background: rgba(255,255,255,0.5);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Label and chips share one line so the extra row costs as little vertical
+   space as possible — the confirm modal has to stay inside one screen. */
+.confirm-detail-cell--docs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+
+.confirm-detail-cell--docs .confirm-detail-label {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.confirm-docs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+/* Matches the attachment rows on the form itself: white surface, soft
+   border, dark filename, muted scope tag. Kept neutral so it doesn't
+   compete with the blue IT Equipment badge in the items table below. */
+.confirm-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.28rem 0.55rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+.confirm-doc-chip-icon {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+/* The filename truncates instead of stretching the chip across the row —
+   long official document names would otherwise break the grid layout.
+   The full name stays available on hover via the title attribute. */
+.confirm-doc-chip-name {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm-doc-chip em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  color: var(--gray-500);
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+  padding: 0.1rem 0.4rem;
   flex-shrink: 0;
 }
 
@@ -280,8 +363,8 @@ request-submission-page {
 
 .confirm-detail-cell {
   padding: 0.8rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  border-right: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--gray-100);
+  border-right: 1px solid var(--gray-100);
 }
 
 .confirm-detail-cell:nth-child(even):not(.confirm-detail-cell--full) {
@@ -295,22 +378,20 @@ request-submission-page {
 }
 
 .confirm-detail-cell:nth-child(odd) {
-  border-right: 1px solid #f1f5f9;
+  border-right: 1px solid var(--gray-100);
 }
 
 .confirm-detail-label {
-  font-size: 0.67rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  color: var(--gray-400);
   margin-bottom: 0.22rem;
 }
 
 .confirm-detail-value {
-  font-size: 0.88rem;
+  font-size: var(--fs-base);
   font-weight: 600;
-  color: #1e293b;
+  color: var(--gray-800);
   line-height: 1.5;
   word-break: break-word;
 }
@@ -322,20 +403,20 @@ request-submission-page {
 .confirm-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.855rem;
+  font-size: var(--fs-sm);
   min-width: 400px;
 }
 
 .confirm-table th {
-  background: #f8fafc;
-  color: #475569;
+  background: var(--gray-50);
+  color: var(--gray-600);
   font-weight: 700;
   padding: 0.6rem 1rem;
   text-align: left;
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.6px;
   text-transform: uppercase;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--gray-200);
 }
 
 .confirm-table th:last-child {
@@ -343,14 +424,14 @@ request-submission-page {
 }
 
 .confirm-table tbody tr:hover td {
-  background: #f0fdf4;
-  transition: background 0.12s ease;
+  background: var(--success-bg);
+  transition: background var(--transition);
 }
 
 .confirm-table td {
   padding: 0.7rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  color: #334155;
+  border-bottom: 1px solid var(--gray-100);
+  color: var(--gray-700);
 }
 
 .confirm-table tbody tr:last-child td {
@@ -358,27 +439,26 @@ request-submission-page {
 }
 
 .confirm-table tfoot tr {
-  background: linear-gradient(90deg, #ecfdf5, #d1fae5);
+  background: var(--success-bg);
 }
 
 .confirm-table tfoot td {
   padding: 0.75rem 1rem;
-  border-top: 2px solid #6ee7b7;
+  border-top: 2px solid var(--success-border);
 }
 
 .total-label {
   text-align: right;
   font-weight: 800;
-  color: #065f46;
-  font-size: 1rem;
+  color: var(--success);
+  font-size: var(--fs-md);
   padding-right: 1rem;
-  letter-spacing: 0.2px;
 }
 
 .total-value {
   font-weight: 800;
-  color: #065f46;
-  font-size: 0.95rem;
+  color: var(--success);
+  font-size: var(--fs-base);
   white-space: nowrap;
   text-align: right;
 }
@@ -387,27 +467,27 @@ request-submission-page {
   display: inline-flex;
   align-items: center;
   padding: 0.18rem 0.55rem;
-  border-radius: 100px;
-  font-size: 0.68rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.3px;
   white-space: nowrap;
 }
 
-.type-badge.it    { background: #dbeafe; color: #1d4ed8; }
-.type-badge.non-it { background: #d1fae5; color: #065f46; }
+.type-badge.it    { background: var(--blue-100); color: var(--blue-700); }
+.type-badge.non-it { background: var(--success-border); color: var(--success); }
 
 .cost-value {
   font-weight: 700;
-  color: #0f172a;
+  color: var(--gray-900);
   white-space: nowrap;
   text-align: right;
 }
 
 .confirm-modal-footer {
   padding: 1rem 2rem 1.35rem;
-  border-top: 1px solid #f1f5f9;
-  background: #fafbfc;
+  border-top: 1px solid var(--gray-100);
+  background: var(--gray-50);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -416,8 +496,8 @@ request-submission-page {
 
 .confirm-warning-text {
   text-align: center;
-  font-size: 0.82rem;
-  color: #64748b;
+  font-size: var(--fs-sm);
+  color: var(--gray-500);
   margin: 0;
 }
 
@@ -428,23 +508,22 @@ request-submission-page {
 }
 
 .btn-confirm-yes {
-  background: linear-gradient(135deg, #16a34a, #22c55e);
-  color: white;
+  background: var(--success-solid);
+  color: var(--white);
   border: none;
   padding: 0.75rem 2.25rem;
-  border-radius: 10px;
-  font-size: 0.88rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.18s ease;
-  box-shadow: 0 3px 12px rgba(22, 163, 74, 0.3);
+  transition: all var(--transition);
+  box-shadow: var(--shadow-md);
   letter-spacing: 0.2px;
 }
 
 .btn-confirm-yes:hover {
-  background: linear-gradient(135deg, #15803d, #16a34a);
-  box-shadow: 0 5px 18px rgba(22, 163, 74, 0.4);
-  transform: translateY(-1px);
+  background: var(--success-solid);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-confirm-yes:disabled,
@@ -455,22 +534,22 @@ request-submission-page {
 }
 
 .btn-confirm-no {
-  background: white;
-  color: #64748b;
-  border: 1.5px solid #e2e8f0;
+  background: var(--white);
+  color: var(--gray-500);
+  border: 1px solid var(--gray-200);
   padding: 0.75rem 2.25rem;
-  border-radius: 10px;
-  font-size: 0.88rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: all var(--transition);
   letter-spacing: 0.2px;
 }
 
 .btn-confirm-no:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #1e293b;
+  background: var(--gray-50);
+  border-color: var(--gray-300);
+  color: var(--gray-800);
 }
 
 /* ── Routing Modal (ICT Directors) ────────────────────────── */
@@ -487,27 +566,27 @@ request-submission-page {
   gap: 0.875rem;
   cursor: pointer;
   padding: 0.75rem 0.875rem;
-  border-radius: 10px;
-  border: 1.5px solid #f3f4f6;
-  background: #fafafa;
-  transition: all 0.15s ease;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-100);
+  background: var(--gray-50);
+  transition: all var(--transition);
 }
 
 .routing-approver-item:hover {
-  background-color: #f0f4ff;
-  border-color: #c7d2fe;
+  background-color: var(--blue-50);
+  border-color: var(--attention-border);
 }
 
 .routing-approver-item.selected {
-  background-color: #eff6ff;
-  border-color: #93c5fd;
+  background-color: var(--blue-50);
+  border-color: var(--info-border);
 }
 
 .routing-approver-item input[type="checkbox"] {
   cursor: pointer;
   width: 16px;
   height: 16px;
-  accent-color: #2563eb;
+  accent-color: var(--blue-600);
   flex-shrink: 0;
 }
 
@@ -518,14 +597,14 @@ request-submission-page {
 }
 
 .routing-approver-info strong {
-  font-size: 0.9rem;
-  color: #111827;
+  font-size: var(--fs-base);
+  color: var(--gray-900);
   font-weight: 600;
 }
 
 .routing-approver-info small {
-  font-size: 0.75rem;
-  color: #9ca3af;
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   font-weight: 600;
@@ -536,58 +615,58 @@ request-submission-page {
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
-  font-size: 0.8rem;
-  background: linear-gradient(135deg, #eff6ff, #f0f4ff);
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
+  font-size: var(--fs-xs);
+  background: var(--blue-50);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-md);
   padding: 0.6rem 0.875rem;
   margin-top: 0.5rem;
 }
 
 .flow-step {
-  background: white;
-  border: 1.5px solid #93c5fd;
-  border-radius: 6px;
+  background: var(--white);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
   padding: 0.25rem 0.6rem;
-  color: #1d4ed8;
+  color: var(--blue-700);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .flow-step.flow-final {
-  background: linear-gradient(135deg, #dcfce7, #f0fdf4);
-  border-color: #86efac;
-  color: #15803d;
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
 }
 
 .flow-arrow {
-  color: #93c5fd;
+  color: var(--info-border);
   font-weight: 800;
 }
 
 .routing-notes-textarea {
   width: 100%;
   padding: 0.75rem;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: var(--fs-base);
   min-height: 90px;
   box-sizing: border-box;
   resize: vertical;
-  color: #334155;
-  background: white;
-  transition: border-color 0.18s ease;
+  color: var(--gray-700);
+  background: var(--white);
+  transition: border-color var(--transition);
 }
 
 .routing-notes-textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: var(--blue-600);
+  box-shadow: var(--ring);
 }
 
 .routing-notes-textarea::placeholder {
-  color: #94a3b8;
+  color: var(--gray-400);
 }
 
 /* ── Responsive ── */
@@ -623,11 +702,11 @@ request-submission-page {
 
   .confirm-detail-cell {
     border-right: none;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--gray-100);
   }
 
   .confirm-detail-cell:nth-child(3) {
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--gray-100);
   }
 
   .confirm-detail-cell--full {
@@ -655,7 +734,7 @@ request-submission-page {
 .catalog-step-wrapper {
   position: relative;
   padding-left: 1rem;
-  border-left: 3px solid #bfdbfe;
+  border-left: 3px solid var(--info-border);
   margin-left: 0.25rem;
 }
  
@@ -668,7 +747,7 @@ request-submission-page {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #3b82f6;
+  background: var(--blue-500);
 }
  
 /* Badge shown next to Item Name label when catalog is active */
@@ -676,102 +755,115 @@ request-submission-page {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.68rem;
+  background: var(--blue-50);
+  color: var(--blue-700);
+  font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.4px;
   padding: 0.15rem 0.5rem;
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   margin-left: 0.5rem;
   vertical-align: middle;
 }
-/* ── Searchable Select (Item Name) ── */
-.ss-wrap {
-  position: relative;
-}
-.ss-control {
-  display: flex;
-  align-items: center;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 8px;
-  background: #fff;
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-  min-height: 42px;
-}
-.ss-control.ss-open,
-.ss-control:hover {
-  border-color: #93c5fd;
-}
-.ss-control.ss-disabled {
-  background: #f8fafc;
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-.ss-input {
-  flex: 1;
-  border: none;
-  outline: none;
-  background: transparent;
-  padding: 0.6rem 0.75rem;
-  font-size: 0.88rem;
-  color: #1e293b;
-  cursor: pointer;
-}
-.ss-input:disabled {
-  cursor: not-allowed;
-}
-.ss-arrow {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 100%;
-  font-size: 0.7rem;
-  color: #94a3b8;
-  user-select: none;
-  pointer-events: none;
-}
-.ss-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  max-height: 260px;
-  overflow-y: auto;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-  z-index: 50;
-}
-.ss-option {
-  padding: 0.55rem 0.9rem;
-  font-size: 0.86rem;
-  color: #334155;
-  cursor: pointer;
-}
-.ss-option:hover {
-  background: #eff6ff;
-  color: #1d4ed8;
-}
-.ss-option-selected {
-  background: #dbeafe;
-  color: #1d4ed8;
-  font-weight: 600;
-}
-.ss-empty {
-  padding: 0.7rem 0.9rem;
-  font-size: 0.84rem;
-  color: #94a3b8;
-  text-align: center;
-}
-.ss-hidden-required {
-  position: absolute;
-  opacity: 0;
-  height: 0;
+
+/* ── Page title (shared look) ── */
+.submission-page-title {
+  display: block;
   width: 100%;
-  pointer-events: none;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: none;
+}
+
+/* ── Procurement track selector ─────────────────────────────────────────
+   Picking the urgent track changes the accent of the whole form (amber
+   instead of navy) so it is obvious at a glance which route a request is
+   being submitted on — this is a different approval chain, not a flag. */
+
+.track-header {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+  background: var(--brand-surface);
+  transition: background 0.25s ease;
+}
+.track-header h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--white) !important;
+}
+.track-header.is-urgent { background: var(--urgent-surface); }
+
+.track-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+
+.track-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+  padding: 1rem 1.1rem;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease,
+              box-shadow 0.15s ease, transform 0.15s ease;
+}
+.track-option:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.track-option:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.track-option-title { font-size: var(--fs-base); font-weight: 700; color: var(--gray-900); }
+.track-option-desc  { font-size: var(--fs-sm); color: var(--gray-500); line-height: 1.5; }
+
+.track-option.is-selected {
+  border-color: var(--blue-600);
+  background: var(--blue-50);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.track-option.urgent.is-selected {
+  border-color: var(--urgent-solid);
+  background: var(--urgent-bg);
+  box-shadow: 0 0 0 3px var(--urgent-glow);
+}
+.track-option.urgent.is-selected .track-option-title { color: var(--urgent); }
+
+.track-justify {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed var(--urgent-border);
+}
+
+/* Urgent mode recolours the section headers and the submit button so the
+   whole page reads as the exception route. */
+.request-submission-page.is-urgent .form-section-header,
+.request-submission-page.is-urgent .item-section-header {
+  background: var(--urgent-surface);
+}
+.request-submission-page.is-urgent .submission-page-title::after {
+  content: "Urgent — Single Quotation";
+  display: block;
+  margin: 0.5rem auto 0;
+  width: fit-content;
+  padding: 0.2rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--urgent-fill);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--urgent-glow);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .track-options { grid-template-columns: 1fr; }
 }

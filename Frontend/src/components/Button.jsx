@@ -1,3 +1,5 @@
+import "./components.css";
+
 export default function Button({
   children,
   variant = "primary",

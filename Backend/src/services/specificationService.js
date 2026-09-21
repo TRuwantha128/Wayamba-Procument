@@ -72,6 +72,7 @@ export const specificationService = {
 
       await notificationService.notifyUsers([request.requester_id], {
         eventType: "SPEC_REVIEWED",
+        entityId: request.id,
         subject: `Specifications reviewed - action required (${request.request_id})`,
         message: `Your specification for ${request.request_id} has been reviewed. Please log in to confirm or request modifications.`,
       });
@@ -131,6 +132,7 @@ export const specificationService = {
 
     await notificationService.notifyUsers([request.requester_id], {
       eventType: "SPEC_FEEDBACK_SUBMITTED",
+      entityId: request.id,
       subject: `Specification feedback submitted - changes required (${request.request_id})`,
       message: `Feedback has been provided for ${request.request_id}. Please review the changes required and resubmit.`,
     });
@@ -189,6 +191,7 @@ export const specificationService = {
 
     await notificationService.notifyUsers([request.requester_id], {
       eventType: "SPEC_APPROVED",
+      entityId: request.id,
       subject: `Specifications approved (${request.request_id})`,
       message: `Your specifications for ${request.request_id} have been approved. Request is moving to administrative approvals.`,
     });
@@ -199,6 +202,7 @@ export const specificationService = {
         const deanIds = deans.map((d) => d.id);
         await notificationService.notifyUsers(deanIds, {
           eventType: "REQUEST_READY_FOR_APPROVAL",
+          entityId: request.id,
           subject: `Request ready for approval (${request.request_id})`,
           message: `Request ${request.request_id} has passed specification review and is ready for your approval.`,
         });
@@ -250,6 +254,7 @@ export const specificationService = {
 
       await notificationService.notifyUsers([request.requester_id], {
         eventType: "SPEC_CONFIRMED",
+        entityId: request.id,
         subject: `Specification accepted (${request.request_id})`,
         message: `Request ${request.request_id} moved to administrative approvals.`,
       });
@@ -260,6 +265,7 @@ export const specificationService = {
           const deanIds = deans.map((d) => d.id);
           await notificationService.notifyUsers(deanIds, {
             eventType: "REQUEST_READY_FOR_APPROVAL",
+            entityId: request.id,
             subject: `Request ready for approval (${request.request_id})`,
             message: `Request ${request.request_id} has passed specification review and is ready for your approval.`,
           });
@@ -280,6 +286,7 @@ export const specificationService = {
         [request.specification_checker_id],
         {
           eventType: "SPEC_REWORK_REQUESTED",
+          entityId: request.id,
           subject: `Specification rework requested (${request.request_id})`,
           message: `Requesting officer requested changes for ${request.request_id}.`,
         },

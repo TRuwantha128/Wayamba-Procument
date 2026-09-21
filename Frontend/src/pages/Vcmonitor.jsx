@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
-import { Eye, ChevronDown, ChevronUp } from "lucide-react";
+import { Eye, X, ChevronRight, Search as SearchIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import api from "../api/client";
 import "./Vcmonitor.css";
+import UrgentBadge from "../components/UrgentBadge";
+import { urgentRowClass, urgentStatusLabel, isUrgentRequest } from "../utils/urgency";
 import { getMonitorScope } from "../utils/permissions";
 
 const NO_FACULTY = "NO_FACULTY";
@@ -12,6 +14,8 @@ const getSmartStatus = (req, roleLabels) => {
   const activeStage   = (approval_stages || []).find((a) => a.is_active && a.decision === "PENDING");
   const rejectedStage = (approval_stages || []).find((a) => a.decision === "REJECTED");
   const clarStage     = (approval_stages || []).find((a) => a.decision === "CLARIFICATION_REQUESTED");
+  const urgentLabel   = urgentStatusLabel(req);
+  if (urgentLabel) return { label: urgentLabel, cls: status === "APPROVED" ? "vc-tag-purple" : "vc-tag-orange" };
 
   switch (status) {
     case "SUBMITTED":                   return { label: "Submitted",                                                      cls: "vc-tag-blue"   };
@@ -52,8 +56,8 @@ const buildStages = (req, roleLabels) => {
   const status = req.status;
 
   const AFTER_SPEC = ["APPROVAL_PENDING","CLARIFICATION_REQUESTED","REJECTED","APPROVED",
-    "PROCUREMENT_STARTED","CLERK_ASSIGNED","CATEGORY_SELECTED","COMPLETED"];
-  const AFTER_APPROVAL = ["APPROVED","PROCUREMENT_STARTED","CLERK_ASSIGNED","CATEGORY_SELECTED","COMPLETED"];
+    "PROCUREMENT_STARTED","CLERK_ASSIGNED","CATEGORY_SELECTED","COMPLETED","URGENT_SUBMITTED","URGENT_PO_GENERATED"];
+  const AFTER_APPROVAL = ["APPROVED","PROCUREMENT_STARTED","CLERK_ASSIGNED","CATEGORY_SELECTED","COMPLETED","URGENT_SUBMITTED","URGENT_PO_GENERATED"];
 
   stages.push({
     key:      "submitted",
@@ -65,7 +69,16 @@ const buildStages = (req, roleLabels) => {
   });
 
   const specPending = ["SPEC_REVIEW_PENDING","SPEC_REWORK_REQUESTED","SPEC_RETURNED_TO_REQUESTER","SPEC_CONFIRMED_BY_REQUESTER"].includes(status);
-  const hasSpecStage = specPending || AFTER_SPEC.includes(status);
+
+  // A custom route whose first step is an approver has no specification
+  // stage at all, so don't invent one from the status alone — the journey
+  // should mirror the route the admin actually configured.
+  const hadSpecReview = !!(
+    req.specification_checker_role ||
+    req.specification_checker_name ||
+    req.spec_review_started_at
+  );
+  const hasSpecStage = (specPending || AFTER_SPEC.includes(status)) && hadSpecReview;
 
   if (hasSpecStage) {
     const specStart = req.spec_review_started_at || req.created_at;
@@ -130,7 +143,17 @@ const buildStages = (req, roleLabels) => {
 
   const job = req.job;
   const hasJob = job && job.id;
-  if (AFTER_APPROVAL.includes(status) || hasJob) {
+  if (isUrgentRequest(req) && AFTER_APPROVAL.includes(status) && !hasJob) {
+    const done = status === "COMPLETED";
+    stages.push({
+      key:      "urgent",
+      label:    "Urgent Purchase",
+      sublabel: done ? "Completed" : urgentStatusLabel(req) || "In progress",
+      duration: null,
+      done,
+      active:   !done,
+    });
+  } else if (AFTER_APPROVAL.includes(status) || hasJob) {
     const supplyDone = hasJob;
     stages.push({
       key:      "supply",
@@ -294,8 +317,7 @@ const StageTimeline = ({ req, roleLabels }) => {
   );
 };
 
-const RequestRow = ({ req, roleLabels }) => {
-  const [expanded, setExpanded] = useState(false);
+const RequestRow = ({ req, roleLabels, onOpen, isSelected }) => {
   const { label, cls } = getSmartStatus(req, roleLabels);
   const totalCost = (req.items || []).reduce(
     (sum, i) => sum + parseFloat(i.estimated_cost || 0), 0
@@ -304,55 +326,131 @@ const RequestRow = ({ req, roleLabels }) => {
   const waitCls  = waitDays > 14 ? "vc-days-red" : waitDays > 7 ? "vc-days-orange" : "vc-days-green";
 
   return (
+    <tr
+      className={urgentRowClass(req, `vcm-row-select ${isSelected ? "is-selected" : ""}`)}
+      onClick={(e) => {
+        if (e.target.closest("a")) return;
+        onOpen(req);
+      }}
+    >
+      <td className="vc-id">
+        {req.request_id || `#${req.id}`}
+        <UrgentBadge request={req} />
+      </td>
+      <td>
+        <div className="vc-name">{req.requester_name || "—"}</div>
+        <div className="vc-sub">{roleLabels[req.requester_role] || req.requester_role || ""}</div>
+      </td>
+      <td>
+        <div>{req.faculty || "—"}</div>
+        <div className="vc-sub">{req.department || "No Department"}</div>
+      </td>
+      <td className="vc-items-cell">
+        {(req.items || []).length > 0
+          ? req.items.slice(0, 2).map((i, idx) => (
+              <div key={idx} className="vc-item-line">• {i.item_name}</div>
+            ))
+          : <span className="vc-sub">—</span>}
+        {(req.items || []).length > 2 && (
+          <div className="vc-sub">+{req.items.length - 2} more</div>
+        )}
+      </td>
+      <td><span className={`vc-tag ${cls}`}>{label}</span></td>
+      <td><span className={`vc-days-badge ${waitCls}`}>{waitDays}d</span></td>
+      <td className="vc-cost">Rs.&nbsp;{totalCost.toFixed(2)}</td>
+      <td>
+        <div className="vc-actions">
+          <Link to={`/request/${req.id}`} className="vc-view-btn" title="Open full request">
+            <Eye size={15} />
+          </Link>
+          <ChevronRight size={16} className="vc-chevron" />
+        </div>
+      </td>
+    </tr>
+  );
+};
+
+/* Journey opens in a panel beside the table instead of pushing every row
+   below it down. With a hundred-plus requests an inline expansion made the
+   list impossible to scan — positions shifted on every open and close. */
+const JourneyDrawer = ({ req, roleLabels, onClose }) => {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  if (!req) return null;
+
+  const { label, cls } = getSmartStatus(req, roleLabels);
+  const totalCost = (req.items || []).reduce(
+    (sum, i) => sum + parseFloat(i.estimated_cost || 0), 0
+  ) || parseFloat(req.estimated_cost || 0);
+  const waitDays = Math.floor(req.waiting_days || 0);
+
+  return (
     <>
-      <tr className={expanded ? "vcm-row-open" : ""}>
-        <td className="vc-id">{req.request_id || `#${req.id}`}</td>
-        <td>
-          <div className="vc-name">{req.requester_name || "—"}</div>
-          <div className="vc-sub">{roleLabels[req.requester_role] || req.requester_role || ""}</div>
-        </td>
-        <td>
-          <div>{req.faculty || "—"}</div>
-          <div className="vc-sub">{req.department || ""}</div>
-        </td>
-        <td className="vc-items-cell">
-          {(req.items || []).length > 0
-            ? req.items.slice(0, 2).map((i, idx) => (
-                <div key={idx} className="vc-item-line">• {i.item_name}</div>
-              ))
-            : <span className="vc-sub">—</span>}
-          {(req.items || []).length > 2 && (
-            <div className="vc-sub">+{req.items.length - 2} more</div>
-          )}
-        </td>
-        <td><span className={`vc-tag ${cls}`}>{label}</span></td>
-        <td><span className={`vc-days-badge ${waitCls}`}>{waitDays}d</span></td>
-        <td className="vc-cost">Rs.&nbsp;{totalCost.toFixed(2)}</td>
-        <td>
-                              <div className="vc-actions">
-            <button
-              className="vc-expand-btn"
-              onClick={() => setExpanded((p) => !p)}
-              title="Show journey"
-            >
-              <span className="vc-expand-icon">{expanded ? "▲" : "▼"}</span>
-            </button>
-            <Link to={`/request/${req.id}`} className="vc-view-btn" title="View request">
-              <Eye size={15} />
-            </Link>
-          </div>
-        </td>
-      </tr>
-      {expanded && (
-        <tr className="vcm-timeline-row">
-          <td colSpan={8}>
-            <div className="vcm-timeline-wrap">
-              <div className="vcm-timeline-title">Request Journey</div>
-              <StageTimeline req={req} roleLabels={roleLabels} />
+      <div className="vcm-drawer-scrim" onClick={onClose} />
+      <aside className="vcm-drawer" role="dialog" aria-label="Request journey">
+        <header className="vcm-drawer-head">
+          <div>
+            <div className="vcm-drawer-id">
+              {req.request_id || `#${req.id}`}
+              <UrgentBadge request={req} onDark />
             </div>
-          </td>
-        </tr>
-      )}
+            <div className="vcm-drawer-sub">{req.requester_name || "—"}</div>
+          </div>
+          <button className="vcm-drawer-close" onClick={onClose} aria-label="Close journey">
+            <X size={17} />
+          </button>
+        </header>
+
+        <div className="vcm-drawer-body">
+          <div className="vcm-dstats">
+            <div className="vcm-dstat">
+              <span className="vcm-dstat-k">Status</span>
+              <span className={`vc-tag ${cls}`}>{label}</span>
+            </div>
+            <div className="vcm-dstat">
+              <span className="vcm-dstat-k">Waiting</span>
+              <span className="vcm-dstat-v">{waitDays} days</span>
+            </div>
+            <div className="vcm-dstat">
+              <span className="vcm-dstat-k">Faculty</span>
+              <span className="vcm-dstat-v">{req.faculty || "—"}{req.department ? ` · ${req.department}` : ""}</span>
+            </div>
+            <div className="vcm-dstat">
+              <span className="vcm-dstat-k">Est. Cost</span>
+              <span className="vcm-dstat-v">Rs. {totalCost.toFixed(2)}</span>
+            </div>
+          </div>
+
+          {(req.items || []).length > 0 && (
+            <div className="vcm-drawer-section">
+              <div className="vcm-drawer-section-title">Items ({req.items.length})</div>
+              <ul className="vcm-drawer-items">
+                {req.items.map((i, idx) => (
+                  <li key={idx}>
+                    <span>{i.item_name}</span>
+                    <span className="vc-sub">×{i.quantity}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="vcm-drawer-section">
+            <div className="vcm-drawer-section-title">Request Journey</div>
+            <StageTimeline req={req} roleLabels={roleLabels} />
+          </div>
+        </div>
+
+        <footer className="vcm-drawer-foot">
+          <Link to={`/request/${req.id}`} className="vcm-drawer-open">
+            Open full request
+          </Link>
+        </footer>
+      </aside>
     </>
   );
 };
@@ -369,6 +467,7 @@ export default function VCMonitor({ user }) {
   const [mineOnly, setMineOnly]         = useState(false);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch]             = useState("");
+  const [selected, setSelected]         = useState(null);
   const [monitorScope, setMonitorScope] = useState({ facultyName: null, departments: [] });
 
   useEffect(() => {
@@ -450,14 +549,17 @@ const statusGroupLabels = {
   REJECTED:    "Rejected",
 };
 
-  const filtered = useMemo(() => {
+  // Everything except the status filter. The stat cards count from this so
+  // their numbers stay stable while you switch between them — otherwise
+  // clicking "Completed" would set In Progress to 0 and the cards would
+  // describe the filter rather than the workload.
+  const scoped = useMemo(() => {
     return allRequests.filter((r) => {
       const matchFaculty =
         faculty === "ALL" ||
         (faculty === NO_FACULTY ? !r.faculty : r.faculty === faculty);
       const matchDept = department === "ALL" || r.department === department;
       const matchMine = !mineOnly || r.requester_id === user?.id;
-      const matchStatus = statusFilter === "ALL" || getStatusGroup(r.status) === statusFilter;
       const q = search.toLowerCase();
       const matchSearch =
         !q ||
@@ -465,15 +567,20 @@ const statusGroupLabels = {
         (r.requester_name || "").toLowerCase().includes(q) ||
         (r.department || "").toLowerCase().includes(q) ||
         (r.items || []).some((i) => (i.item_name || "").toLowerCase().includes(q));
-      return matchFaculty && matchDept && matchMine && matchStatus && matchSearch;
+      return matchFaculty && matchDept && matchMine && matchSearch;
     });
-  }, [allRequests, faculty, department, mineOnly, statusFilter, search, user]);
+  }, [allRequests, faculty, department, mineOnly, search, user]);
+
+  const filtered = useMemo(() => {
+    if (statusFilter === "ALL") return scoped;
+    return scoped.filter((r) => getStatusGroup(r.status) === statusFilter);
+  }, [scoped, statusFilter]);
 
   const TERMINAL_STATUSES = ["COMPLETED"];
   const REJECTED_STATUSES = ["REJECTED"];
 
   const stats = useMemo(() => {
-    const src = filtered; // respect all active filters, not just faculty
+    const src = scoped; // status filter excluded on purpose — see above
     return {
       total:     src.length,
       pending:   src.filter((r) => !TERMINAL_STATUSES.includes(r.status) && !REJECTED_STATUSES.includes(r.status)).length,
@@ -481,7 +588,7 @@ const statusGroupLabels = {
       rejected:  src.filter((r) => REJECTED_STATUSES.includes(r.status)).length,
       stale:     src.filter((r) => !TERMINAL_STATUSES.includes(r.status) && Math.floor(r.waiting_days || 0) > 14).length,
     };
-  }, [filtered]);
+  }, [scoped]);
 
   return (
     <div className="vcm-root">
@@ -527,28 +634,37 @@ const statusGroupLabels = {
         </div>
         <div className="vcm-filter-group vcm-search-wrap">
           <label>Search</label>
-          <input
-            placeholder="Request ID, requester, item..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="vcm-search-field">
+            <SearchIcon size={15} className="vcm-search-icon" />
+            <input
+              placeholder="Request ID, requester, item..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 
+      {/* Doubles as the status filter: clicking a card is faster than
+          finding the same option in the dropdown, and it makes the active
+          filter visible at a glance. */}
       <div className="vcm-stats">
-        <div className="vcm-stat">
-          <span className="vcm-stat-num">{stats.total}</span>
-          <span className="vcm-stat-label">Total Requests</span>
-        </div>
-        <div className="vcm-stat">
-          <span className="vcm-stat-num vcm-orange">{stats.pending}</span>
-          <span className="vcm-stat-label">In Progress</span>
-        </div>
-        <div className="vcm-stat">
-          <span className="vcm-stat-num vcm-green">{stats.completed}</span>
-          <span className="vcm-stat-label">Completed</span>
-        </div>
-        <div className="vcm-stat">
+        {[
+          { key: "ALL",         num: stats.total,     label: "Total Requests", tone: "" },
+          { key: "IN_PROGRESS", num: stats.pending,   label: "In Progress",    tone: "vcm-orange" },
+          { key: "COMPLETED",   num: stats.completed, label: "Completed",      tone: "vcm-green" },
+        ].map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={`vcm-stat ${statusFilter === c.key ? "is-active" : ""}`}
+            onClick={() => setStatusFilter(c.key)}
+          >
+            <span className={`vcm-stat-num ${c.tone}`}>{c.num}</span>
+            <span className="vcm-stat-label">{c.label}</span>
+          </button>
+        ))}
+        <div className="vcm-stat vcm-stat-static">
           <span className="vcm-stat-num vcm-red">{stats.stale}</span>
           <span className="vcm-stat-label">Waiting &gt;14 Days</span>
         </div>
@@ -564,7 +680,7 @@ const statusGroupLabels = {
         <div className="vcm-table-wrap">
           <div className="vcm-table-header">
             <span className="vcm-table-count">{filtered.length} request{filtered.length !== 1 ? "s" : ""}</span>
-            <span className="vcm-table-hint">Click ↕ on any row to see stage-by-stage journey</span>
+            <span className="vcm-table-hint">Select a request to see its stage-by-stage journey</span>
           </div>
           <table className="vcm-table">
             <thead>
@@ -581,11 +697,25 @@ const statusGroupLabels = {
             </thead>
             <tbody>
               {filtered.map((r) => (
-                <RequestRow key={r.id} req={r} roleLabels={roleLabels} />
+                <RequestRow
+                  key={r.id}
+                  req={r}
+                  roleLabels={roleLabels}
+                  onOpen={setSelected}
+                  isSelected={selected?.id === r.id}
+                />
               ))}
             </tbody>
           </table>
         </div>
+      )}
+
+      {selected && (
+        <JourneyDrawer
+          req={selected}
+          roleLabels={roleLabels}
+          onClose={() => setSelected(null)}
+        />
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { adminEndpoints } from "../api/adminEndpoints";
+import { dialog } from "../utils/dialog";
 
 export default function AdminFaculties() {
   const [faculties, setFaculties]       = useState([]);
@@ -56,22 +57,22 @@ export default function AdminFaculties() {
   };
 
   const saveFaculty = async () => {
-    if (!form.name.trim()) return alert("Faculty name required");
+    if (!form.name.trim()) return dialog.alert("Faculty name required");
     try {
       if (editing) await adminEndpoints.updateFaculty(editing.id, form);
       else         await adminEndpoints.createFaculty(form);
       setModal(false);
       fetch_();
       fetchLocations(); // in case a brand-new location was typed inline
-    } catch (e) { alert(e.response?.data?.message || "Error"); }
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error"); }
   };
 
   const deleteFaculty = async (f) => {
-    if (!confirm(`Are you sure you want to delete "${f.name}"? This will also remove its departments.`)) return;
+    if (!(await dialog.confirm(`"${f.name}" and all of its departments will be removed.`, { title: "Delete faculty?", tone: "danger", confirmText: "Delete" }))) return;
     try {
       await adminEndpoints.deleteFaculty(f.id);
       fetch_();
-    } catch (e) { alert(e.response?.data?.message || "Error deleting faculty"); }
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error deleting faculty"); }
   };
 
   const addDept = async () => {
@@ -83,7 +84,7 @@ export default function AdminFaculties() {
       const updated = (r.data.faculties || []).find(f => f.id === selectedFaculty.id);
       setSelectedFaculty(updated);
       setFaculties(r.data.faculties || []);
-    } catch (e) { alert(e.response?.data?.message || "Error"); }
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error"); }
   };
 
   const saveDept = async () => {
@@ -96,18 +97,18 @@ export default function AdminFaculties() {
       const updated = (r.data.faculties || []).find(f => f.id === selectedFaculty.id);
       setSelectedFaculty(updated);
       setFaculties(r.data.faculties || []);
-    } catch (e) { alert(e.response?.data?.message || "Error"); }
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error"); }
   };
 
   const deleteDept = async (deptId) => {
-    if (!confirm("Delete this department?")) return;
+    if (!(await dialog.confirm("This department will be removed.", { title: "Delete department?", tone: "danger", confirmText: "Delete" }))) return;
     try {
       await adminEndpoints.deleteDepartment(selectedFaculty.id, deptId);
       const r = await adminEndpoints.getFaculties();
       const updated = (r.data.faculties || []).find(f => f.id === selectedFaculty.id);
       setSelectedFaculty(updated);
       setFaculties(r.data.faculties || []);
-    } catch (e) { alert(e.response?.data?.message || "Error"); }
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error"); }
   };
 
   const startEditDept = (dept) => {
@@ -129,7 +130,7 @@ export default function AdminFaculties() {
     await adminEndpoints.createLocation({ name: locName });
     setLocName("");
     fetchLocations();
-  } catch (e) { alert(e.response?.data?.message || "Error adding location"); }
+  } catch (e) { dialog.alert(e.response?.data?.message || "Error adding location"); }
 };
 
   const startEditLoc = (loc) => {
@@ -144,15 +145,15 @@ export default function AdminFaculties() {
       setEditingLoc(null);
       setLocName("");
       fetchLocations();
-    } catch (e) { alert(e.response?.data?.message || "Error updating location"); }
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error updating location"); }
   };
 
   const deleteLocation = async (loc) => {
-    if (!confirm(`Delete location "${loc.name}"?`)) return;
+    if (!(await dialog.confirm(`"${loc.name}" will be removed.`, { title: "Delete location?", tone: "danger", confirmText: "Delete" }))) return;
     try {
       await adminEndpoints.deleteLocation(loc.id);
       fetchLocations();
-    } catch (e) { alert(e.response?.data?.message || "Error deleting location"); }
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error deleting location"); }
   };
 
   return (
@@ -175,7 +176,7 @@ export default function AdminFaculties() {
                 <tr key={f.id}>
                   <td><strong>{f.name}</strong></td>
                   <td>{f.location || "—"}</td>
-                  <td style={{ fontSize: 12, color: "#666" }}>
+                  <td style={{ fontSize: 12, color: "var(--gray-600)" }}>
                     {Array.isArray(f.departments) && f.departments.length > 0
                       ? f.departments.map(d => d.name).join(", ")
                       : "—"}
@@ -248,7 +249,7 @@ export default function AdminFaculties() {
             {/* Add / Edit department input */}
             <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
               <input
-                style={{ flex: 1, padding: "8px 12px", border: "1.5px solid #ddd", borderRadius: 7, fontSize: 13 }}
+                style={{ flex: 1, padding: "8px 12px", border: "1.5px solid var(--gray-200)", borderRadius: 7, fontSize: 13 }}
                 value={deptName}
                 onChange={(e) => setDeptName(e.target.value)}
                 placeholder="Department code e.g. ICT"
@@ -270,7 +271,7 @@ export default function AdminFaculties() {
                 <thead><tr><th>DEPARTMENT</th><th>ACTIONS</th></tr></thead>
                 <tbody>
                   {selectedFaculty.departments.map((d) => (
-                    <tr key={d.id} style={{ background: editingDept?.id === d.id ? "#eef2ff" : "transparent" }}>
+                    <tr key={d.id} style={{ background: editingDept?.id === d.id ? "var(--attention-bg)" : "transparent" }}>
                       <td><strong>{d.name}</strong></td>
                       <td>
                         <div className="adm-actions-row">
@@ -302,7 +303,7 @@ export default function AdminFaculties() {
             {/* Add / Edit location input */}
             <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
               <input
-                style={{ flex: 1, padding: "8px 12px", border: "1.5px solid #ddd", borderRadius: 7, fontSize: 13 }}
+                style={{ flex: 1, padding: "8px 12px", border: "1.5px solid var(--gray-200)", borderRadius: 7, fontSize: 13 }}
                 value={locName}
                 onChange={(e) => setLocName(e.target.value)}
                 placeholder="Location name e.g. Kuliyapitiya"
@@ -324,7 +325,7 @@ export default function AdminFaculties() {
                 <thead><tr><th>LOCATION</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
                 <tbody>
                   {locations.map((loc) => (
-                    <tr key={loc.id} style={{ background: editingLoc?.id === loc.id ? "#eef2ff" : "transparent" }}>
+                    <tr key={loc.id} style={{ background: editingLoc?.id === loc.id ? "var(--attention-bg)" : "transparent" }}>
                       <td><strong>{loc.name}</strong></td>
                       <td>
                         <span className={`adm-badge-tag ${loc.is_active ? "adm-green" : "adm-gray"}`}>

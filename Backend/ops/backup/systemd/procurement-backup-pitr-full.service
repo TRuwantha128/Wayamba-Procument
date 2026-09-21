@@ -1,0 +1,11 @@
+[Unit]
+Description=Procurement System - weekly full point-in-time base backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/procurement-backup/bin/pitr-backup.sh full
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=12h

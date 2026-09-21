@@ -1,32 +1,32 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, ChevronRight, Briefcase } from "lucide-react";
 import api from "../api/client";
-import Card from "../components/Card";
 import Alert from "../components/Alert";
-import QuotationLetterStage from "../components/QuotationLetterStage";
-import ProcurementSchedule from "./Procurementschedule";
+import {
+  JOB_STEPS,
+  getJobStatusMeta,
+  getJobDepartments,
+  departmentLabel,
+  formatDisplayDate,
+} from "../utils/clerkJobs";
 import "./ClerkjobDashboard.css";
 
-const SUPPLIER_CATEGORIES = [
-  "IT Equipment",
-  "Electrical Equipment",
-  "Laboratory Equipment",
-  "Furniture",
-  "Office Equipment",
+const FILTERS = [
+  { key: "ALL", label: "All Jobs", match: () => true },
+  { key: "NEW", label: "New", match: (s) => s === "CLERK_ASSIGNED" || s === "METHOD_SELECTED" },
+  { key: "SUPPLIERS", label: "Selecting Suppliers", match: (s) => s === "CATEGORY_SELECTED" },
+  { key: "QUOTATIONS", label: "Awaiting Quotations", match: (s) => s === "IN_PROCUREMENT" },
+  { key: "EVALUATED", label: "Evaluated", match: (s) => s === "QUOTATION_EVALUATED" },
 ];
 
-export default function ClerkJobDashboard({ user }) {
+export default function ClerkJobDashboard() {
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const [selectedJob, setSelectedJob] = useState(null);
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [suppliers, setSuppliers] = useState([]);
-  const [selectedSupplierIds, setSelectedSupplierIds] = useState([]);
-  const [categoryLoading, setCategoryLoading] = useState(false);
-  const [saveLoading, setSaveLoading] = useState(false);
-  const [successMsg, setSuccessMsg] = useState("");
-  const [stage, setStage] = useState("select-category");
+  const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     loadJobs();
@@ -44,385 +44,178 @@ export default function ClerkJobDashboard({ user }) {
     }
   };
 
-  const handleSelectJob = async (job) => {
-    if (!job) {
-      setSelectedJob(null);
-      setSelectedCategory("");
-      setSuppliers([]);
-      setSelectedSupplierIds([]);
-      setSuccessMsg("");
-      setError("");
-      setStage("select-category");
-      return;
-    }
+  const counts = useMemo(() => {
+    const c = {};
+    FILTERS.forEach((f) => {
+      c[f.key] = jobs.filter((j) => f.match(j.status)).length;
+    });
+    return c;
+  }, [jobs]);
 
-    setSelectedJob(job);
-    setSelectedSupplierIds([]);
-    setSuccessMsg("");
-    setError("");
+  const visibleJobs = useMemo(() => {
+    const active = FILTERS.find((f) => f.key === filter) || FILTERS[0];
+    const term = search.trim().toLowerCase();
+    return jobs.filter((job) => {
+      if (!active.match(job.status)) return false;
+      if (!term) return true;
+      const haystack = [
+        job.job_number,
+        job.procurement_method,
+        getJobDepartments(job),
+        ...(job.items || []).map((i) => i.item_name),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(term);
+    });
+  }, [jobs, filter, search]);
 
-    if (job.status === "IN_PROCUREMENT" || job.status === "QUOTATION_EVALUATED") {
-      setSelectedCategory("");
-      setSuppliers([]);
-      setStage("procurement-schedule");
-      return;
-    }
-
-    // If category is already saved on the job, restore it and load suppliers
-    if (job.status === "CATEGORY_SELECTED" && job.supplier_category) {
-      setSelectedCategory(job.supplier_category);
-      setCategoryLoading(true);
-      try {
-        const res = await api.post(`/procurement/jobs/${job.id}/select-category`, {
-          category: job.supplier_category,
-        });
-        const data = res.data.data || res.data;
-        setSuppliers(Array.isArray(data) ? data : []);
-        setStage("select-suppliers");
-      } catch (err) {
-        setError(err.response?.data?.message || "Failed to load suppliers");
-        setStage("select-category");
-      } finally {
-        setCategoryLoading(false);
-      }
-      return;
-    }
-
-    // Default: fresh start
-    setSelectedCategory("");
-    setSuppliers([]);
-    setStage("select-category");
-  };
-
-  const handleCategoryChange = async (category) => {
-    setSelectedCategory(category);
-    setSuppliers([]);
-    setSelectedSupplierIds([]);
-    if (!category) return;
-    setCategoryLoading(true);
-    try {
-      const res = await api.post(`/procurement/jobs/${selectedJob.id}/select-category`, {
-        category,
-      });
-      const data = res.data.data || res.data;
-      setSuppliers(Array.isArray(data) ? data : []);
-      setStage("select-suppliers");
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to load suppliers");
-    } finally {
-      setCategoryLoading(false);
-    }
-  };
-
-  const toggleSupplier = (id) => {
-    setSelectedSupplierIds((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    );
-  };
-
-  const handleNextStage = () => {
-    if (stage === "select-suppliers" && selectedSupplierIds.length > 0) {
-      setStage("generate-quotation");
-    }
-  };
-
-  const handleSaveSuppliers = async () => {
-    if (!selectedJob || selectedSupplierIds.length === 0) return;
-    setSaveLoading(true);
-    setError("");
-    try {
-      await api.post(`/procurement/jobs/${selectedJob.id}/select-suppliers`, {
-        supplierIds: selectedSupplierIds,
-      });
-      setSuccessMsg("Suppliers and quotation letter sent successfully");
-      loadJobs();
-      handleSelectJob(null);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to save suppliers");
-    } finally {
-      setSaveLoading(false);
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    const statuses = {
-      CLERK_ASSIGNED: "badge-info",
-      CATEGORY_SELECTED: "badge-info",
-      IN_PROCUREMENT: "badge-warning",
-      QUOTATION_EVALUATED: "badge-success",
-      COMPLETED: "badge-success",
-    };
-    return statuses[status] || "badge-info";
+  const openJob = (job) => {
+    navigate(`/clerk-jobs/${job.id}`, { state: { job } });
   };
 
   if (loading) return <div className="loading-state">Loading...</div>;
 
   return (
     <div className="clerk-dashboard-page">
+      <div className="cj-page-head">
+        <h1 className="cj-page-title">Delivery Jobs</h1>
+      </div>
 
-      {error && <Alert type="error" onClose={() => setError("")}>{error}</Alert>}
-      {successMsg && <Alert type="success" onClose={() => setSuccessMsg("")}>{successMsg}</Alert>}
+      {error && <Alert type="error">{error}</Alert>}
+
+      <div className="cj-toolbar">
+        <div className="cj-filter-tabs" role="tablist">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === f.key}
+              className={`cj-filter-tab ${filter === f.key ? "active" : ""}`}
+              onClick={() => setFilter(f.key)}
+            >
+              {f.label}
+              <span className="cj-filter-count">{counts[f.key] || 0}</span>
+            </button>
+          ))}
+        </div>
+        <div className="cj-search">
+          <Search size={16} />
+          <input
+            type="text"
+            placeholder="Search job no, item, department..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
 
       <div className="clerk-table-card">
         <div className="clerk-table-header">
           <span className="clerk-table-title">PROCUREMENT JOBS</span>
-          <span className="clerk-table-count">{jobs.length} records</span>
+          <span className="clerk-table-count">{visibleJobs.length} records</span>
         </div>
 
-        <table className="clerk-jobs-table">
-          <thead>
-            <tr>
-              <th>REQUEST ID</th>
-              <th>PROCUREMENT METHOD</th>
-              <th>ITEMS</th>
-              <th>DEPARTMENT</th>
-              <th>STATUS</th>
-              <th>ACTION</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.length === 0 ? (
+        <div className="cj-table-scroll">
+          <table className="clerk-jobs-table">
+            <thead>
               <tr>
-                <td colSpan={6} className="clerk-empty-row">No jobs assigned</td>
+                <th>REQUEST ID</th>
+                <th>METHOD</th>
+                <th>ITEMS</th>
+                <th>DEPARTMENT</th>
+                <th>PROGRESS</th>
+                <th>STATUS</th>
+                <th>CREATED</th>
+                <th></th>
               </tr>
-            ) : (
-              jobs.map((job) => (
-                <tr key={job.id} className={selectedJob?.id === job.id ? "active-row" : ""}>
-                  <td className="clerk-job-id">{job.job_number}</td>
-                  <td>{job.procurement_method}</td>
-                  <td className="clerk-items-cell">
-                    {job.items?.length > 0
-                      ? job.items.map((item) => `• ${item.item_name}`).join("  ")
-                      : "—"}
-                  </td>
-                  <td>{job.items?.length > 0 ? job.items[0].department : "—"}</td>
-                  <td>
-                    <span className={`clerk-status-badge ${getStatusBadge(job.status)}`}>
-                      {job.status.replace(/_/g, " ")}
-                    </span>
-                  </td>
-                  <td className="clerk-action-cell">
-                    {selectedJob?.id === job.id ? (
-                      <button
-                        className="clerk-action-btn close"
-                        onClick={() => handleSelectJob(null)}
-                        title="Close"
-                      >
-                        ✕
-                      </button>
-                    ) : (
-                      <button
-                        className="clerk-action-btn view"
-                        onClick={() => handleSelectJob(job)}
-                        title="Process"
-                      >
-                        ▶
-                      </button>
-                    )}
+            </thead>
+            <tbody>
+              {visibleJobs.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="clerk-empty-row">
+                    <Briefcase size={28} className="cj-empty-icon" />
+                    <div>{jobs.length === 0 ? "No jobs assigned" : "No jobs match this filter"}</div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {selectedJob && (
-        <div className="clerk-workflow-card">
-          <div className="clerk-workflow-header">
-            <div>
-              <div className="clerk-workflow-title">Processing: {selectedJob.job_number}</div>
-              <div className="clerk-workflow-items">
-                {selectedJob.items?.map((item, idx) => (
-                  <span key={idx} className="clerk-item-tag">{item.item_name}</span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="clerk-workflow-body">
-            <div className="clerk-stages">
-
-              {stage === "procurement-schedule" ? (
-                <div className="clerk-stage active">
-                  <div className="clerk-stage-marker">10</div>
-                  <div className="clerk-stage-content">
-                    <div className="clerk-stage-title">Procurement Schedule</div>
-                    <div className="clerk-stage-sub">Enter supplier quotations and select the best supplier</div>
-                    <ProcurementSchedule
-                      jobId={selectedJob.id}
-                      jobNumber={selectedJob.job_number}
-                      jobTitle={selectedJob.items?.map(i => i.item_name).join(", ")}
-                      user={user}
-                      onWinnerSelected={() => { loadJobs(); }}
-                    />
-                  </div>
-                </div>
               ) : (
-                <>
-                  {/* Stage 1 — Select Category */}
-                  <div className={`clerk-stage ${stage !== "select-category" ? "completed" : "active"}`}>
-                    <div className="clerk-stage-marker">
-                      {stage !== "select-category" ? "✓" : "1"}
-                    </div>
-                    <div className="clerk-stage-content">
-                      <div className="clerk-stage-title">Select Category</div>
-                      <div className="clerk-stage-sub">Choose the supplier category for these items</div>
-
-                      {stage === "select-category" && (
-                        <select
-                          className="clerk-category-select"
-                          value={selectedCategory}
-                          onChange={(e) => handleCategoryChange(e.target.value)}
-                        >
-                          <option value="">Choose a category...</option>
-                          {SUPPLIER_CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat}>{cat}</option>
-                          ))}
-                        </select>
-                      )}
-
-                      {stage !== "select-category" && (
-                        <div className="clerk-stage-done">
-                          <span className="clerk-done-label">CATEGORY:</span>
-                          <span className="clerk-done-value">{selectedCategory}</span>
-                          {stage === "select-suppliers" && (
-                            <button
-                              className="clerk-change-btn"
-                              onClick={() => {
-                                setSelectedCategory("");
-                                setSuppliers([]);
-                                setSelectedSupplierIds([]);
-                                setStage("select-category");
-                              }}
-                            >
-                              CHANGE
-                            </button>
-                          )}
+                visibleJobs.map((job) => {
+                  const meta = getJobStatusMeta(job.status);
+                  const done = Math.min(meta.step, JOB_STEPS.length);
+                  const current = JOB_STEPS[Math.min(meta.step, JOB_STEPS.length - 1)];
+                  const evaluated = job.status === "QUOTATION_EVALUATED";
+                  return (
+                    <tr
+                      key={job.id}
+                      className="cj-row"
+                      tabIndex={0}
+                      onClick={() => openJob(job)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") openJob(job);
+                      }}
+                    >
+                      <td className="clerk-job-id">{job.job_number}</td>
+                      <td>
+                        <span className="cj-method-chip">{job.procurement_method || "—"}</span>
+                      </td>
+                      <td className="clerk-items-cell">
+                        {job.items?.length > 0 ? (
+                          <div className="cj-item-list">
+                            {job.items.slice(0, 2).map((item, idx) => (
+                              <span key={idx} className="cj-item-name">{item.item_name}</span>
+                            ))}
+                            {job.items.length > 2 && (
+                              <span className="cj-item-more">+{job.items.length - 2} more</span>
+                            )}
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className={getJobDepartments(job) ? "" : "cj-muted"}>{departmentLabel(job)}</td>
+                      <td>
+                        <div className="cj-progress">
+                          <div className="cj-progress-bars">
+                            {JOB_STEPS.map((s, i) => (
+                              <span
+                                key={s.key}
+                                className={`cj-progress-seg ${
+                                  i < done || evaluated ? "done" : i === done ? "current" : ""
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          <span className="cj-progress-label">
+                            {evaluated ? "Evaluation done" : `Step ${done + 1} · ${current.label}`}
+                          </span>
                         </div>
-                      )}
-
-                      {categoryLoading && (
-                        <div className="clerk-loading-text">Loading suppliers...</div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Stage 2 — Select Suppliers */}
-                  {selectedCategory && (
-                    <div className={`clerk-stage ${stage === "generate-quotation" ? "completed" : stage === "select-suppliers" ? "active" : "disabled"}`}>
-                      <div className="clerk-stage-marker">
-                        {stage === "generate-quotation" ? "✓" : "2"}
-                      </div>
-                      <div className="clerk-stage-content">
-                        <div className="clerk-stage-title">Select Suppliers</div>
-                        <div className="clerk-stage-sub">Choose suppliers from the {selectedCategory} category</div>
-
-                        {categoryLoading && (
-                          <div className="clerk-loading-text">Loading suppliers...</div>
-                        )}
-
-                        {suppliers.length > 0 && stage === "select-suppliers" && (
-                          <div className="clerk-suppliers-wrapper">
-                            <table className="clerk-suppliers-table">
-                              <thead>
-                                <tr>
-                                  <th>
-                                    <input
-                                      type="checkbox"
-                                      checked={selectedSupplierIds.length === suppliers.length && suppliers.length > 0}
-                                      onChange={(e) => {
-                                        if (e.target.checked) {
-                                          setSelectedSupplierIds(suppliers.map(s => s.id));
-                                        } else {
-                                          setSelectedSupplierIds([]);
-                                        }
-                                      }}
-                                    />
-                                  </th>
-                                  <th>SUPPLIER NAME</th>
-                                  <th>EMAIL</th>
-                                  <th>CATEGORY</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {suppliers.map((sup) => (
-                                  <tr key={sup.id} className={selectedSupplierIds.includes(sup.id) ? "selected" : ""}>
-                                    <td>
-                                      <input
-                                        type="checkbox"
-                                        checked={selectedSupplierIds.includes(sup.id)}
-                                        onChange={() => toggleSupplier(sup.id)}
-                                      />
-                                    </td>
-                                    <td className="sup-name">{sup.name}</td>
-                                    <td className="sup-email">{sup.email}</td>
-                                    <td>{sup.category}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
-
-                        {selectedCategory && !categoryLoading && suppliers.length === 0 && stage === "select-suppliers" && (
-                          <div className="clerk-empty-suppliers">No suppliers available in this category</div>
-                        )}
-
-                        {stage === "generate-quotation" && (
-                          <div className="clerk-stage-done">
-                            <span className="clerk-done-label">Suppliers:</span>
-                            <span className="clerk-done-value">{selectedSupplierIds.length} selected</span>
-                          </div>
-                        )}
-
-                        {suppliers.length > 0 && stage === "select-suppliers" && (
-                          <div className="clerk-selected-count">
-                            {selectedSupplierIds.length} supplier{selectedSupplierIds.length !== 1 ? "s" : ""} selected
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {stage === "select-suppliers" && selectedSupplierIds.length > 0 && (
-                    <div className="clerk-workflow-actions">
-                      <button className="clerk-btn-primary" onClick={handleNextStage}>
-                        Continue to Letters →
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Stage 3 — Generate Quotation Letters */}
-                  {stage === "generate-quotation" && (
-                    <div className="clerk-stage active">
-                      <div className="clerk-stage-marker">3</div>
-                      <div className="clerk-stage-content">
-                        <div className="clerk-stage-title">Generate Quotation Letters</div>
-                        <div className="clerk-stage-sub">Create and send quotation request letters to selected suppliers</div>
-                        <QuotationLetterStage
-                          selectedJob={selectedJob}
-                          selectedSupplierIds={selectedSupplierIds}
-                          suppliers={suppliers}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {stage === "generate-quotation" && (
-                    <div className="clerk-workflow-actions">
-                      <button className="clerk-btn-secondary" onClick={() => setStage("select-suppliers")}>
-                        ← Back to Suppliers
-                      </button>
-                    </div>
-                  )}
-                </>
+                      </td>
+                      <td>
+                        <span className={`cj-status cj-tone-${meta.tone}`}>{meta.label}</span>
+                      </td>
+                      <td className="cj-date-cell">{formatDisplayDate(job.created_at)}</td>
+                      <td className="clerk-action-cell">
+                        <button
+                          type="button"
+                          className="cj-open-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openJob(job);
+                          }}
+                        >
+                          {meta.action}
+                          <ChevronRight size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
-
-            </div>
-          </div>
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
     </div>
   );
 }

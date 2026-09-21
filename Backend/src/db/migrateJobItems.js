@@ -16,6 +16,7 @@ export async function migrateJobItems() {
     INSERT INTO job_items (job_id, purchase_request_id)
     SELECT id, purchase_request_id FROM jobs
     WHERE purchase_request_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM job_items x WHERE x.job_id = jobs.id)
     ON CONFLICT DO NOTHING
   `);
 

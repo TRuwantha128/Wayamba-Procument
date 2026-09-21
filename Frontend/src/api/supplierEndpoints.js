@@ -14,3 +14,6 @@ export const updateSupplier = (supplierId, data) =>
 
 export const deactivateSupplier = (supplierId) =>
   api.delete(`/suppliers/${supplierId}/deactivate`);
+
+export const reactivateSupplier = (supplierId) =>
+  api.patch(`/suppliers/${supplierId}/reactivate`);

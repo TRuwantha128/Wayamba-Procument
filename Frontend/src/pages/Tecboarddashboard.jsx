@@ -1,758 +1,932 @@
-import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
-import Alert from "../components/Alert";
-
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import {
-  getTecNotifications,
-  markTecNotificationRead,
-  getTecUnreadCount,
-  submitTecDecision,
+  ShieldCheck, ArrowLeft, Download, FileSpreadsheet, CheckCircle2, XCircle, RotateCcw,
+  FlaskConical, Users, AlertTriangle, Clock, Inbox, Loader2, Save, Send, Pencil,
+  Award, History, Scale, Info, Hourglass, ClipboardList,
+} from "lucide-react";
+import { JobDocuments } from "../components/RequestDocuments";
+import Alert from "../components/Alert";
+import { dialog } from "../utils/dialog";
+import {
   getTecSchedule,
-  saveItemDecisions,
-  getItemDecisions,
-  generateCommitteeReport,
-  getCommitteeReport,
+  getEvaluation,
+  saveEvaluationDraft,
+  submitEvaluation,
+  reopenEvaluation,
+  getMyTecQueue,
+  getMyTecHistory,
+  downloadTecReport,
   downloadCommitteeReport,
+  generateCommitteeReport,
 } from "../api/tecBoardEndpoints";
 import {
   getQuotationSchedule,
   getQuotationDocumentUrl,
   downloadQuotationExcel,
 } from "../api/quotationEndpoints";
-import "./TecBoardDashboard.css";
+import "./TecEvaluation.css";
 
-const DECISION_OPTIONS = [
-  { value: "APPROVED", label: "✅ Approve", className: "tec-btn-approve" },
-  { value: "REJECTED", label: "❌ Reject", className: "tec-btn-reject" },
-  { value: "CLARIFICATION_REQUESTED", label: "❓ Request Clarification", className: "tec-btn-clarify" },
+const DECISIONS = [
+  { value: "RECOMMENDED", label: "Recommend", Icon: CheckCircle2 },
+  { value: "REJECTED", label: "Reject", Icon: XCircle },
+  { value: "RECALL", label: "Recall", Icon: RotateCcw },
+  { value: "CALL_SAMPLE", label: "Call sample", Icon: FlaskConical },
 ];
+const LABEL = {
+  RECOMMENDED: "Recommended",
+  REJECTED: "Rejected",
+  RECALL: "Recall",
+  CALL_SAMPLE: "Call Sample",
+  NOT_QUOTED: "Not Quoted",
+};
+const NEEDS_REASON = ["REJECTED", "RECALL", "CALL_SAMPLE"];
+const ACTIONS = ["RECALL", "CALL_SAMPLE"];
 
-const ITEM_DECISION_OPTIONS = [
-  { value: "", label: "— Select —" },
-  { value: "RECOMMENDED", label: "✅ Recommended" },
-  { value: "REJECTED", label: "❌ Rejected" },
-  { value: "RECALL", label: "🔄 Recall" },
-  { value: "CALL_SAMPLE", label: "🧪 Call Sample" },
-  { value: "NOT_QUOTED", label: "— Not Quoted" },
-];
+const money = (v) =>
+  `Rs. ${Number(v || 0).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtDate = (d) =>
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const initials = (name) =>
+  (name || "?").split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
-export default function TecBoardDashboard({ user }) {
-  const [searchParams] = useSearchParams();
-  const urlNotifId = searchParams.get("notifId");
-  const urlJobId = searchParams.get("jobId");
+const saveBlob = (res, filename) => {
+  const blob = new Blob([res.data], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.URL.revokeObjectURL(url);
+};
 
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+export const tecStatusPill = (status) => {
+  const map = {
+    PENDING: { label: "In evaluation", cls: "amber" },
+    APPROVED: { label: "Recommended", cls: "green" },
+    REJECTED: { label: "All rejected", cls: "red" },
+    RETURNED: { label: "Returned for action", cls: "purple" },
+    CLARIFICATION_REQUESTED: { label: "Clarification", cls: "purple" },
+  };
+  return map[status] || { label: status, cls: "gray" };
+};
+
+function QueueOverview({ onOpen }) {
+  const [queue, setQueue] = useState([]);
+  const [historyCount, setHistoryCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
-
-  const [selectedNotif, setSelectedNotif] = useState(null);
-  const [scheduleData, setScheduleData] = useState(null);
-  const [tecSchedule, setTecSchedule] = useState(null);
-  const [scheduleLoading, setScheduleLoading] = useState(false);
-
-  const [decision, setDecision] = useState("");
-  const [decisionNotes, setDecisionNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const [itemDecisions, setItemDecisions] = useState({});
-  const [loadingItemDecisions, setLoadingItemDecisions] = useState(false);
-  const [savingItemDecisions, setSavingItemDecisions] = useState(false);
-
-  const [downloadingExcel, setDownloadingExcel] = useState(false);
-
-  const [generatingReport, setGeneratingReport] = useState(false);
-  const [reportGenerated, setReportGenerated] = useState(false);
-  const [committeeReport, setCommitteeReport] = useState(null);
-  const [downloadingReport, setDownloadingReport] = useState(false);
-
-  const [reportPageFrom, setReportPageFrom] = useState("");
-const [reportPageTo, setReportPageTo] = useState("");
 
   useEffect(() => {
-    loadNotifications();
+    (async () => {
+      try {
+        const [q, h] = await Promise.all([getMyTecQueue(), getMyTecHistory().catch(() => ({ data: [] }))]);
+        setQueue(Array.isArray(q.data) ? q.data : []);
+        setHistoryCount(Array.isArray(h.data) ? h.data.length : 0);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load your TEC schedules");
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
-  const loadNotifications = async () => {
-    setLoading(true);
-    try {
-      const [notifRes, countRes] = await Promise.all([
-        getTecNotifications(),
-        getTecUnreadCount(),
-      ]);
-      const notifData = notifRes.data.data || notifRes.data;
-      const list = Array.isArray(notifData) ? notifData : [];
-      setNotifications(list);
-      const countData = countRes.data.data || countRes.data;
-      setUnreadCount(countData.unreadCount ?? countData.count ?? 0);
-
-      // Auto-select from URL params
-      if (urlNotifId && list.length > 0) {
-        const target = list.find((n) => String(n.id) === String(urlNotifId));
-        if (target) {
-          handleSelectNotif(target);
-        }
-      }
-    } catch {
-      setError("Failed to load notifications");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const showSuccess = (msg) => {
-    setSuccessMsg(msg);
-    setTimeout(() => setSuccessMsg(""), 3500);
-  };
-
-  const loadItemDecisions = async (scheduleId) => {
-    setLoadingItemDecisions(true);
-    try {
-      const res = await getItemDecisions(scheduleId);
-      const data = res.data.data || res.data;
-      const map = {};
-      for (const d of Array.isArray(data) ? data : []) {
-        const key = `${d.purchaseRequestId}_${d.supplierId}`;
-        map[key] = { decision: d.decision, remarks: d.remarks || "" };
-      }
-      setItemDecisions(map);
-    } catch {
-      setItemDecisions({});
-    } finally {
-      setLoadingItemDecisions(false);
-    }
-  };
-
-  const handleSelectNotif = async (notif) => {
-    setSelectedNotif(notif);
-    setScheduleData(null);
-    setTecSchedule(null);
-    setDecision("");
-    setDecisionNotes("");
-    setItemDecisions({});
-    setError("");
-    setReportGenerated(false);
-    setCommitteeReport(null);
-    setScheduleLoading(true);
-
-    try {
-      if (!notif.isRead) {
-        await markTecNotificationRead(notif.id);
-        setNotifications((prev) =>
-          prev.map((n) => (n.id === notif.id ? { ...n, isRead: true } : n))
-        );
-        setUnreadCount((prev) => Math.max(0, prev - 1));
-      }
-
-      const [schedRes, tecRes] = await Promise.all([
-        getQuotationSchedule(notif.jobId),
-        getTecSchedule(notif.jobId).catch(() => null),
-      ]);
-
-      setScheduleData(schedRes.data);
-
-      if (tecRes) {
-        const ts = tecRes.data.data || tecRes.data;
-        setTecSchedule(ts);
-        if (ts?.id) {
-          loadItemDecisions(ts.id);
-          if (ts.status !== "PENDING") {
-            try {
-              const repRes = await getCommitteeReport(ts.id);
-              const repData = repRes.data.data || repRes.data;
-              setCommitteeReport(repData.data || repData);
-              setReportGenerated(true);
-            } catch {
-              setReportGenerated(false);
-            }
-          }
-        }
-      }
-    } catch {
-      setError("Failed to load schedule details");
-    } finally {
-      setScheduleLoading(false);
-    }
-  };
-
-  const handleItemDecisionChange = (purchaseRequestId, supplierId, field, value) => {
-    const key = `${purchaseRequestId}_${supplierId}`;
-    setItemDecisions((prev) => ({
-      ...prev,
-      [key]: { ...prev[key], [field]: value },
-    }));
-  };
-
-  const handleSaveItemDecisions = async () => {
-    if (!tecSchedule?.id) return;
-    setSavingItemDecisions(true);
-    setError("");
-    try {
-      const decisions = [];
-      for (const [key, val] of Object.entries(itemDecisions)) {
-        if (!val.decision) continue;
-        const [purchaseRequestId, supplierId] = key.split("_");
-        decisions.push({
-          purchaseRequestId: Number(purchaseRequestId),
-          supplierId: Number(supplierId),
-          decision: val.decision,
-          remarks: val.remarks || null,
-        });
-      }
-      await saveItemDecisions(tecSchedule.id, { decisions });
-      showSuccess("Item decisions saved successfully");
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to save item decisions");
-    } finally {
-      setSavingItemDecisions(false);
-    }
-  };
-
-  const handleSubmitDecision = async () => {
-    if (!decision || !selectedNotif) return;
-    setSubmitting(true);
-    setError("");
-    try {
-      await handleSaveItemDecisions();
-      await submitTecDecision(tecSchedule.id, {
-        status: decision,
-        notes: decisionNotes,
-      });
-      showSuccess(`Decision submitted: ${decision.replace(/_/g, " ")}`);
-
-      const res = await getTecSchedule(selectedNotif.jobId);
-      const ts = res.data.data || res.data;
-      setTecSchedule(ts);
-
-      setDecision("");
-      setDecisionNotes("");
-      loadNotifications();
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to submit decision");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleGenerateReport = async () => {
-    if (!tecSchedule?.id) return;
-    setGeneratingReport(true);
-    setError("");
-    try {
-      const res = await generateCommitteeReport(tecSchedule.id, {
-        reportPageFrom,
-        reportPageTo,
-      });
-      const reportData = res.data.data;
-      setCommitteeReport(reportData);
-      setReportGenerated(true);
-      showSuccess("Committee report generated successfully");
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to generate report");
-    } finally {
-      setGeneratingReport(false);
-    }
-  };
-
-  const handleDownloadReport = async () => {
-    if (!tecSchedule?.id) return;
-    setDownloadingReport(true);
-    setError("");
-    try {
-      const res = await downloadCommitteeReport(tecSchedule.id);
-      const blob = new Blob([res.data], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `committee-report-${selectedNotif?.jobNumber || tecSchedule.id}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-      showSuccess("Report downloaded successfully");
-    } catch {
-      setError("Failed to download report");
-    } finally {
-      setDownloadingReport(false);
-    }
-  };
-
-  const handleDownloadExcel = async () => {
-    if (!selectedNotif?.jobId) return;
-    setDownloadingExcel(true);
-    setError("");
-    try {
-      const res = await downloadQuotationExcel(selectedNotif.jobId);
-      const blob = new Blob([res.data], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `procurement_schedule_${selectedNotif.jobNumber || selectedNotif.jobId}.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-    } catch {
-      setError("Failed to download Excel");
-    } finally {
-      setDownloadingExcel(false);
-    }
-  };
-
-  const formatDate = (d) => {
-    if (!d) return "—";
-    return new Date(d).toLocaleDateString("en-GB", {
-      day: "2-digit", month: "short", year: "numeric",
-    });
-  };
-
-  const getStatusBadge = (status) => {
-    const map = {
-      PENDING: { label: "Pending", cls: "tec-badge-pending" },
-      APPROVED: { label: "Approved", cls: "tec-badge-approved" },
-      REJECTED: { label: "Rejected", cls: "tec-badge-rejected" },
-      CLARIFICATION_REQUESTED: { label: "Clarification Needed", cls: "tec-badge-clarify" },
-    };
-    return map[status] || { label: status, cls: "tec-badge-pending" };
-  };
-
-  const suppliers = scheduleData?.suppliers || [];
-  const items = scheduleData?.items || [];
-  const winnerIds = (scheduleData?.winner_supplier_ids || []).map(Number);
+  const toStart = queue.filter((s) => s.myState !== "SUBMITTED");
+  const conflicts = queue.filter((s) => s.myState === "SUBMITTED" && s.conflictCount > 0);
+  const waiting = queue.filter((s) => s.myState === "SUBMITTED" && s.conflictCount === 0);
+  const actionList = [...conflicts, ...toStart];
 
   return (
-    <div className="tec-page">
-      <div className="tec-page-header">
-        <div className="tec-header-icon">🛡️</div>
-        <div>
-          <h1 className="tec-page-title">TEC Board Dashboard</h1>
-          <p className="tec-page-sub">Technical Evaluation Committee — Review procurement schedules</p>
+    <>
+      {error && <Alert type="error" onClose={() => setError("")}>{error}</Alert>}
+      <div className="tev-stats">
+        <div className="tev-stat accent-amber">
+          <div className="tev-stat-icon tone-amber"><Inbox size={20} /></div>
+          <div><div className="tev-stat-value">{toStart.length}</div><div className="tev-stat-label">To evaluate</div></div>
         </div>
-        {unreadCount > 0 && (
-          <div className="tec-unread-pill">{unreadCount} new</div>
+        <div className="tev-stat accent-red">
+          <div className="tev-stat-icon tone-red"><AlertTriangle size={20} /></div>
+          <div><div className="tev-stat-value">{conflicts.length}</div><div className="tev-stat-label">Decisions differ</div></div>
+        </div>
+        <div className="tev-stat accent-blue">
+          <div className="tev-stat-icon tone-blue"><Hourglass size={20} /></div>
+          <div><div className="tev-stat-value">{waiting.length}</div><div className="tev-stat-label">Waiting on others</div></div>
+        </div>
+        <Link to="/tec-history" className="tev-stat accent-green" style={{ textDecoration: "none" }}>
+          <div className="tev-stat-icon tone-green"><History size={20} /></div>
+          <div><div className="tev-stat-value">{historyCount}</div><div className="tev-stat-label">Completed</div></div>
+        </Link>
+      </div>
+
+      <div className="tev-card">
+        <div className="tev-card-head">
+          <div>
+            <h2 className="tev-card-title"><ClipboardList size={18} /> Schedules that need you</h2>
+            <p className="tev-card-sub">Open a schedule to enter your decision for every supplier and item.</p>
+          </div>
+        </div>
+        {loading ? (
+          <div className="tev-loading"><Loader2 size={18} className="tev-spin" /> Loading…</div>
+        ) : actionList.length === 0 ? (
+          <div className="tev-empty">
+            <CheckCircle2 size={34} color="var(--success-solid)" />
+            <strong>You're all caught up</strong>
+            <span>New procurement schedules will appear here as soon as Supply Branch sends them.</span>
+          </div>
+        ) : (
+          <div className="tev-list">
+            {actionList.map((s) => <QueueRow key={s.scheduleId} s={s} onOpen={onOpen} />)}
+          </div>
         )}
       </div>
 
-      {error && <Alert type="error" onClose={() => setError("")}>{error}</Alert>}
-      {successMsg && <Alert type="success" onClose={() => setSuccessMsg("")}>{successMsg}</Alert>}
-
-      {/* ── Full-width detail view (no left panel) ── */}
-      {loading ? (
-        <div className="tec-loading-center">
-          <div className="tec-spinner" />
-          <span>Loading...</span>
-        </div>
-      ) : !selectedNotif ? (
-        <div className="tec-select-hint">
-          <div className="tec-hint-icon">👈</div>
-          <p>Go to <strong>My Work</strong> and select a schedule to review</p>
-        </div>
-      ) : scheduleLoading ? (
-        <div className="tec-loading-center">
-          <div className="tec-spinner" />
-          <span>Loading schedule...</span>
-        </div>
-      ) : (
-        <div className="tec-detail-view">
-
-          <div className="tec-detail-header">
-            <div>
-              <div className="tec-detail-job">{selectedNotif.jobNumber}</div>
-              <div className="tec-detail-meta">
-                Sent {formatDate(selectedNotif.sentAt)} by {selectedNotif.sentBy}
-              </div>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-              {tecSchedule && (
-                <span className={`tec-badge ${getStatusBadge(tecSchedule.status).cls}`}>
-                  {getStatusBadge(tecSchedule.status).label}
-                </span>
-              )}
-              <button
-                className="tec-excel-btn"
-                onClick={handleDownloadExcel}
-                disabled={downloadingExcel}
-                title="Download procurement schedule as Excel"
-              >
-                {downloadingExcel ? "⏳ Downloading..." : "⬇ Download Excel"}
-              </button>
-            </div>
+      {waiting.length > 0 && (
+        <div className="tev-card">
+          <div className="tev-card-head">
+            <h2 className="tev-card-title"><Hourglass size={18} /> Submitted — waiting for other members</h2>
           </div>
+          <div className="tev-list">
+            {waiting.map((s) => <QueueRow key={s.scheduleId} s={s} onOpen={onOpen} />)}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
-          {items.length > 0 && (
-            <div className="tec-section">
-              <div className="tec-section-title">📦 Items in this Procurement</div>
-              <div className="tec-items-grid">
-                {items.map((item) => (
-                  <div key={item.id} className="tec-item-chip">
-                    <div className="tec-item-name">{item.item_name}</div>
-                    {item.item_description && (
-                      <div className="tec-item-desc">{item.item_description}</div>
-                    )}
-                    <div className="tec-item-qty">Qty: {item.quantity}</div>
-                  </div>
-                ))}
+export function QueueRow({ s, onOpen }) {
+  const pct = s.assignedCount ? Math.round((s.submittedCount / s.assignedCount) * 100) : 0;
+  const conflict = s.conflictCount > 0;
+  const needs = s.myState !== "SUBMITTED";
+  const rowState = conflict ? "conflict" : s.myState === "SUBMITTED" ? "submitted" : s.myState === "DRAFT" ? "draft" : "new";
+  return (
+    <button
+      type="button"
+      className={`tev-row state-${rowState}`}
+      onClick={() => onOpen(s.scheduleId)}
+    >
+      <div>
+        <div className="tev-row-title">
+          {s.unread && <span className="tev-dot-new" title="New" />}
+          {s.jobNumber}
+          {s.round > 1 && <span className="tev-pill blue">Round {s.round}</span>}
+        </div>
+        <div className="tev-row-meta">
+          {s.procurementMethod || "—"} · {s.itemCount} item{s.itemCount !== 1 ? "s" : ""} · {s.quoteCount} quotation{s.quoteCount !== 1 ? "s" : ""} · sent {fmtDate(s.sentAt)}{s.sentBy ? ` by ${s.sentBy}` : ""}
+        </div>
+      </div>
+      <div>
+        {conflict ? (
+          <span className="tev-pill red"><AlertTriangle size={12} /> {s.conflictCount} line{s.conflictCount !== 1 ? "s" : ""} differ</span>
+        ) : s.myState === "SUBMITTED" ? (
+          <span className="tev-pill green"><CheckCircle2 size={12} /> You submitted</span>
+        ) : s.myState === "DRAFT" ? (
+          <span className="tev-pill blue"><Pencil size={12} /> Draft saved</span>
+        ) : (
+          <span className="tev-pill amber"><Clock size={12} /> Not started</span>
+        )}
+      </div>
+      <div className="tev-progress">
+        <div className="tev-progress-bar"><span className={pct === 100 ? "full" : ""} style={{ width: `${Math.max(pct, 4)}%` }} /></div>
+        <div className="tev-progress-text">{s.submittedCount} of {s.assignedCount} members submitted</div>
+      </div>
+      <span className={`tev-btn tev-btn-sm ${conflict ? "tev-btn-danger" : needs ? "tev-btn-primary" : "tev-btn-outline"}`}>
+        {conflict ? "Review" : needs ? (s.myState === "DRAFT" ? "Continue" : "Evaluate") : "View"}
+      </span>
+    </button>
+  );
+}
+
+function EvaluationView({ scheduleId, user, onBack }) {
+  const [data, setData] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const [entries, setEntries] = useState({});
+  const [remarks, setRemarks] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [errors, setErrors] = useState([]);
+  const [toast, setToast] = useState("");
+
+  const flash = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3000);
+  };
+
+  const apply = useCallback((d) => {
+    setData(d);
+    const mine = d.me?.decisions || {};
+    const base = Object.keys(mine).length === 0 && d.me?.previous ? d.me.previous : mine;
+    setEntries(JSON.parse(JSON.stringify(base)));
+    setRemarks(d.me?.remarks || "");
+    setErrors([]);
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await getEvaluation(scheduleId);
+      apply(res.data);
+      const q = await getQuotationSchedule(res.data.schedule.jobId).catch(() => null);
+      setQuote(q?.data || null);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load the evaluation");
+    } finally {
+      setLoading(false);
+    }
+  }, [scheduleId, apply]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const lines = data?.lines || [];
+  const evaluable = useMemo(() => lines.filter((l) => l.evaluable), [lines]);
+  const editable = !!data?.canEdit && data?.me?.state !== "SUBMITTED";
+  const others = (data?.members || []).filter((m) => !m.isMe && m.state === "SUBMITTED");
+  const conflictSet = new Set(data?.conflicts || []);
+
+  const setDecision = (line, value) => {
+    setEntries((prev) => {
+      const next = { ...prev };
+      const current = next[line.key]?.decision || "";
+      const chosen = current === value ? "" : value;
+      if (chosen === "RECOMMENDED") {
+        evaluable
+          .filter((l) => l.requestItemId === line.requestItemId && l.key !== line.key)
+          .forEach((l) => {
+            const d = next[l.key]?.decision;
+            if (d === "RECOMMENDED" || ACTIONS.includes(d)) next[l.key] = { ...next[l.key], decision: "" };
+          });
+      }
+      next[line.key] = { remarks: "", ...(next[line.key] || {}), decision: chosen };
+      return next;
+    });
+  };
+
+  const setRemark = (line, value) =>
+    setEntries((prev) => ({ ...prev, [line.key]: { decision: "", ...(prev[line.key] || {}), remarks: value } }));
+
+  const recommendedIn = (itemId) =>
+    evaluable.find((l) => l.requestItemId === itemId && entries[l.key]?.decision === "RECOMMENDED");
+
+  const validate = () => {
+    const list = [];
+    for (const item of data.items) {
+      for (const l of evaluable.filter((x) => x.requestItemId === item.id)) {
+        const e = entries[l.key];
+        if (!e?.decision) list.push(`${item.name} — ${l.supplierName}: select a decision`);
+        else if (NEEDS_REASON.includes(e.decision) && !String(e.remarks || "").trim()) {
+          list.push(`${item.name} — ${l.supplierName}: give a reason for ${LABEL[e.decision]}`);
+        }
+      }
+    }
+    return list;
+  };
+
+  const payload = () => ({
+    decisions: evaluable
+      .filter((l) => entries[l.key]?.decision)
+      .map((l) => ({
+        requestItemId: l.requestItemId,
+        supplierId: l.supplierId,
+        decision: entries[l.key].decision,
+        remarks: entries[l.key].remarks || "",
+      })),
+    remarks,
+  });
+
+  const handleSaveDraft = async () => {
+    setBusy("draft");
+    setError("");
+    try {
+      const res = await saveEvaluationDraft(scheduleId, payload());
+      apply(res.data);
+      flash("Draft saved");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to save draft");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const handleSubmit = async () => {
+    const list = validate();
+    setErrors(list);
+    if (list.length) {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      return;
+    }
+    const ok = await dialog.confirm(
+      `Your decisions for ${evaluable.length} supplier line${evaluable.length !== 1 ? "s" : ""} will be shared with the other TEC members. When every member has submitted the same decisions, the evaluation is finalized automatically.`,
+      { title: "Submit your evaluation?", confirmText: "Submit evaluation" }
+    );
+    if (!ok) return;
+    setBusy("submit");
+    setError("");
+    try {
+      const res = await submitEvaluation(scheduleId, payload());
+      apply(res.data);
+      const d = res.data;
+      if (d.schedule.status !== "PENDING") flash("All members agreed — evaluation finalized");
+      else if (d.conflicts.length) flash("Submitted — some decisions differ from other members");
+      else flash("Evaluation submitted");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to submit evaluation");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const handleReopen = async () => {
+    const ok = await dialog.confirm(
+      "Your submission will move back to draft so you can change it. Submit again when you are done.",
+      { title: "Revise your evaluation?", tone: "warning", confirmText: "Revise" }
+    );
+    if (!ok) return;
+    setBusy("reopen");
+    try {
+      const res = await reopenEvaluation(scheduleId);
+      apply(res.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to reopen evaluation");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const download = async (kind) => {
+    setBusy(kind);
+    setError("");
+    try {
+      const s = data.schedule;
+      const safe = String(s.jobNumber).replace(/[^\w-]+/g, "_");
+      if (kind === "quote") saveBlob(await downloadQuotationExcel(s.jobId), `procurement_schedule_${safe}.xlsx`);
+      if (kind === "tec") saveBlob(await downloadTecReport(s.id), `TEC-Report-${safe}.xlsx`);
+      if (kind === "committee") saveBlob(await downloadCommitteeReport(s.id), `committee-report-${safe}.xlsx`);
+    } catch {
+      setError("Download failed");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const retryReport = async () => {
+    setBusy("generate");
+    setError("");
+    try {
+      await generateCommitteeReport(data.schedule.id, {});
+      await load();
+      flash("Committee report generated");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to generate committee report");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  if (loading) {
+    return <div className="tev-loading"><Loader2 size={18} className="tev-spin" /> Loading evaluation…</div>;
+  }
+  if (!data) {
+    return (
+      <>
+        {error && <Alert type="error">{error}</Alert>}
+        <button type="button" className="tev-btn tev-btn-outline" onClick={onBack}><ArrowLeft size={16} /> Back</button>
+      </>
+    );
+  }
+
+  const s = data.schedule;
+  const outcome = s.outcome;
+  const pill = tecStatusPill(s.status);
+  const me = data.me;
+  const finalized = s.status !== "PENDING";
+  const report = data.committeeReport;
+
+  const steps = [
+    { title: "Schedule received", sub: fmtDate(s.sentAt), state: "done" },
+    {
+      title: "Member evaluation",
+      sub: `${data.progress.submitted} of ${data.progress.assigned} submitted`,
+      state: data.progress.allSubmitted || finalized ? "done" : "current",
+    },
+    {
+      title: "Panel agreement",
+      sub: finalized ? `Agreed ${fmtDate(s.decidedAt)}` : data.conflicts.length ? `${data.conflicts.length} line(s) differ` : "Waiting",
+      state: finalized ? "done" : data.conflicts.length ? "warn" : data.progress.allSubmitted ? "current" : "",
+    },
+    {
+      title: "Committee report",
+      sub: report ? `${report.committeeType} · ${String(report.status).replace(/_/g, " ").toLowerCase()}` : s.status === "APPROVED" ? "Not generated" : "—",
+      state: report ? "done" : s.status === "APPROVED" ? "warn" : "",
+    },
+  ];
+
+  const quoteSuppliers = quote?.suppliers || [];
+
+  return (
+    <>
+      <div className="tev-hero">
+        <div className="tev-hero-main">
+          <button type="button" className="tev-back" onClick={onBack}><ArrowLeft size={14} /> All schedules</button>
+          <h1>{s.jobNumber}</h1>
+          <p>Sent {fmtDate(s.sentAt)}{s.sentBy ? ` by ${s.sentBy}` : ""}</p>
+          <div className="tev-hero-tags">
+            <span className="tev-pill">{s.procurementMethod || "—"}</span>
+            {s.round > 1 && <span className="tev-pill">Round {s.round}</span>}
+            <span className={`tev-pill hero-${pill.cls}`}>{pill.label}</span>
+            {me && (
+              <span className={`tev-pill hero-${me.state === "SUBMITTED" ? "green" : me.state === "DRAFT" ? "blue" : "amber"}`}>
+                You: {me.state === "SUBMITTED" ? "Submitted" : me.state === "DRAFT" ? "Draft" : "Not started"}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="tev-hero-actions">
+          <button type="button" className="tev-btn tev-btn-ghost-light" onClick={() => download("quote")} disabled={!!busy}>
+            <Download size={15} /> Schedule Excel
+          </button>
+          <button type="button" className="tev-btn tev-btn-ghost-light" onClick={() => download("tec")} disabled={!!busy}>
+            <FileSpreadsheet size={15} /> TEC report
+          </button>
+          {report && (
+            <button type="button" className="tev-btn tev-btn-ghost-light" onClick={() => download("committee")} disabled={!!busy}>
+              <Award size={15} /> Committee report
+            </button>
+          )}
+        </div>
+      </div>
+
+      {error && <Alert type="error" onClose={() => setError("")}>{error}</Alert>}
+
+      <div className="tev-card">
+        <div className="tev-steps">
+          {steps.map((st, i) => (
+            <div key={st.title} className={`tev-step ${st.state}`}>
+              <div className="tev-step-dot">{st.state === "done" ? <CheckCircle2 size={16} /> : i + 1}</div>
+              <div>
+                <div className="tev-step-title">{st.title}</div>
+                <div className="tev-step-sub">{st.sub}</div>
               </div>
             </div>
-          )}
+          ))}
+        </div>
+      </div>
 
-          {suppliers.length > 0 && (
-            <div className="tec-section">
-              <div className="tec-section-title">🏢 Supplier Quotations</div>
-              <div className="tec-schedule-table-wrap">
-                <table className="tec-schedule-table">
-                  <thead>
-                    <tr>
-                      <th>Supplier</th>
-                      {items.map((item) => (
-                        <th key={item.id}>{item.item_name}</th>
-                      ))}
-                      <th>Total</th>
-                      <th>Received</th>
-                      <th>Date</th>
-                      <th>Notes</th>
-                      <th>Documents</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {suppliers.map((sup) => {
-                      const isWinner = winnerIds.includes(Number(sup.id));
-                      const total = parseFloat(sup.quoted_price || 0);
-                      const docs = sup.documents || [];
+      {s.status === "APPROVED" && (
+        <div className="tev-banner green">
+          <Award size={22} />
+          <div className="tev-banner-body">
+            <h3>All members agreed — suppliers recommended</h3>
+            <p>
+              Recommended total {money(outcome?.totalRecommended)}.{" "}
+              {report
+                ? `The committee report was sent to the ${report.committeeType} Procurement Committee on ${fmtDate(report.generatedAt)}.`
+                : outcome?.reportError
+                  ? `The committee report could not be generated: ${outcome.reportError}`
+                  : "The committee report has not been generated yet."}
+            </p>
+            {outcome?.recommended?.length > 0 && (
+              <ul>
+                {outcome.recommended.map((r) => (
+                  <li key={`${r.requestItemId}_${r.supplierId}`}><strong>{r.itemName}</strong> — {r.supplierName} ({money(r.total)})</li>
+                ))}
+              </ul>
+            )}
+            {outcome?.notAwarded?.length > 0 && <p style={{ marginTop: "0.5rem" }}>Not awarded: {outcome.notAwarded.join(", ")}</p>}
+            {!report && (
+              <div className="tev-banner-actions">
+                <button type="button" className="tev-btn tev-btn-success" onClick={retryReport} disabled={busy === "generate"}>
+                  {busy === "generate" ? <Loader2 size={15} className="tev-spin" /> : <Award size={15} />} Generate committee report
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {s.status === "RETURNED" && (
+        <div className="tev-banner amber">
+          <RotateCcw size={22} />
+          <div className="tev-banner-body">
+            <h3>Returned to Supply Branch for action</h3>
+            <p>The panel agreed that these quotations need a recall or a sample before a recommendation can be made. The assigned clerk will resubmit the schedule for a new round.</p>
+            <ul>
+              {(outcome?.actions || []).map((a) => (
+                <li key={`${a.requestItemId}_${a.supplierId}`}>
+                  <strong>{a.itemName}</strong> — {a.supplierName}: {LABEL[a.decision]}{a.remarks ? ` (${a.remarks})` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {s.status === "REJECTED" && (
+        <div className="tev-banner red">
+          <XCircle size={22} />
+          <div className="tev-banner-body">
+            <h3>No supplier recommended</h3>
+            <p>The panel rejected every quotation. Supply Branch has been asked to call fresh quotations and resubmit.</p>
+          </div>
+        </div>
+      )}
+
+      {!finalized && data.conflicts.length > 0 && (
+        <div className="tev-banner red">
+          <AlertTriangle size={22} />
+          <div className="tev-banner-body">
+            <h3>Decisions differ on {data.conflicts.length} line{data.conflicts.length !== 1 ? "s" : ""}</h3>
+            <p>Every member has submitted, but the panel must agree on each supplier before the evaluation can close. Compare the decisions below, discuss with the other members, and revise if needed.</p>
+            {me?.state === "SUBMITTED" && data.canEdit && (
+              <div className="tev-banner-actions">
+                <button type="button" className="tev-btn tev-btn-outline" onClick={handleReopen} disabled={!!busy}>
+                  <Pencil size={15} /> Revise my evaluation
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="tev-card">
+        <div className="tev-card-head">
+          <h2 className="tev-card-title"><ClipboardList size={18} /> Items in this procurement</h2>
+        </div>
+        <div className="tev-card-body">
+          <div className="tev-items">
+            {data.items.map((it) => (
+              <div key={it.id} className="tev-item-chip">
+                <strong>{it.name}</strong>
+                {it.description && <span>{it.description}<br /></span>}
+                <span>Qty {it.quantity}{it.requestId ? ` · ${it.requestId}` : ""}</span>
+              </div>
+            ))}
+          </div>
+          {quote?.items?.length > 0 && <div style={{ marginTop: "1rem" }}><JobDocuments items={quote.items} /></div>}
+        </div>
+      </div>
+
+      <div className="tev-card">
+        <div className="tev-card-head">
+          <div>
+            <h2 className="tev-card-title"><Scale size={18} /> Quotation comparison</h2>
+            <p className="tev-card-sub">Lowest priced offer for each item is highlighted.</p>
+          </div>
+        </div>
+        <div className="tev-table-wrap">
+          <table className="tev-table">
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                {data.items.map((it) => <th key={it.id} className="tev-num">{it.name}</th>)}
+                <th className="tev-num">Quoted total</th>
+                <th>Documents</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.suppliers.map((sup) => {
+                const docs = quoteSuppliers.find((q) => Number(q.id) === sup.id)?.documents || [];
+                return (
+                  <tr key={sup.id}>
+                    <td>
+                      <strong>{sup.name}</strong>
+                      <div className="tev-muted">{sup.received ? sup.email : "Quotation not received"}</div>
+                    </td>
+                    {data.items.map((it) => {
+                      const l = lines.find((x) => x.requestItemId === it.id && x.supplierId === sup.id);
                       return (
-                        <tr key={sup.id} className={isWinner ? "tec-row-winner" : ""}>
-                          <td>
-                            <div className="tec-sup-name">{sup.name}</div>
-                            <div className="tec-sup-email">{sup.email}</div>
-                            {isWinner && <span className="tec-winner-tag">🏆 Selected</span>}
-                          </td>
-                          {items.map((item) => {
-                            const ip = (sup.item_prices || []).find(
-                              (p) => Number(p.purchase_request_id) === Number(item.id)
-                            );
-                            return (
-                              <td key={item.id} className="tec-price-cell">
-                                {ip?.unit_price
-                                  ? `Rs. ${parseFloat(ip.unit_price).toFixed(2)}`
-                                  : "—"}
-                                {ip?.quantity && (
-                                  <div className="tec-qty-note">×{ip.quantity}</div>
-                                )}
-                              </td>
-                            );
-                          })}
-                          <td className="tec-total-cell">
-                            {total > 0 ? `Rs. ${total.toFixed(2)}` : "—"}
-                          </td>
-                          <td className="tec-center">
-                            {sup.quotation_received ? "✅" : "❌"}
-                          </td>
-                          <td className="tec-date-cell">{formatDate(sup.submission_date)}</td>
-                          <td className="tec-notes-cell">{sup.evaluation_result || "—"}</td>
-                          <td className="tec-docs-cell">
-                            {docs.length === 0 ? (
-                              <span className="tec-no-docs">—</span>
-                            ) : (
-                              <div className="tec-doc-links">
-                                {docs.map((doc) => (
-                                  <a
-                                    key={doc.id}
-                                    href={getQuotationDocumentUrl(doc.id)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="tec-doc-link"
-                                    title={doc.original_name}
-                                  >
-                                    {doc.file_type === "application/pdf" ? "📄" : "🖼"}{" "}
-                                    {doc.original_name?.length > 12
-                                      ? doc.original_name.slice(0, 12) + "…"
-                                      : doc.original_name || "file"}
-                                  </a>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            {(() => {
-                              const supDecisions = items.map((item) => {
-                                const key = `${item.purchase_request_id}_${sup.id}`;
-                                return itemDecisions[key]?.decision;
-                              }).filter(Boolean);
-                              if (supDecisions.length > 0) {
-                                const hasRejected = supDecisions.some(d => d === "REJECTED");
-                                const allRecommended = supDecisions.every(d => d === "RECOMMENDED");
-                                if (allRecommended) return <span className="tec-badge tec-badge-approved">Recommended</span>;
-                                if (hasRejected) return <span className="tec-badge tec-badge-rejected">Rejected</span>;
-                                return <span className="tec-badge tec-badge-pending">{supDecisions[0]}</span>;
-                              }
-                              return isWinner
-                                ? <span className="tec-badge tec-badge-approved">Recommended</span>
-                                : <span className="tec-badge tec-badge-pending">—</span>;
-                            })()}
-                          </td>
-                        </tr>
+                        <td key={it.id} className={`tev-num ${l?.isLowest ? "tev-lowest" : ""}`}>
+                          {l?.evaluable ? (
+                            <>
+                              {money(l.total)}{l.isLowest && <span className="tev-lowest-tag">Lowest</span>}
+                              <div className="tev-muted">{money(l.unitPrice)} × {l.quantity}</div>
+                              {(l.brand || l.model) && <div className="tev-muted">{[l.brand, l.model].filter(Boolean).join(" ")}</div>}
+                            </>
+                          ) : (
+                            <span className="tev-muted">—</span>
+                          )}
+                        </td>
                       );
                     })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+                    <td className="tev-num"><strong>{sup.total > 0 ? money(sup.total) : "—"}</strong></td>
+                    <td>
+                      {docs.length === 0 ? <span className="tev-muted">—</span> : docs.map((doc) => (
+                        <a key={doc.id} href={getQuotationDocumentUrl(doc.id)} target="_blank" rel="noopener noreferrer" className="tev-doc" title={doc.original_name}>
+                          <FileSpreadsheet size={12} /> {doc.original_name || "file"}
+                        </a>
+                      ))}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-          {tecSchedule?.memberDecisions?.length > 0 && (
-            <div className="tec-section">
-              <div className="tec-section-title">
-                👥 TEC Member Decisions ({tecSchedule.memberDecisions.length}/{tecSchedule.activeMemberCount} responded)
-              </div>
-              <div className="tec-schedule-table-wrap">
-                <table className="tec-schedule-table">
-                  <thead>
-                    <tr>
-                      <th>Member</th>
-                      <th>Decision</th>
-                      <th>Notes</th>
-                      <th>Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tecSchedule.memberDecisions.map((d) => (
-                      <tr key={d.memberId}>
-                        <td>{d.name}</td>
-                        <td>
-                          <span className={`tec-badge ${getStatusBadge(d.decision).cls}`}>
-                            {getStatusBadge(d.decision).label}
-                          </span>
-                        </td>
-                        <td>{d.notes || "—"}</td>
-                        <td>{formatDate(d.decidedAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+      {(me || others.length > 0) && (
+        <div className="tev-card">
+          <div className="tev-card-head">
+            <div>
+              <h2 className="tev-card-title"><ShieldCheck size={18} /> {me ? "Your evaluation" : "Member evaluations"}</h2>
+              <p className="tev-card-sub">
+                {editable
+                  ? "Choose one decision for every supplier. Only one supplier can be recommended per item; once you recommend one, Recall and Call sample are not available for the others."
+                  : me?.state === "SUBMITTED"
+                    ? `Submitted ${fmtDate(data.members.find((m) => m.isMe)?.submittedAt)}. ${finalized ? "The evaluation is closed." : "You can revise until the panel agrees."}`
+                    : "Read-only."}
+              </p>
             </div>
-          )}
-
-         {tecSchedule?.status === "PENDING" && !tecSchedule.memberDecisions?.some(d => d.userId === user.id) && (
-  <div className="tec-decision-section">
-              <div className="tec-section-title">⚖️ TEC Decision Entry — Per Item</div>
-              <div className="tec-decision-body">
-                {loadingItemDecisions ? (
-                  <div className="tec-loading">Loading decisions...</div>
-                ) : (
-                  <div className="tec-schedule-table-wrap">
-                    <table className="tec-schedule-table">
-                      <thead>
-                        <tr>
-                          <th>Item</th>
-                          <th>Supplier</th>
-                          <th>Unit Price</th>
-                          <th>Total</th>
-                          <th>Decision</th>
-                          <th>Remarks</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {items.map((item) =>
-                          suppliers.map((sup) => {
-                            const ip = (sup.item_prices || []).find(
-                              (p) => Number(p.purchase_request_id) === Number(item.purchase_request_id)
-                            );
-                            const key = `${item.purchase_request_id}_${sup.id}`;
-                            const entry = itemDecisions[key] || { decision: "", remarks: "" };
-                            const isWinner = winnerIds.includes(Number(sup.id));
-                            const unit = parseFloat(ip?.unit_price || 0);
-                            const qty = parseFloat(ip?.quantity || item.quantity || 1);
-                            return (
-                              <tr key={key} className={isWinner ? "tec-row-winner" : ""}>
-                                <td>
-                                  <div className="tec-sup-name">{item.item_name}</div>
-                                  {item.item_description && (
-                                    <div className="tec-sup-email">{item.item_description}</div>
-                                  )}
-                                </td>
-                                <td>
-                                  <div className="tec-sup-name">{sup.name}</div>
-                                  {isWinner && (
-                                    <span className="tec-winner-tag">🏆 Selected by Clerk</span>
-                                  )}
-                                </td>
-                                <td className="tec-price-cell">
-                                  {unit > 0 ? `Rs. ${unit.toFixed(2)}` : "—"}
-                                  {ip?.quantity && <div className="tec-qty-note">×{qty}</div>}
-                                </td>
-                                <td className="tec-total-cell">
-                                  {unit > 0 ? `Rs. ${(unit * qty).toFixed(2)}` : "—"}
-                                </td>
-                                <td>
-                                  <select
-                                    className="tec-textarea"
-                                    style={{ padding: "0.35rem 0.5rem", resize: "none", height: "auto" }}
-                                    value={entry.decision}
-                                    onChange={(e) =>
-                                      handleItemDecisionChange(item.purchase_request_id, sup.id, "decision", e.target.value)
-                                    }
+            {me?.state === "SUBMITTED" && data.canEdit && !data.conflicts.length && (
+              <button type="button" className="tev-btn tev-btn-outline" onClick={handleReopen} disabled={!!busy}>
+                <Pencil size={15} /> Revise
+              </button>
+            )}
+          </div>
+          <div className="tev-card-body">
+            {me && Object.keys(me.decisions || {}).length === 0 && me.previous && editable && (
+              <div className="tev-banner blue" style={{ marginBottom: "1rem" }}>
+                <Info size={18} />
+                <div className="tev-banner-body"><p>Your decisions from round {s.round - 1} are filled in. Update them for the resubmitted quotations.</p></div>
+              </div>
+            )}
+            <div className="tev-legend">
+              {DECISIONS.map(({ value, label, Icon }) => (
+                <span key={value} className={`tev-dchip dec-${value}`}><Icon size={12} /> {LABEL[value]}</span>
+              ))}
+              <span className="tev-dchip dec-NOT_QUOTED">Not quoted</span>
+            </div>
+            {data.items.map((item) => {
+              const itemLines = lines.filter((l) => l.requestItemId === item.id && l.quotationReceived);
+              const rec = recommendedIn(item.id);
+              return (
+                <div key={item.id} className="tev-eval-item">
+                  <div className="tev-eval-item-head">
+                    <strong>{item.name}</strong>
+                    <span className="tev-muted">Qty {item.quantity}{rec ? ` · recommended: ${rec.supplierName}` : ""}</span>
+                  </div>
+                  {itemLines.length === 0 && <div className="tev-line"><span className="tev-muted">No quotations received for this item.</span></div>}
+                  {itemLines.map((l) => {
+                    const entry = entries[l.key] || { decision: "", remarks: "" };
+                    if (!l.evaluable) {
+                      return (
+                        <div key={l.key} className="tev-line disabled">
+                          <div><div className="tev-line-sup">{l.supplierName}</div></div>
+                          <div className="tev-muted">No price quoted</div>
+                          <div><span className="tev-pill gray">Not quoted</span></div>
+                        </div>
+                      );
+                    }
+                    const blockActions = rec && rec.key !== l.key;
+                    const missingReason = errors.length > 0 && NEEDS_REASON.includes(entry.decision) && !String(entry.remarks || "").trim();
+                    const panelDecision = finalized ? data.consensus[l.key]?.decision : null;
+                    const shown = entry.decision || panelDecision || "";
+                    return (
+                      <div key={l.key} className={`tev-line ${conflictSet.has(l.key) ? "conflict" : shown ? `dec-${shown}` : ""}`}>
+                        <div>
+                          <div className="tev-line-sup">{l.supplierName}</div>
+                          <div className="tev-muted">
+                            {[l.brand, l.model, l.countryOfOrigin].filter(Boolean).join(" · ") || "No brand / model given"}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="tev-line-price">{money(l.total)}{l.isLowest && <span className="tev-lowest-tag">Lowest</span>}</div>
+                          <div className="tev-muted">{money(l.unitPrice)} × {l.quantity}{l.vatPercentage ? ` · VAT ${l.vatPercentage}%` : ""}</div>
+                        </div>
+                        <div>
+                          {me && (
+                            <>
+                              <div className="tev-seg">
+                                {DECISIONS.map(({ value, label, Icon }) => (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    className={`${value} ${entry.decision === value ? "on" : ""}`}
+                                    disabled={!editable || (blockActions && ACTIONS.includes(value))}
+                                    title={blockActions && ACTIONS.includes(value) ? `${rec.supplierName} is already recommended for this item` : ""}
+                                    onClick={() => setDecision(l, value)}
                                   >
-                                    {ITEM_DECISION_OPTIONS.map((opt) => (
-                                      <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td>
-                                  <input
-                                    type="text"
-                                    className="tec-textarea"
-                                    style={{ padding: "0.35rem 0.5rem", resize: "none", height: "auto" }}
-                                    placeholder="Remarks..."
-                                    value={entry.remarks}
-                                    onChange={(e) =>
-                                      handleItemDecisionChange(item.purchase_request_id, sup.id, "remarks", e.target.value)
-                                    }
-                                  />
-                                </td>
-                              </tr>
-                            );
-                          })
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                                    <Icon size={13} /> {label}
+                                  </button>
+                                ))}
+                              </div>
+                              {panelDecision && (
+                                <div className="tev-panel-final">
+                                  Panel decision: <span className={`tev-dchip dec-${panelDecision}`}>{LABEL[panelDecision]}</span>
+                                </div>
+                              )}
+                              {(entry.decision || entry.remarks) && (
+                                <input
+                                  className={`tev-input tev-remark ${missingReason ? "invalid" : ""}`}
+                                  placeholder={NEEDS_REASON.includes(entry.decision) ? "Reason (required)" : "Remarks (optional)"}
+                                  value={entry.remarks || ""}
+                                  disabled={!editable}
+                                  onChange={(e) => setRemark(l, e.target.value)}
+                                />
+                              )}
+                            </>
+                          )}
+                          {others.length > 0 && (
+                            <div className="tev-others">
+                              {others.map((m) => {
+                                const d = m.decisions[l.key]?.decision;
+                                if (!d) return null;
+                                const differs = !!entry.decision && d !== entry.decision;
+                                return (
+                                  <span key={m.memberId} className={`tev-other dec-${d} ${differs ? "differs" : ""}`} title={m.decisions[l.key]?.remarks || ""}>
+                                    <span className="tev-other-name">{m.name}</span> {LABEL[d]}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
 
-                <button
-                  className="tec-submit-btn"
-                  onClick={handleSaveItemDecisions}
-                  disabled={savingItemDecisions}
-                  style={{ marginTop: "0.5rem" }}
-                >
-                  {savingItemDecisions ? "Saving..." : "💾 Save Item Decisions"}
-                </button>
+            {me && (
+              <div>
+                <label className="tev-muted" style={{ fontWeight: 700, display: "block", marginBottom: "0.35rem" }}>General remarks (optional)</label>
+                <textarea
+                  className="tev-textarea"
+                  rows={3}
+                  placeholder="Conditions, observations or notes for the committee…"
+                  value={remarks}
+                  disabled={!editable}
+                  onChange={(e) => setRemarks(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
 
-                <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "1rem", marginTop: "1rem" }}>
-                  <div className="tec-section-title" style={{ marginBottom: "0.75rem" }}>
-                    ⚖️ Overall Schedule Decision
+          {errors.length > 0 && (
+            <div className="tev-errors">
+              <strong>Complete these before submitting:</strong>
+              <ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul>
+            </div>
+          )}
+
+          {editable && (
+            <div className="tev-footer">
+              <span className="tev-footer-note">
+                <Info size={14} /> {evaluable.filter((l) => entries[l.key]?.decision).length} of {evaluable.length} decisions made
+              </span>
+              <button type="button" className="tev-btn tev-btn-outline" onClick={handleSaveDraft} disabled={!!busy}>
+                {busy === "draft" ? <Loader2 size={15} className="tev-spin" /> : <Save size={15} />} Save draft
+              </button>
+              <button type="button" className="tev-btn tev-btn-primary" onClick={handleSubmit} disabled={!!busy}>
+                {busy === "submit" ? <Loader2 size={15} className="tev-spin" /> : <Send size={15} />} Submit evaluation
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="tev-card">
+        <div className="tev-card-head">
+          <div>
+            <h2 className="tev-card-title"><Users size={18} /> TEC panel ({data.progress.submitted}/{data.progress.assigned} submitted)</h2>
+            <p className="tev-card-sub">Every member on the panel must submit, and all decisions must match, before the evaluation closes.</p>
+          </div>
+        </div>
+        <div className="tev-card-body">
+          <div className="tev-members">
+            {data.members.map((m) => (
+              <div key={m.memberId} className={`tev-member ${m.isMe ? "me" : ""} state-${!m.eligible ? "inactive" : m.state === "SUBMITTED" ? "submitted" : m.state === "DRAFT" ? "draft" : "new"}`}>
+                <div className="tev-avatar">{initials(m.name)}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="tev-member-name">{m.name}{m.isMe ? " (you)" : ""}</div>
+                  <div className="tev-member-sub">{[m.designation, m.department].filter(Boolean).join(" · ") || "TEC member"}</div>
+                  <div style={{ marginTop: "0.35rem" }}>
+                    {!m.eligible ? (
+                      <span className="tev-pill gray">Inactive</span>
+                    ) : m.state === "SUBMITTED" ? (
+                      <span className="tev-pill green"><CheckCircle2 size={11} /> Submitted {fmtDate(m.submittedAt)}</span>
+                    ) : m.state === "DRAFT" ? (
+                      <span className="tev-pill blue"><Pencil size={11} /> Working on it</span>
+                    ) : (
+                      <span className="tev-pill amber"><Clock size={11} /> Not started</span>
+                    )}
                   </div>
-                  <div className="tec-decision-btns">
-                    {DECISION_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        className={`tec-decision-opt ${opt.className} ${decision === opt.value ? "tec-decision-selected" : ""}`}
-                        onClick={() => setDecision(opt.value)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="tec-notes-field" style={{ marginTop: "0.75rem" }}>
-                    <label className="tec-field-label">Decision Notes / Remarks</label>
-                    <textarea
-                      className="tec-textarea"
-                      rows={3}
-                      placeholder="Enter your remarks, conditions, or reasons..."
-                      value={decisionNotes}
-                      onChange={(e) => setDecisionNotes(e.target.value)}
-                    />
-                  </div>
-                  <button
-                    className="tec-submit-btn"
-                    onClick={handleSubmitDecision}
-                    disabled={!decision || submitting}
-                    style={{ marginTop: "0.75rem" }}
-                  >
-                    {submitting ? "Submitting..." : "Submit Overall Decision"}
-                  </button>
                 </div>
               </div>
-            </div>
-          )}
-
-          {tecSchedule?.status === "PENDING" && tecSchedule.memberDecisions?.some(d => d.userId === user.id) && (
-            <div className="tec-decided-banner">
-              <div className="tec-decided-title">
-                Your decision has been recorded. Waiting for other TEC members ({tecSchedule.memberDecisions.length}/{tecSchedule.activeMemberCount} responded).
-              </div>
-            </div>
-          )}
-
-          {tecSchedule?.status && tecSchedule.status !== "PENDING" && (
-            <div className="tec-decided-banner">
-              <div className="tec-decided-title">
-                Decision recorded: {getStatusBadge(tecSchedule.status).label}
-              </div>
-              {tecSchedule.notes && (
-                <div className="tec-decided-notes">"{tecSchedule.notes}"</div>
-              )}
-              {tecSchedule.decidedAt && (
-                <div className="tec-decided-meta">on {formatDate(tecSchedule.decidedAt)}</div>
-              )}
-            </div>
-          )}
-   {!reportGenerated ? (
-  <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
-    <input
-      type="text"
-      placeholder="TEC Report Page From"
-      value={reportPageFrom}
-      onChange={(e) => setReportPageFrom(e.target.value)}
-      style={{ padding: "0.5rem", border: "1px solid #cbd5e1", borderRadius: 6, width: 140 }}
-    />
-    <input
-      type="text"
-      placeholder="TEC Report Page To"
-      value={reportPageTo}
-      onChange={(e) => setReportPageTo(e.target.value)}
-      style={{ padding: "0.5rem", border: "1px solid #cbd5e1", borderRadius: 6, width: 140 }}
-    />
-    <button
-      className="tec-excel-btn"
-      onClick={handleGenerateReport}
-      disabled={generatingReport}
-      style={{ background: "#2563eb" }}
-    >
-      {generatingReport ? "⏳ Generating..." : "📋 Generate Committee Report"}
-    </button>
-  </div>
-) : (
-  <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
-    <span style={{ color: "#166534", fontWeight: 600 }}>
-      ✅ Report generated{committeeReport?.committeeType ? ` — sent to ${committeeReport.committeeType} Committee` : ""}
-    </span>
-    <button
-      className="tec-excel-btn"
-      onClick={handleDownloadReport}
-      disabled={downloadingReport}
-    >
-      {downloadingReport ? "⏳ Downloading..." : "⬇ Download Report"}
-    </button>
-  </div>
-)}
-          {reportGenerated && committeeReport && (
-            <div style={{
-              background: "#f0fdf4",
-              border: "1px solid #86efac",
-              borderRadius: "12px",
-              padding: "1.25rem 1.5rem",
-              marginTop: "1rem",
-            }}>
-              <div style={{ fontWeight: "700", color: "#15803d", marginBottom: "0.75rem" }}>
-                ✅ Committee Report Generated
-              </div>
-              <div style={{ fontSize: "0.875rem", color: "#166534", lineHeight: "1.6" }}>
-                <p><strong>Job:</strong> {committeeReport.jobNumber}</p>
-                <p><strong>Total Amount:</strong> Rs. {committeeReport.totalAmountJob.toFixed(2)}</p>
-                <p><strong>Recommended Suppliers:</strong> {committeeReport.recommendedSuppliers.length}</p>
-                <p><strong>Rejected Suppliers:</strong> {committeeReport.rejectedSuppliers.length}</p>
-              </div>
-            </div>
-          )}
-
+            ))}
+          </div>
         </div>
+        {data.members.some((m) => m.state === "SUBMITTED") && evaluable.length > 0 && (
+          <div className="tev-table-wrap" style={{ borderTop: "1px solid var(--gray-100)" }}>
+            <table className="tev-table tev-matrix">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Supplier</th>
+                  {data.members.map((m) => <th key={m.memberId} title={m.name}>{m.name}</th>)}
+                  <th>Panel</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evaluable.map((l) => {
+                  const c = data.consensus[l.key];
+                  return (
+                    <tr key={l.key}>
+                      <td>{l.itemName}</td>
+                      <td>{l.supplierName}</td>
+                      {data.members.map((m) => (
+                        <td key={m.memberId}>
+                          {m.state !== "SUBMITTED" ? (
+                            <span className="tev-dchip dec-PENDING">Pending</span>
+                          ) : m.decisions[l.key]?.decision ? (
+                            <span className={`tev-dchip dec-${m.decisions[l.key].decision}`}>{LABEL[m.decisions[l.key].decision]}</span>
+                          ) : (
+                            <span className="tev-muted">—</span>
+                          )}
+                        </td>
+                      ))}
+                      <td>
+                        {c?.agreed ? (
+                          <span className={`tev-dchip solid dec-${c.decision}`}>{LABEL[c.decision]}</span>
+                        ) : conflictSet.has(l.key) ? (
+                          <span className="tev-dchip solid dec-DIFFERS"><AlertTriangle size={12} /> Differs</span>
+                        ) : (
+                          <span className="tev-dchip dec-PENDING">Waiting</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {toast && <div className="tev-toast"><CheckCircle2 size={16} /> {toast}</div>}
+    </>
+  );
+}
+
+export default function TecBoardDashboard({ user }) {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const scheduleParam = searchParams.get("scheduleId");
+  const jobParam = searchParams.get("jobId");
+  const [scheduleId, setScheduleId] = useState(scheduleParam ? Number(scheduleParam) : null);
+  const [resolving, setResolving] = useState(!scheduleParam && !!jobParam);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (scheduleParam) {
+      setScheduleId(Number(scheduleParam));
+      return;
+    }
+    if (!jobParam) {
+      setScheduleId(null);
+      return;
+    }
+    setResolving(true);
+    getTecSchedule(jobParam)
+      .then((res) => {
+        const ts = res.data.data || res.data;
+        if (ts?.id) navigate(`/tec-board?scheduleId=${ts.id}`, { replace: true });
+      })
+      .catch(() => setError("This schedule could not be found"))
+      .finally(() => setResolving(false));
+  }, [scheduleParam, jobParam, navigate]);
+
+  const open = (id) => navigate(`/tec-board?scheduleId=${id}`);
+
+  return (
+    <div className="tev-page">
+      {!scheduleId && (
+        <div className="tev-hero">
+          <div className="tev-hero-icon"><ShieldCheck size={26} /></div>
+          <div className="tev-hero-main">
+            <h1>TEC Board</h1>
+            <p>Technical Evaluation Committee — evaluate procurement schedules and agree on recommended suppliers</p>
+          </div>
+          <div className="tev-hero-actions">
+            <Link to="/tec-history" className="tev-btn tev-btn-ghost-light" style={{ textDecoration: "none" }}>
+              <History size={15} /> History
+            </Link>
+          </div>
+        </div>
+      )}
+      {error && <Alert type="error" onClose={() => setError("")}>{error}</Alert>}
+      {resolving ? (
+        <div className="tev-loading"><Loader2 size={18} className="tev-spin" /> Opening schedule…</div>
+      ) : scheduleId ? (
+        <EvaluationView key={scheduleId} scheduleId={scheduleId} user={user} onBack={() => navigate("/tec-board")} />
+      ) : (
+        <QueueOverview onOpen={open} />
       )}
     </div>
   );

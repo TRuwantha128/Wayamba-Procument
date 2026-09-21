@@ -1,0 +1,12 @@
+[Unit]
+Description=Procurement System - nightly database and file backup
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/procurement-backup/bin/full-backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=6h

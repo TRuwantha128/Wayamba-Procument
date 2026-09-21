@@ -6,6 +6,23 @@ import { initializeSchema } from "./src/db/initSchema.js";
 import { migrateJobItems } from "./src/db/migrateJobItems.js";
 import { migrateDelivery } from "./src/db/migration-delivery.js";
 import { migrateAdmin } from "./src/db/migration-admin.js";
+import { migrateRequestAttachments } from "./src/db/migration-request-attachments.js";
+import { migrateSystemSettings } from "./src/db/migration-system-settings.js";
+import { migrateProcurementTrack } from "./src/db/migration-procurement-track.js";
+import { migrateUrgentProcurement } from "./src/db/migration-urgent-procurement.js";
+import { migrateBackupRecovery } from "./src/db/migration-backup-recovery.js";
+import { migratePasswordSecurity } from "./src/db/migration-password-security.js";
+import { migrateBudgets } from "./src/db/migration-budgets.js";
+import { migrateItemLevelJobs } from "./src/db/migration-item-level-jobs.js";
+import { migrateRepeatOrders } from "./src/db/migration-repeat-orders.js";
+import { migrateQuotationItemDetails } from "./src/db/migration-quotation-item-details.js";
+import { migrateTecEvaluation } from "./src/db/migration-tec-evaluation.js";
+import { migrateCommitteeDecisions } from "./src/db/migration-committee-decisions.js";
+import { migratePurchaseOrderFields } from "./src/db/migration-purchase-order-fields.js";
+import { migrateDeliveryLines } from "./src/db/migration-delivery-lines.js";
+import { migrateNotificationRefs } from "./src/db/migration-notification-refs.js";
+import { migrateVoucherForms } from "./src/db/migration-voucher-forms.js";
+import { budgetService } from "./src/services/budgetService.js";
 
 
 
@@ -77,6 +94,27 @@ const start = async () => {
   await migrateJobItems();
   await migrateDelivery();
   await migrateAdmin();
+  await migrateRequestAttachments();
+  await migrateSystemSettings();
+  await migrateProcurementTrack();
+  await migrateUrgentProcurement();
+  await migrateBackupRecovery();
+  await migratePasswordSecurity();
+  await migrateBudgets();
+  await migrateItemLevelJobs();
+  await migrateRepeatOrders();
+  await migrateQuotationItemDetails();
+  await migrateTecEvaluation();
+  await migrateCommitteeDecisions();
+  await migratePurchaseOrderFields();
+  await migrateDeliveryLines();
+  await migrateNotificationRefs();
+  await migrateVoucherForms();
+
+  const runBudgetAutoReset = () =>
+    budgetService.runAutoReset().catch((err) => console.error("Budget auto-reset failed:", err));
+  await runBudgetAutoReset();
+  setInterval(runBudgetAutoReset, 60 * 60 * 1000);
 
 
   app.listen(env.port, () => {

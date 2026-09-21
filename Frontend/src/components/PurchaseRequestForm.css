@@ -2,27 +2,26 @@
 .purchase-request-wrapper { display: inline-block; }
 
 .btn-purchase-request {
-  background: linear-gradient(135deg, #1a3a6e, #2563eb);
-  color: white;
+  background: var(--blue-600);
+  color: var(--white);
   border: none;
   padding: 0.75rem 2rem;
-  border-radius: 10px;
-  font-size: 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.18s ease;
-  box-shadow: 0 3px 12px rgba(26,58,110,0.3);
+  transition: all var(--transition);
+  box-shadow: var(--shadow-md);
   white-space: nowrap;
 }
 .btn-purchase-request:hover {
-  background: linear-gradient(135deg, #122b56, #1d4ed8);
-  transform: translateY(-1px);
+  background: var(--blue-700);
 }
 
 /* ── Modal Overlay ── */
 .pr-modal-overlay {
   position: fixed; inset: 0;
-  background: rgba(10,20,40,0.72);
+  background: rgba(15, 23, 42,0.72);
   backdrop-filter: blur(4px);
   z-index: 9999;
   display: flex; align-items: stretch; justify-content: center;
@@ -33,7 +32,7 @@
 .pr-modal {
   display: flex; flex-direction: column;
   width: 100%; max-width: 1120px; height: 100vh;
-  background: #f0f2f5;
+  background: var(--gray-100);
   animation: modalSlideUp 0.22s ease;
 }
 @keyframes modalSlideUp {
@@ -45,35 +44,35 @@
 .pr-modal-topbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0.8rem 1.4rem;
-  background: #1a3a6e; color: white;
+  background: var(--brand-surface); color: var(--white);
   flex-shrink: 0; gap: 1rem;
 }
 .pr-modal-topbar-left { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
-.pr-modal-title { font-size: 0.95rem; font-weight: 700; }
+.pr-modal-title { font-size: var(--fs-base); font-weight: 700; }
 .pr-modal-ref {
-  background: rgba(255,255,255,0.15); border-radius: 6px;
-  padding: 0.18rem 0.6rem; font-size: 0.78rem; font-weight: 600;
+  background: rgba(255,255,255,0.15); border-radius: var(--radius-sm);
+  padding: 0.18rem 0.6rem; font-size: var(--fs-xs); font-weight: 600;
 }
 .pr-modal-type-badge {
   background: rgba(255,255,255,0.18);
-  border: 1px solid rgba(255,255,255,0.32); border-radius: 4px;
-  padding: 0.14rem 0.5rem; font-size: 0.72rem; font-weight: 700;
+  border: 1px solid rgba(255,255,255,0.32); border-radius: var(--radius-sm);
+  padding: 0.14rem 0.5rem; font-size: var(--fs-xs); font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.4px;
 }
 .pr-modal-topbar-right { display: flex; align-items: center; gap: 0.7rem; }
 .pr-modal-print-btn {
-  background: #16a34a; color: white; border: none;
-  padding: 0.48rem 1.2rem; border-radius: 7px;
-  font-size: 0.84rem; font-weight: 700; cursor: pointer;
-  transition: background 0.15s; white-space: nowrap;
+  background: var(--success-solid); color: var(--white); border: none;
+  padding: 0.48rem 1.2rem; border-radius: var(--radius-sm);
+  font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
+  transition: background var(--transition); white-space: nowrap;
 }
-.pr-modal-print-btn:hover { background: #15803d; }
-.pr-modal-print-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+.pr-modal-print-btn:hover { background: var(--success); }
+.pr-modal-print-btn:disabled { background: var(--gray-400); cursor: not-allowed; }
 .pr-modal-close-btn {
-  background: rgba(255,255,255,0.14); color: white; border: none;
-  width: 34px; height: 34px; border-radius: 8px; font-size: 1rem;
+  background: rgba(255,255,255,0.14); color: var(--white); border: none;
+  width: 34px; min-height: 34px; border-radius: var(--radius-md); font-size: var(--fs-md);
   cursor: pointer; display: flex; align-items: center; justify-content: center;
-  transition: background 0.15s;
+  transition: background var(--transition);
 }
 .pr-modal-close-btn:hover { background: rgba(255,255,255,0.26); }
 
@@ -86,15 +85,15 @@
 
 /* ── Document page ── */
 .pr-page {
-  background: white;
+  background: var(--white);
   width: 100%; max-width: 1050px;
   padding: 1.4rem 1.8rem;
-  box-shadow: 0 3px 24px rgba(0,0,0,0.15);
-  border-radius: 3px;
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-sm);
   font-family: 'Times New Roman', Times, serif;
-  font-size: 9pt; color: #111; line-height: 1.35;
+  font-size: 9pt; color: var(--gray-900); line-height: 1.35;
 }
-.pr-page--p2 { background: #fafbff; border-top: 3px solid #1a3a6e; }
+.pr-page--p2 { background: var(--gray-50); border-top: 3px solid var(--navy-700); }
 
 /* ── Page 1: Header ── */
 .pr-hdr {
@@ -104,7 +103,7 @@
 .pr-hdr-left { font-size: 8.5pt; }
 .pr-hdr-center { text-align: center; flex: 1; }
 .pr-hdr-center h1 {
-  font-size: 12.5pt; font-weight: 700; color: #1a3a6e;
+  font-size: 12.5pt; font-weight: 700; color: var(--navy-700);
   text-transform: uppercase; margin: 0; line-height: 1.2;
 }
 .pr-hdr-right { font-size: 8.5pt; font-weight: 700; text-align: right; white-space: nowrap; }
@@ -112,34 +111,34 @@
 
 .pr-form-banner {
   text-align: center; font-size: 10.5pt; font-weight: 700;
-  border: 1.5px solid #000; padding: 3px 6px; margin: 0.35rem 0 0.4rem;
+  border: 1px solid var(--gray-900); padding: 3px 6px; margin: 0.35rem 0 0.4rem;
   text-transform: uppercase;
 }
 
 /* ── Meta table ── */
 .pr-meta-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
 .pr-meta-table th {
-  border: 1px solid #000; padding: 2px 5px;
-  font-weight: 700; background: #f3f5f9; text-align: left;
+  border: 1px solid var(--gray-900); padding: 2px 5px;
+  font-weight: 700; background: var(--gray-100); text-align: left;
 }
-.pr-meta-table td { border: 1px solid #000; padding: 3px 5px; }
+.pr-meta-table td { border: 1px solid var(--gray-900); padding: 3px 5px; }
 .pr-meta-table--no-top td { border-top: none; }
 
 /* ── Grant rows ── */
 .pr-grant-row {
-  border: 1px solid #000; border-top: none;
+  border: 1px solid var(--gray-900); border-top: none;
   padding: 2px 5px; font-size: 8.5pt;
 }
-.pr-grant-hint { font-size: 7.5pt; color: #555; font-style: italic; }
+.pr-grant-hint { font-size: 7.5pt; color: var(--gray-600); font-style: italic; }
 .pr-blank-line {
   display: inline-block; width: 140px;
-  border-bottom: 1px solid #777; margin: 0 3px; vertical-align: bottom;
+  border-bottom: 1px solid var(--gray-500); margin: 0 3px; vertical-align: bottom;
 }
 .pr-blank-line--long { width: 220px; }
 
 /* ── Section label ── */
 .pr-section-label {
-  background: #000; color: #fff;
+  background: var(--gray-900); color: var(--white);
   font-weight: 700; font-size: 8.5pt;
   padding: 2px 5px; margin-top: 0.4rem;
 }
@@ -148,16 +147,16 @@
 /* ── Items table ── */
 .pr-items-table { width: 100%; border-collapse: collapse; font-size: 8pt; }
 .pr-items-table th {
-  border: 1px solid #000; padding: 2px 3px;
-  background: #f3f5f9; font-weight: 700; text-align: center; font-size: 7.5pt;
+  border: 1px solid var(--gray-900); padding: 2px 3px;
+  background: var(--gray-100); font-weight: 700; text-align: center; font-size: 7.5pt;
 }
-.pr-items-table td { border: 1px solid #000; padding: 2px 3px; vertical-align: top; }
-.pr-item-desc { font-size: 7.5pt; color: #444; font-style: italic; margin-top: 1px; }
-.pr-total-row td { background: #f3f5f9 !important; font-weight: 700; border-top: 1.5px solid #000; }
+.pr-items-table td { border: 1px solid var(--gray-900); padding: 2px 3px; vertical-align: top; }
+.pr-item-desc { font-size: 7.5pt; color: var(--gray-700); font-style: italic; margin-top: 1px; }
+.pr-total-row td { background: var(--gray-100) !important; font-weight: 700; border-top: 1px solid var(--gray-900); }
 
 /* ── Justification ── */
 .pr-justification {
-  border: 1px solid #000; padding: 3px 5px; font-size: 8.5pt; min-height: 18mm; margin-top: 0.4rem;
+  border: 1px solid var(--gray-900); padding: 3px 5px; font-size: 8.5pt; min-height: 18mm; margin-top: 0.4rem;
 }
 .pr-justification-label { font-weight: 700; margin-bottom: 2px; }
 .pr-justification-text { line-height: 1.5; }
@@ -171,10 +170,10 @@
 .pr-sig-col { flex: 1; text-align: center; }
 .pr-sig-col--dotted { display: flex; flex-direction: column; align-items: center; }
 .pr-sig-dotline {
-  border-bottom: 1.5px dotted #333;
+  border-bottom: 1px dotted var(--gray-800);
   width: 75%; height: 0; margin-bottom: 5px;
 }
-.pr-sig-title { font-size: 8.5pt; font-weight: 700; color: #111; text-align: center; }
+.pr-sig-title { font-size: 8.5pt; font-weight: 700; color: var(--gray-900); text-align: center; }
 
 /* ── Lower two-column ── */
 .pr-lower { display: flex; gap: 0.7rem; margin-top: 0.6rem; align-items: flex-start; }
@@ -189,7 +188,7 @@
 /* ── Right spec box ── */
 .pr-spec-box {
   flex: 0 0 220px;
-  border: 1px solid #000; padding: 4px 6px; font-size: 7.5pt;
+  border: 1px solid var(--gray-900); padding: 4px 6px; font-size: 7.5pt;
 }
 .pr-spec-box-title { font-weight: 700; text-decoration: underline; margin-bottom: 3px; font-size: 8pt; }
 .pr-spec-box-body { line-height: 1.5; }
@@ -197,15 +196,15 @@
 /* ══ PAGE 2 ══ */
 .pr-spec-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
 .pr-spec-table th {
-  border: 1px solid #000; padding: 3px 5px;
-  background: #f3f5f9; font-weight: 700; text-align: center; font-size: 8pt;
+  border: 1px solid var(--gray-900); padding: 3px 5px;
+  background: var(--gray-100); font-weight: 700; text-align: center; font-size: 8pt;
 }
-.pr-spec-table td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+.pr-spec-table td { border: 1px solid var(--gray-900); padding: 3px 5px; vertical-align: top; }
 .pr-spec-item-row td { height: 16mm; vertical-align: top; }
 
 /* BOX 1 — "Recommendations for specifications :" title + empty writing space */
 .pr-p2-box1 {
-  border: 1px solid #000;
+  border: 1px solid var(--gray-900);
   padding: 5px 7px;
   min-height: 22mm;        /* space for writing */
   margin-top: 1rem;
@@ -217,7 +216,7 @@
 
 /* BOX 2 — separate box below box 1: italic note + signatures */
 .pr-p2-box2 {
-  border: 1px solid #000;
+  border: 1px solid var(--gray-900);
   border-top: none;        /* shares border line with box 1 bottom */
   padding: 6px 7px 14px;
 }

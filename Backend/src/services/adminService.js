@@ -3,6 +3,8 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { adminRepository } from "../repositories/adminRepository.js";
 import { ApiError } from "../utils/apiError.js";
+import { userRepository } from "../repositories/userRepository.js";
+import { generateTemporaryPassword } from "../utils/passwordPolicy.js";
 
 const signAdminToken = (user) =>
   jwt.sign(
@@ -51,6 +53,30 @@ export const adminService = {
     if (!user) throw new ApiError(404, "User not found");
     await adminRepository.logAction(adminId, "DEACTIVATE_ACCOUNT", "user", userId, {});
     return user;
+  },
+
+  async resetPassword(adminId, userId) {
+    const target = await adminRepository.findUserById(userId);
+    if (!target) throw new ApiError(404, "User not found");
+    if (target.is_admin) throw new ApiError(400, "Administrator passwords cannot be reset from here");
+
+    const temporaryPassword = generateTemporaryPassword();
+    const passwordHash = await bcrypt.hash(temporaryPassword, 10);
+    await userRepository.updatePassword(target.id, passwordHash, true);
+    await adminRepository.resolvePasswordResetRequests(target.id, adminId);
+    await adminRepository.logAction(adminId, "RESET_PASSWORD", "user", target.id, { email: target.email });
+
+    return {
+      user: { id: target.id, full_name: target.full_name, email: target.email },
+      temporaryPassword,
+    };
+  },
+
+  async dismissPasswordRequest(adminId, requestId) {
+    const row = await adminRepository.dismissPasswordResetRequest(requestId, adminId);
+    if (!row) throw new ApiError(404, "Request not found");
+    await adminRepository.logAction(adminId, "DISMISS_PASSWORD_REQUEST", "user", row.user_id, {});
+    return row;
   },
 
   async activateAccount(adminId, userId) {

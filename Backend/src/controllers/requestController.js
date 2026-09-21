@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { requestService } from "../services/requestService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { requestRepository } from "../repositories/requestRepository.js";
@@ -26,7 +28,7 @@ export const requestController = {
   }),
 
   getById: asyncHandler(async (req, res) => {
-    const request = await requestService.getRequest(Number(req.params.id), req.user.id);
+    const request = await requestService.getRequest(Number(req.params.id), req.user);
     res.json(request);
   }),
 
@@ -37,6 +39,56 @@ export const requestController = {
       req.body
     );
     res.json(request);
+  }),
+
+  uploadAttachments: asyncHandler(async (req, res) => {
+    const saved = await requestService.addAttachments(
+      req.user,
+      Number(req.params.id),
+      req.body.itemIndex,
+      req.files || []
+    );
+    res.status(201).json({ data: saved });
+  }),
+
+  itemProgress: asyncHandler(async (req, res) => {
+    res.json({ data: await requestService.itemProgress(req.user, Number(req.params.id)) });
+  }),
+
+  listAttachments: asyncHandler(async (req, res) => {
+    const attachments = await requestService.listAttachments(req.user, Number(req.params.id));
+    res.json({ data: attachments });
+  }),
+
+  downloadAttachment: asyncHandler(async (req, res) => {
+    const attachment = await requestService.getAttachmentForDownload(
+      req.user,
+      Number(req.params.attachmentId)
+    );
+
+    if (!fs.existsSync(attachment.file_path)) {
+      throw new ApiError(404, "File not found on server");
+    }
+
+    if (attachment.file_type) {
+      res.setHeader("Content-Type", attachment.file_type);
+    }
+
+    const disposition = req.query.download === "1" ? "attachment" : "inline";
+    res.setHeader(
+      "Content-Disposition",
+      `${disposition}; filename="${encodeURIComponent(attachment.original_name)}"`
+    );
+
+    res.sendFile(path.resolve(attachment.file_path));
+  }),
+
+  deleteAttachment: asyncHandler(async (req, res) => {
+    await requestService.removeAttachment(
+      req.user,
+      Number(req.params.attachmentId)
+    );
+    res.json({ success: true });
   }),
 
   vcAllRequests: asyncHandler(async (req, res) => {

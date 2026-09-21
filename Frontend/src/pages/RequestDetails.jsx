@@ -5,7 +5,26 @@ import Card from "../components/Card";
 import Button from "../components/Button";
 import Alert from "../components/Alert";
 import PurchaseRequestForm from "../components/PurchaseRequestForm";
+import AttachmentList from "../components/AttachmentList";
+import UrgentBadge, { UrgentReason } from "../components/UrgentBadge";
+import ApprovalRoute from "../components/ApprovalRoute";
+import UrgentProcurementPanel from "../components/UrgentProcurementPanel";
+import { isUrgentRequest } from "../utils/urgency";
+import { groupApprovalRoute, currentRouteGroups } from "../utils/approvalRoute";
 import "./RequestDetails.css";
+import ItemProgress from "../components/ItemProgress";
+
+// One type per request — RequestSubmission locks every item to the first
+// item's selection, so the category belongs to the request, not each row.
+const requestCategory = (items = []) => {
+  const types = [...new Set((items || []).map((i) => i.item_type).filter(Boolean))];
+  if (types.length !== 1) return null;
+  const t = types[0];
+  return {
+    key:   t === "IT" ? "it" : "non-it",
+    label: t === "IT" ? "IT Equipment" : t === "NON_IT" ? "Non-IT Equipment" : t,
+  };
+};
 
 export default function RequestDetails({ user }) {
   const { id } = useParams();
@@ -18,6 +37,7 @@ export default function RequestDetails({ user }) {
   const [feedbackLoading, setFeedbackLoading] = useState(false);
   const [rejectionReason, setRejectionReason] = useState(null);
   const [clarificationFeedback, setClarificationFeedback] = useState(null);
+  const [attachments, setAttachments] = useState([]);
 
   useEffect(() => {
     loadRequest();
@@ -43,8 +63,16 @@ export default function RequestDetails({ user }) {
       const response = await api.get(`/requests/${id}`);
       const data = response.data.data || response.data;
       setRequest(data);
+      setAttachments(data.attachment_files || []);
     } catch (err) {
-      setError("Failed to load request details");
+      const code = err?.response?.status;
+      setError(
+        code === 403
+          ? "You don't have access to this request."
+          : code === 404
+          ? "This request doesn't exist."
+          : "Failed to load request details"
+      );
     } finally {
       setLoading(false);
     }
@@ -106,19 +134,21 @@ const handleTypeDecision = async (decision) => {
 
   const getStatusColor = (status) => {
     const colors = {
-      SUBMITTED: "#3498db",
-      SPEC_CHECKING: "#f39c12",
-      SPEC_CHECKED: "#3498db",
-      SPEC_REWORK_REQUESTED: "#f39c12",
-      SPEC_RETURNED_TO_REQUESTER: "#8e44ad",
-      APPROVAL_PENDING: "#f39c12",
-      APPROVED: "#27ae60",
-      REJECTED: "#e74c3c",
-      CLARIFICATION_REQUESTED: "#f39c12",
-      IN_PROCUREMENT: "#3498db",
-      COMPLETED: "#27ae60",
+      SUBMITTED: "var(--gray-500)",
+      SPEC_CHECKING: "var(--warning-solid)",
+      SPEC_CHECKED: "var(--gray-500)",
+      SPEC_REWORK_REQUESTED: "var(--warning-solid)",
+      SPEC_RETURNED_TO_REQUESTER: "var(--blue-700)",
+      APPROVAL_PENDING: "var(--warning-solid)",
+      APPROVED: "var(--success-solid)",
+      REJECTED: "var(--danger-solid)",
+      CLARIFICATION_REQUESTED: "var(--warning-solid)",
+      IN_PROCUREMENT: "var(--gray-500)",
+      URGENT_SUBMITTED: "var(--urgent-solid)",
+      URGENT_PO_GENERATED: "var(--urgent-solid)",
+      COMPLETED: "var(--success-solid)",
     };
-    return colors[status] || "#7f8c8d";
+    return colors[status] || "var(--gray-400)";
   };
 
   const items =
@@ -164,7 +194,10 @@ const requestData = {
             <div className="info-col">
               <div className="detail-row">
                 <div className="detail-label">Request ID</div>
-                <div className="detail-value">{request.request_id || request.id}</div>
+                <div className="detail-value">
+                  {request.request_id || request.id}
+                  <UrgentBadge request={request} detailed />
+                </div>
               </div>
               <div className="detail-row">
                 <div className="detail-label">Status</div>
@@ -183,7 +216,7 @@ const requestData = {
               </div>
               <div className="detail-row">
                 <div className="detail-label">Department</div>
-                <div className="detail-value">{request.department}</div>
+                <div className="detail-value">{request.department || "No Department"}</div>
               </div>
               <div className="detail-row">
                 <div className="detail-label">Submitted Date</div>
@@ -205,9 +238,10 @@ const requestData = {
 
             <div className="info-col">
               <div className="info-col-label">Justification</div>
-              <p style={{ color: "#334155", lineHeight: 1.7, fontSize: "0.92rem", margin: 0 }}>
+              <p style={{ color: "var(--gray-700)", lineHeight: 1.7, fontSize: "var(--fs-base)", margin: 0 }}>
                 {request.justification}
               </p>
+              <UrgentReason request={request} className="rd-urgent-reason" />
             </div>
           </div>
         </Card>
@@ -215,7 +249,14 @@ const requestData = {
         {/* Items Table */}
         <Card>
           <div className="section-header">
-            <h2>Items</h2>
+            <h2>
+              Items
+              {requestCategory(items) && (
+                <span className={`item-type-chip on-dark ${requestCategory(items).key}`}>
+                  {requestCategory(items).label}
+                </span>
+              )}
+            </h2>
           </div>
           <div className="detail-section">
             <table className="items-table">
@@ -225,7 +266,6 @@ const requestData = {
                   <th>Item Name</th>
                   <th>Quantity</th>
                   <th>Estimated Cost</th>
-                  <th>Item Type</th>
                 </tr>
               </thead>
               <tbody>
@@ -235,7 +275,6 @@ const requestData = {
                     <td>{item.item_name}</td>
                     <td>{item.quantity}</td>
                     <td>Rs.{parseFloat(item.estimated_cost).toFixed(2)}</td>
-                    <td>{item.item_type || "-"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -275,9 +314,34 @@ const requestData = {
                   {item.technical_specifications || "-"}
                 </div>
               </div>
+              <div className="detail-row">
+                <div className="detail-label">Specification Reference</div>
+                <div className="detail-value" style={{ textAlign: "left", maxWidth: "70%" }}>
+                  {item.specification_reference || "-"}
+                </div>
+              </div>
+              <div className="detail-row">
+                <div className="detail-label">Drawing Reference</div>
+                <div className="detail-value" style={{ textAlign: "left", maxWidth: "70%" }}>
+                  {item.drawing_reference || "-"}
+                </div>
+              </div>
             </div>
           </Card>
         ))}
+
+        <ItemProgress requestId={id} status={request.status} />
+
+        {/* Supporting Documents — visible to the requester and to every
+            specification checker and approver who opens this request. */}
+        <Card>
+          <div className="section-header">
+            <h2>📎 Supporting Documents</h2>
+          </div>
+          <div className="section-body-padded">
+            <AttachmentList attachments={attachments} items={items} />
+          </div>
+        </Card>
 
         {/* Rejection Reason */}
         {request.status === "REJECTED" && rejectionReason && (
@@ -461,7 +525,7 @@ const requestData = {
               <h2>❌ Request Rejected</h2>
             </div>
             <div className="section-body-padded">
-              <p style={{ color: "#7f8c8d" }}>
+              <p style={{ color: "var(--gray-400)" }}>
                 Your request has been rejected and cannot proceed further.
                 {user?.role === "REQUESTING_OFFICER" && (
                   <> Please submit a new request if you wish to proceed with this purchase.</>
@@ -502,21 +566,38 @@ const requestData = {
               <h2>⏳ Pending Administrative Approval</h2>
             </div>
             <div className="section-body-padded">
-              <p style={{ color: "#7f8c8d" }}>
-                Your request has been accepted and is now pending approval from
-                Dean, Registrar, Bursar, and Vice Chancellor.
+              <p style={{ color: "var(--gray-600)" }}>
+                {(() => {
+                  const current = currentRouteGroups(groupApprovalRoute(request.approval_route, request.status));
+                  if (current.length === 0) return "This request is waiting for the next approver to be assigned.";
+                  return (
+                    <>
+                      This request is now with{" "}
+                      {current.map((g, i) => (
+                        <span key={g.key}>
+                          {i > 0 && " and "}
+                          <strong>{g.label}</strong>
+                          {g.names.length > 0 && ` (${g.names.join(", ")})`}
+                        </span>
+                      ))}
+                      . The full route is shown below.
+                    </>
+                  );
+                })()}
               </p>
             </div>
           </Card>
         )}
 
-        {request.status === "APPROVED" && (
+        <UrgentProcurementPanel request={request} onChanged={loadRequest} />
+
+        {request.status === "APPROVED" && !isUrgentRequest(request) && (
           <Card className="status-approved">
             <div className="section-header">
               <h2>✅ Request Approved for Procurement</h2>
             </div>
             <div className="section-body-padded">
-              <p style={{ color: "#7f8c8d" }}>
+              <p style={{ color: "var(--gray-400)" }}>
                 Your request has been approved and is now with the Supply Branch
                 for procurement.
               </p>
@@ -530,13 +611,15 @@ const requestData = {
               <h2>✏️ Modification Requested</h2>
             </div>
             <div className="section-body-padded">
-              <p style={{ color: "#7f8c8d" }}>
+              <p style={{ color: "var(--gray-400)" }}>
                 You have requested modifications. The specification checker has
                 been notified and will review again.
               </p>
             </div>
           </Card>
         )}
+
+        <ApprovalRoute request={request} />
 
         {/* Bottom Actions */}
         <div className="bottom-actions-row">

@@ -233,10 +233,10 @@ export default function AdminItemCatalog() {
       {/* ── Stats ── */}
       <div className="adm-stats-grid" style={{ marginBottom: 20 }}>
         {[
-          { label: "TOTAL CATEGORIES", value: categories.length, color: "#0f3460" },
-          { label: "ACTIVE CATEGORIES", value: categories.filter((c) => c.is_active).length, color: "#1e8449" },
-          { label: "TOTAL ITEMS", value: totalItems, color: "#d68910" },
-          { label: "ACTIVE ITEMS", value: activeItems, color: "#8e44ad" },
+          { label: "TOTAL CATEGORIES", value: categories.length, color: "var(--navy-700)" },
+          { label: "ACTIVE CATEGORIES", value: categories.filter((c) => c.is_active).length, color: "var(--success)" },
+          { label: "TOTAL ITEMS", value: totalItems, color: "var(--warning-solid)" },
+          { label: "ACTIVE ITEMS", value: activeItems, color: "var(--blue-700)" },
         ].map((s) => (
           <div key={s.label} className="adm-stat-card">
             <div className="adm-stat-label">{s.label}</div>
@@ -289,7 +289,7 @@ export default function AdminItemCatalog() {
               <div
                 key={cat.id}
                 style={{
-                  border: "1.5px solid #e8eaed",
+                  border: "1.5px solid var(--gray-200)",
                   borderRadius: 10,
                   overflow: "hidden",
                   opacity: cat.is_active ? 1 : 0.55,
@@ -302,22 +302,22 @@ export default function AdminItemCatalog() {
                     alignItems: "center",
                     gap: 10,
                     padding: "11px 16px",
-                    background: cat.is_active ? "#fafbfc" : "#f5f5f5",
+                    background: cat.is_active ? "var(--gray-50)" : "var(--gray-50)",
                     cursor: "pointer",
-                    borderBottom: expanded === cat.id ? "1.5px solid #e8eaed" : "none",
+                    borderBottom: expanded === cat.id ? "1.5px solid var(--gray-200)" : "none",
                   }}
                   onClick={() => setExpanded(expanded === cat.id ? null : cat.id)}
                 >
-                  <span style={{ fontSize: 13, color: "#999", width: 16 }}>
+                  <span style={{ fontSize: 13, color: "var(--gray-400)", width: 16 }}>
                     {expanded === cat.id ? "▾" : "▸"}
                   </span>
-                  <span style={{ fontWeight: 700, fontSize: 14, flex: 1, color: "#1a1a2e" }}>
+                  <span style={{ fontWeight: 700, fontSize: 14, flex: 1, color: "var(--gray-900)" }}>
                     {cat.name}
                   </span>
                   <span className={`adm-badge-tag ${typeBadgeClass(cat.item_type)}`} style={{ fontSize: 11 }}>
                     {typeLabel(cat.item_type)}
                   </span>
-                  <span className="adm-badge-tag" style={{ fontSize: 11, background: "#f0f0f0", color: "#666" }}>
+                  <span className="adm-badge-tag" style={{ fontSize: 11, background: "var(--gray-100)", color: "var(--gray-600)" }}>
                     {(cat.items || []).filter((i) => i.is_active).length} / {(cat.items || []).length} items
                   </span>
                   {!cat.is_active && (
@@ -346,9 +346,9 @@ export default function AdminItemCatalog() {
 
                 {/* ── Items panel ── */}
                 {expanded === cat.id && (
-                  <div style={{ padding: "12px 16px", background: "#fff" }}>
+                  <div style={{ padding: "12px 16px", background: "var(--white)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#666", letterSpacing: 1, textTransform: "uppercase" }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "var(--gray-600)", letterSpacing: 1, textTransform: "uppercase" }}>
                         Items in this category
                       </span>
                       <button
@@ -360,7 +360,7 @@ export default function AdminItemCatalog() {
                     </div>
 
                     {(cat.items || []).length === 0 ? (
-                      <div style={{ color: "#bbb", fontSize: 13, padding: "8px 0" }}>
+                      <div style={{ color: "var(--gray-300)", fontSize: 13, padding: "8px 0" }}>
                         No items yet. Add the first one!
                       </div>
                     ) : (
@@ -377,9 +377,9 @@ export default function AdminItemCatalog() {
                         <tbody>
                           {(cat.items || []).map((item, idx) => (
                             <tr key={item.id} style={{ opacity: item.is_active ? 1 : 0.5 }}>
-                              <td style={{ color: "#999", width: 32 }}>{idx + 1}</td>
+                              <td style={{ color: "var(--gray-400)", width: 32 }}>{idx + 1}</td>
                               <td style={{ fontWeight: 600, fontSize: 13 }}>{item.name}</td>
-                              <td style={{ fontSize: 12, color: "#888" }}>{item.description || "—"}</td>
+                              <td style={{ fontSize: 12, color: "var(--gray-400)" }}>{item.description || "—"}</td>
                               <td>
                                 <span className={`adm-badge-tag ${item.is_active ? "adm-green" : "adm-gray"}`} style={{ fontSize: 11 }}>
                                   {item.is_active ? "Active" : "Hidden"}
@@ -546,7 +546,7 @@ export default function AdminItemCatalog() {
         <div className="adm-overlay">
           <div className="adm-modal" style={{ maxWidth: 380 }}>
             <h4>⚠️ Confirm Delete</h4>
-            <p style={{ fontSize: 13, color: "#555", marginBottom: 20 }}>
+            <p style={{ fontSize: 13, color: "var(--gray-600)", marginBottom: 20 }}>
               {confirmDelete.type === "category"
                 ? "Deleting a category will also delete ALL its items. This cannot be undone."
                 : "Are you sure you want to permanently delete this item?"}
@@ -572,7 +572,7 @@ export default function AdminItemCatalog() {
       {toast && (
         <div style={{
           position: "fixed", bottom: 24, right: 24,
-          background: "#1a1a2e", color: "#fff",
+          background: "var(--gray-900)", color: "var(--white)",
           padding: "10px 20px", borderRadius: 8,
           fontSize: 13, fontWeight: 600,
           boxShadow: "0 4px 20px rgba(0,0,0,0.25)",

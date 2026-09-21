@@ -2,7 +2,7 @@ import "./components.css";
 
 export default function Select({ label, options, error, placeholder, ...props }) {
   return (
-    <div className="form-group">
+    <div className={`form-group${error ? " has-error" : ""}`}>
       {label && <label>{label}</label>}
       <select {...props}>
         {placeholder !== false && (

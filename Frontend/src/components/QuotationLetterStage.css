@@ -22,37 +22,37 @@
 }
 
 .ql-form-group label {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
-  color: #374151;
+  color: var(--gray-700);
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
 .ql-hint {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 400;
-  color: #9ca3af;
+  color: var(--gray-400);
 }
 
 .ql-form-group input[type="date"],
 .ql-form-group textarea {
   padding: 0.6rem 0.85rem;
-  border: 1.5px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  color: #374151;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
+  color: var(--gray-700);
   font-family: inherit;
-  transition: border-color 0.2s;
-  background: white;
+  transition: border-color var(--transition);
+  background: var(--white);
 }
 
 .ql-form-group input[type="date"]:focus,
 .ql-form-group textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: var(--blue-600);
+  box-shadow: var(--ring);
 }
 
 .ql-form-group textarea {
@@ -65,28 +65,27 @@
 }
 
 .ql-btn-preview {
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
-  color: white;
+  background: var(--blue-600);
+  color: var(--white);
   border: none;
   padding: 0.7rem 1.5rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  transition: all var(--transition);
+  box-shadow: var(--shadow-md);
 }
 
 .ql-btn-preview:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+  box-shadow: var(--shadow-md);
 }
 
 /* ── Modal Overlay ── */
 .ql-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(10, 20, 40, 0.7);
+  background: rgba(15, 23, 42, 0.7);
   backdrop-filter: blur(4px);
   z-index: 9999;
   display: flex;
@@ -107,7 +106,7 @@
   width: 100%;
   max-width: 860px;
   height: 100vh;
-  background: #f0f2f5;
+  background: var(--gray-100);
   animation: qlModalSlideUp 0.25s ease;
 }
 
@@ -122,8 +121,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.9rem 1.5rem;
-  background: #1a3a6e;
-  color: white;
+  background: var(--brand-surface);
+  color: var(--white);
   flex-shrink: 0;
   gap: 1rem;
 }
@@ -135,16 +134,16 @@
 }
 
 .ql-modal-title {
-  font-size: 1rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0.2px;
 }
 
 .ql-modal-ref {
   background: rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 0.2rem 0.65rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.3px;
 }
@@ -156,62 +155,62 @@
 }
 
 .ql-modal-print-btn {
-  background: #374151;
-  color: white;
+  background: var(--gray-700);
+  color: var(--white);
   border: none;
   padding: 0.5rem 1.1rem;
-  border-radius: 7px;
-  font-size: 0.82rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--transition);
   white-space: nowrap;
 }
 
 .ql-modal-print-btn:hover {
-  background: #1f2937;
+  background: var(--gray-800);
 }
 
 .ql-modal-print-btn:disabled {
-  background: #6b7280;
+  background: var(--gray-500);
   cursor: not-allowed;
 }
 
 .ql-modal-send-btn {
-  background: #16a34a;
-  color: white;
+  background: var(--success-solid);
+  color: var(--white);
   border: none;
   padding: 0.5rem 1.1rem;
-  border-radius: 7px;
-  font-size: 0.82rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--transition);
   white-space: nowrap;
 }
 
 .ql-modal-send-btn:hover {
-  background: #15803d;
+  background: var(--success);
 }
 
 .ql-modal-send-btn:disabled {
-  background: #6b7280;
+  background: var(--gray-500);
   cursor: not-allowed;
 }
 
 .ql-modal-close-btn {
   background: rgba(255, 255, 255, 0.15);
-  color: white;
+  color: var(--white);
   border: none;
   width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  font-size: 1rem;
+  min-height: 34px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-md);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s;
+  transition: background var(--transition);
   flex-shrink: 0;
 }
 
@@ -230,15 +229,15 @@
 
 /* ── Document Page ── */
 .ql-page {
-  background: white;
+  background: var(--white);
   width: 100%;
   max-width: 760px;
   padding: 3rem 3.5rem;
-  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.18);
-  border-radius: 4px;
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-sm);
   font-family: 'Times New Roman', Times, serif;
   font-size: 12pt;
-  color: #111;
+  color: var(--gray-900);
   line-height: 1.55;
   display: flow-root; /* contains the floated .ql-important-note so background/shadow cover the full page height */
 }
@@ -250,7 +249,7 @@
   align-items: center;
   text-align: center;
   padding-bottom: 1rem;
-  border-bottom: 2px solid #1a3a6e;
+  border-bottom: 2px solid var(--navy-700);
   margin-bottom: 0.5rem;
 }
 
@@ -264,20 +263,20 @@
 .ql-header-text h1 {
   font-size: 15pt;
   font-weight: 700;
-  color: #111;
+  color: var(--gray-900);
   letter-spacing: 0.3px;
   margin: 0;
 }
 
 .ql-header-text p {
   font-size: 10pt;
-  color: #555;
+  color: var(--gray-600);
   margin: 4px 0 0;
 }
 
 .ql-header-line {
   border: none;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--gray-800);
   margin: 0 0 14px;
 }
 
@@ -301,7 +300,7 @@
 
 .ql-subject-text {
   font-weight: 700;
-  color: #111;
+  color: var(--gray-900);
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
@@ -319,20 +318,20 @@
 }
 
 .ql-body-para sup {
-  font-size: 0.7em;
+  font-size: var(--fs-xs);
 }
 
 /* ── Sections ── */
 .ql-section {
-  border: 1px solid #b0b8cc;
-  border-radius: 4px;
+  border: 1px solid var(--gray-400);
+  border-radius: var(--radius-sm);
   margin-bottom: 1.25rem;
   overflow: hidden;
 }
 
 .ql-section-title {
-  background: #1a3a6e;
-  color: white;
+  background: var(--brand-surface);
+  color: var(--white);
   font-size: 10pt;
   font-weight: 700;
   letter-spacing: 0.8px;
@@ -347,7 +346,7 @@
 }
 
 .ql-info-table tr {
-  border-bottom: 1px solid #dde;
+  border-bottom: 1px solid var(--gray-300);
 }
 
 .ql-info-table tr:last-child {
@@ -358,8 +357,8 @@
   padding: 7px 12px;
   font-weight: 700;
   font-size: 11pt;
-  background: #f3f5f9;
-  color: #1a3a6e;
+  background: var(--gray-100);
+  color: var(--navy-700);
   width: 200px;
   vertical-align: middle;
 }
@@ -367,11 +366,11 @@
 .ql-info-table td:last-child {
   padding: 7px 12px;
   font-size: 11pt;
-  border-left: 1px solid #dde;
+  border-left: 1px solid var(--gray-300);
 }
 
 .ql-deadline-value {
-  color: #c0392b;
+  color: var(--danger);
   font-weight: 700;
 }
 
@@ -383,8 +382,8 @@
 }
 
 .ql-items-table th {
-  background: #1a3a6e;
-  color: white;
+  background: var(--brand-surface);
+  color: var(--white);
   padding: 8px 10px;
   text-align: left;
   font-weight: 700;
@@ -393,18 +392,18 @@
 
 .ql-items-table td {
   padding: 7px 10px;
-  border-bottom: 1px solid #dde;
+  border-bottom: 1px solid var(--gray-300);
   vertical-align: top;
 }
 
 .ql-items-table tbody tr:nth-child(even) td {
-  background: #f5f7fb;
+  background: var(--gray-100);
 }
 
 .ql-total-row td {
-  background: #e8edf5 !important;
+  background: var(--gray-200) !important;
   font-weight: 700;
-  border-top: 2px solid #1a3a6e;
+  border-top: 2px solid var(--navy-700);
 }
 
 /* ── Contact Block ── */
@@ -412,14 +411,14 @@
   display: flex;
   flex-direction: column;
   padding: 12px 16px;
-  background: #f3f5f9;
+  background: var(--gray-100);
   font-size: 11pt;
   line-height: 1.8;
   gap: 0.1rem;
 }
 
 .ql-contact-block strong {
-  color: #1a3a6e;
+  color: var(--navy-700);
 }
 
 /* ── Notes ── */
@@ -449,7 +448,7 @@
   margin-top: 60px;
   padding-top: 12px;
   font-size: 8pt;
-  color: #333;
+  color: var(--gray-800);
   line-height: 1.6;
 }
 
@@ -483,19 +482,19 @@
   }
 }
 .ql-btn-submit {
-  background: #16a34a;
-  color: white;
+  background: var(--success-solid);
+  color: var(--white);
   border: none;
   padding: 10px 22px;
-  border-radius: 6px;
-  font-size: 14px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-base);
   font-weight: 600;
   cursor: pointer;
   margin-left: 12px;
-  transition: background 0.2s;
+  transition: background var(--transition);
 }
 .ql-btn-submit:hover:not(:disabled) {
-  background: #15803d;
+  background: var(--success);
 }
 .ql-btn-submit:disabled {
   opacity: 0.5;
@@ -548,7 +547,7 @@
 
 .ql-ref-label-si {
   font-size: 7pt;
-  color: #333;
+  color: var(--gray-800);
 }
 
 .ql-ref-label {
@@ -582,7 +581,7 @@
 .ql-uni-name-only {
   font-size: 12.5pt;
   font-weight: 700;
-  color: #111;
+  color: var(--gray-900);
   white-space: nowrap;
   letter-spacing: 0.2px;
 }
@@ -602,8 +601,8 @@
 .ql-important-note {
   float: right;
   width: 195px;
-  border: 1px solid #333;
-  border-radius: 10px;
+  border: 1px solid var(--gray-800);
+  border-radius: var(--radius-md);
   padding: 10px 13px;
   font-size: 8pt;
   text-align: center;

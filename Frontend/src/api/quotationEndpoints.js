@@ -22,3 +22,6 @@ export const getQuotationDocumentUrl = (docId) =>
 
 export const getSupplierDocuments = (jobId, supplierId) =>
   api.get(`/quotation/jobs/${jobId}/suppliers/${supplierId}/documents`);
+
+export const deleteQuotationDocument = (jobId, docId) =>
+  api.delete(`/procurement/jobs/${jobId}/documents/${docId}`);

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { query } from "../config/db.js";
 import authRoutes from "./authRoutes.js";
 import requestRoutes from "./requestRoutes.js";
 import specificationRoutes from "./specificationRoutes.js";
@@ -13,12 +14,21 @@ import supplierRoutes from "./supplierRoutes.js";
 import committeeReportRoutes from "./committeeReportRoutes.js";
 import reportRoutes from "./reportRoutes.js";
 import adminRoutes from "./adminRoutes.js";
+import urgentRoutes from "./urgentRoutes.js";
+import budgetRoutes from "./budgetRoutes.js";
+import deliveryRoutes from "./deliveryRoutes.js";
   
 
 const router = Router();
 
-router.get("/health", (req, res) => {
-  res.json({ ok: true });
+router.get("/health", async (req, res) => {
+  const started = Date.now();
+  try {
+    await query("SELECT 1");
+    res.json({ ok: true, database: "up", latency_ms: Date.now() - started, time: new Date().toISOString() });
+  } catch {
+    res.status(503).json({ ok: false, database: "down", time: new Date().toISOString() });
+  }
 });
 
 router.use("/quotation", quotationRoutes);
@@ -34,6 +44,9 @@ router.use("/notifications", notificationRoutes);
 router.use("/messages", messageRoutes);
 router.use("/committee-reports", committeeReportRoutes);
 router.use("/reports", reportRoutes);
-router.use("/admin", adminRoutes);  
+router.use("/admin", adminRoutes);
+router.use("/urgent", urgentRoutes);  
+router.use("/budgets", budgetRoutes);
+router.use("/deliveries", deliveryRoutes);
 
 export default router;

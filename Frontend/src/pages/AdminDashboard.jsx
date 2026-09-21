@@ -8,20 +8,24 @@ import AdminWorkflows   from "./Adminworkflows";
 import AdminRequests    from "./Adminrequests";
 import AdminAuditLog    from "./Adminauditlog";
 import AdminItemCatalog        from "./Adminitemcatalog";
-import AdminItemTypeApprovers   from "./Adminitemtypeapprovers";
+import AdminSettings            from "./Adminsettings";
+import AdminBackups             from "./AdminBackups";
 import logo from "../assets/1.jpeg";
+import { dialog } from "../utils/dialog";
+import { LogOut } from "lucide-react";
 import "./AdminDashboard.css";
 
 const NAV = [
-  { key: "overview",   icon: "⊞",  label: "Overview"           },
-  { key: "accounts",   icon: "👥",  label: "User Accounts"      },
-  { key: "faculties",  icon: "🏛",  label: "Faculties"          },
-  { key: "roles",      icon: "🔑",  label: "Roles & Permissions" },
-  { key: "workflows",  icon: "🔀",  label: "Workflow Routing"   },
-  { key: "catalog",    icon: "📦",  label: "Item Catalog"       },
-  { key: "routing",    icon: "🔀",  label: "Item Type Routing"  },
-  { key: "requests",   icon: "📋",  label: "All Requests"       },
-  { key: "audit",      icon: "📜",  label: "Audit Log"          },
+  { key: "overview",   icon: "📊", label: "Overview"           },
+  { key: "accounts",   icon: "👥", label: "User Accounts"      },
+  { key: "faculties",  icon: "🏛", label: "Faculties"          },
+  { key: "roles",      icon: "🔑", label: "Roles & Permissions" },
+  { key: "workflows",  icon: "🔀", label: "Workflow Routing"   },
+  { key: "catalog",    icon: "📦", label: "Item Catalog"       },
+  { key: "requests",   icon: "📋", label: "All Requests"       },
+  { key: "audit",      icon: "📜", label: "Audit Log"          },
+  { key: "settings",   icon: "🎛️", label: "Feature Controls"   },
+  { key: "backups",    icon: "🛡️", label: "Backup & Recovery"  },
 ];
 
 export default function AdminDashboard() {
@@ -30,15 +34,17 @@ export default function AdminDashboard() {
   const [admin,  setAdmin]  = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("adminToken");
-    const user  = localStorage.getItem("adminUser");
+    const token = sessionStorage.getItem("adminToken");
+    const user  = sessionStorage.getItem("adminUser");
     if (!token) { navigate("/admin/login"); return; }
     if (user)   setAdmin(JSON.parse(user));
   }, []);
 
-  const logout = () => {
-    localStorage.removeItem("adminToken");
-    localStorage.removeItem("adminUser");
+  const logout = async () => {
+    const ok = await dialog.confirm("You will need to sign in again to continue.", { title: "Sign out?", tone: "warning", icon: LogOut, className: "dlg-logout", confirmText: "Sign out" });
+    if (!ok) return;
+    sessionStorage.removeItem("adminToken");
+    sessionStorage.removeItem("adminUser");
     navigate("/admin/login");
   };
 
@@ -49,9 +55,10 @@ export default function AdminDashboard() {
     roles:     <AdminRoles />,
     workflows: <AdminWorkflows />,
     catalog:   <AdminItemCatalog />,
-    routing:   <AdminItemTypeApprovers />,
     requests:  <AdminRequests />,
     audit:     <AdminAuditLog />,
+    settings:  <AdminSettings />,
+    backups:   <AdminBackups />,
   };
 
   return (

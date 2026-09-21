@@ -90,7 +90,7 @@ export default function Reports() {
 
   const handleExport = (format) => {
     const params = buildParams();
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     const paramWithToken = { ...params, token };
 
     let url;
@@ -140,7 +140,7 @@ export default function Reports() {
           <h3>Procurement by Faculty</h3>
           <DataTable
             headers={['Faculty', 'Requests', 'Jobs', 'Total Value']}
-            rows={by_department.map(r => [r.department, Number(r.request_count), Number(r.job_count), formatCurrency(r.total_value)])}
+            rows={by_department.map(r => [r.department || "No Department", Number(r.request_count), Number(r.job_count), formatCurrency(r.total_value)])}
           />
         </div>
       </>
@@ -174,7 +174,7 @@ export default function Reports() {
           <h3>By Faculty</h3>
           <DataTable
             headers={['Faculty', 'Requests', 'Jobs', 'Total Value']}
-            rows={by_department.map(r => [r.department, Number(r.request_count), Number(r.job_count), formatCurrency(r.total_value)])}
+            rows={by_department.map(r => [r.department || "No Department", Number(r.request_count), Number(r.job_count), formatCurrency(r.total_value)])}
           />
         </div>
 

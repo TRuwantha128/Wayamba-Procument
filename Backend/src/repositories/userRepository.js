@@ -20,10 +20,45 @@ export const userRepository = {
 
   async findById(id) {
     const { rows } = await query(
-      "SELECT id, full_name, email, role, faculty, department, created_at FROM users WHERE id = $1",
+      "SELECT id, full_name, email, role, faculty, department, status, created_at, must_change_password, password_changed_at FROM users WHERE id = $1",
       [id],
     );
     return rows[0] || null;
+  },
+
+  async findByIdWithPassword(id) {
+    const { rows } = await query("SELECT * FROM users WHERE id = $1", [id]);
+    return rows[0] || null;
+  },
+
+  async updatePassword(id, passwordHash, mustChange = false) {
+    const { rows } = await query(
+      `UPDATE users
+          SET password_hash = $2, must_change_password = $3, password_changed_at = $4
+        WHERE id = $1
+        RETURNING id, full_name, email, role, faculty, department, must_change_password, password_changed_at`,
+      [id, passwordHash, mustChange, new Date()],
+    );
+    return rows[0] || null;
+  },
+
+  async createPasswordResetRequest(userId, note) {
+    const existing = await query(
+      "SELECT id FROM password_reset_requests WHERE user_id = $1 AND status = 'pending' LIMIT 1",
+      [userId],
+    );
+    if (existing.rows[0]) {
+      await query(
+        "UPDATE password_reset_requests SET note = COALESCE($2, note), created_at = NOW() WHERE id = $1",
+        [existing.rows[0].id, note || null],
+      );
+      return existing.rows[0];
+    }
+    const { rows } = await query(
+      "INSERT INTO password_reset_requests (user_id, note) VALUES ($1, $2) RETURNING id",
+      [userId, note || null],
+    );
+    return rows[0];
   },
 
   async findByIds(ids) {
@@ -61,6 +96,18 @@ export const userRepository = {
     );
     return rows;
   },
+  async softDelete(id) {
+    const { rows } = await query(
+      `UPDATE users
+          SET status = 'deleted',
+              email = CONCAT('deleted.', id, '.', EXTRACT(EPOCH FROM NOW())::bigint, '.', email)
+        WHERE id = $1 AND status <> 'deleted'
+        RETURNING id`,
+      [id],
+    );
+    return rows[0] || null;
+  },
+
   async findByPermission(permissionKey, statusFilter = "active") {
     const { rows } = await query(
       `SELECT u.id, u.full_name, u.email, u.role, u.status, u.created_at

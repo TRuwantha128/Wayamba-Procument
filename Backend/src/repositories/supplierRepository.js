@@ -133,6 +133,17 @@ export const supplierRepository = {
     return rows[0] || null;
   },
 
+  async setActive(supplierId, isActive) {
+    const { rows } = await query(
+      `UPDATE suppliers
+       SET is_active = $2, updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, name, is_active`,
+      [supplierId, isActive],
+    );
+    return rows[0] || null;
+  },
+
   async deactivate(supplierId) {
     const { rows } = await query(
       `UPDATE suppliers

@@ -1,6 +1,7 @@
   import { adminService } from "../services/adminService.js";
   import { adminRepository } from "../repositories/adminRepository.js";
   import { asyncHandler } from "../utils/asyncHandler.js";
+  import { ApiError } from "../utils/apiError.js";
 
   export const adminController = {
     // ── Auth ──────────────────────────────────────────────────────────
@@ -43,6 +44,21 @@
     activateAccount: asyncHandler(async (req, res) => {
       const user = await adminService.activateAccount(req.user.id, req.params.id);
       res.json({ message: "Account activated", user });
+    }),
+
+    resetPassword: asyncHandler(async (req, res) => {
+      const data = await adminService.resetPassword(req.user.id, req.params.id);
+      res.json({ message: "Password reset", ...data });
+    }),
+
+    getPasswordRequests: asyncHandler(async (req, res) => {
+      const requests = await adminRepository.getPasswordResetRequests();
+      res.json({ requests });
+    }),
+
+    dismissPasswordRequest: asyncHandler(async (req, res) => {
+      await adminService.dismissPasswordRequest(req.user.id, req.params.id);
+      res.json({ message: "Request dismissed" });
     }),
 
     // ── Reminders ─────────────────────────────────────────────────────
@@ -187,10 +203,27 @@
 
     // ── Audit Log ─────────────────────────────────────────────────────
 
+    getRequestDetail: asyncHandler(async (req, res) => {
+      const request = await adminRepository.getRequestDetail(req.params.id);
+      if (!request) return res.status(404).json({ message: "Request not found" });
+      res.json({ request });
+    }),
+
     getAuditLog: asyncHandler(async (req, res) => {
-      const limit = parseInt(req.query.limit) || 100;
-      const log = await adminRepository.getAuditLog(limit);
-      res.json({ log });
+      const { source, search, action, actor, from, to } = req.query;
+      const limit  = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 5000);
+      const offset = Math.max(parseInt(req.query.offset) || 0, 0);
+      const data = await adminRepository.getAuditLog({
+        source: source === "activity" ? "activity" : "admin",
+        search: search?.trim() || null,
+        action: action || null,
+        actorId: actor ? parseInt(actor) || null : null,
+        from: /^\d{4}-\d{2}-\d{2}$/.test(from || "") ? from : null,
+        to:   /^\d{4}-\d{2}-\d{2}$/.test(to || "")   ? to   : null,
+        limit,
+        offset,
+      });
+      res.json(data);
     }),
 
     // ── Departments ───────────────────────────────────────────────────
@@ -293,12 +326,34 @@
   }),
 
   saveCustomWorkflow: asyncHandler(async (req, res) => {
-    const { requester_id, item_type, approver_ids } = req.body;
-    if (!requester_id || !item_type || !Array.isArray(approver_ids) || approver_ids.length === 0)
-      return res.status(400).json({ message: "requester_id, item_type and approver_ids required" });
+    const {
+      requester_id, item_type, approver_ids,
+      procurement_method, min_cost, max_cost, terminal_stage, priority,
+    } = req.body;
+    const ALLOWED_TRACKS = ["STANDARD", "URGENT_SQ"];
+    const track = ALLOWED_TRACKS.includes(procurement_method) ? procurement_method : null;
+
+    // A requester has a single urgent path covering every item type, so an
+    // urgent route stores NULL item_type. Standard routes stay per type.
+    const routeItemType = track === "URGENT_SQ" ? null : item_type;
+
+    if (!requester_id || !Array.isArray(approver_ids) || approver_ids.length === 0)
+      return res.status(400).json({ message: "requester_id and approver_ids required" });
+    if (track !== "URGENT_SQ" && !item_type)
+      return res.status(400).json({ message: "item_type is required for a standard route" });
     if (new Set(approver_ids).size !== approver_ids.length)
       return res.status(400).json({ message: "Each approval step must use a different account" });
-    const workflow = await adminRepository.saveCustomWorkflow(requester_id, item_type, approver_ids);
+
+    const workflow = await adminRepository.saveCustomWorkflow(
+      requester_id, routeItemType, approver_ids,
+      {
+        procurement_method: track,
+        min_cost: min_cost === undefined || min_cost === null || min_cost === '' ? null : Number(min_cost),
+        max_cost: max_cost === undefined || max_cost === null || max_cost === '' ? null : Number(max_cost),
+        terminal_stage: terminal_stage || 'SUPPLY_BRANCH',
+        priority: Number(priority) || 0,
+      }
+    );
     await adminRepository.logAction(req.user.id, "SAVE_CUSTOM_WORKFLOW", "custom_workflow", workflow.id, { requester_id, item_type });
     res.status(201).json({ workflow });
   }),
@@ -417,4 +472,22 @@
       await adminRepository.logAction(req.user.id, "DELETE_REQUEST_NUMBER_CONFIG", "request_number_config", req.params.id, {});
       res.json({ message: "Config deleted" });
     }),
-  };
+  
+  // ── System settings ───────────────────────────────────────────────
+  getSettings: asyncHandler(async (req, res) => {
+    const settings = await adminRepository.getAllSettings();
+    res.json({ settings });
+  }),
+
+  updateSetting: asyncHandler(async (req, res) => {
+    const { key } = req.params;
+    const { value } = req.body;
+
+    if (value === undefined || value === null) {
+      throw new ApiError(400, "A value is required");
+    }
+
+    const updated = await adminRepository.updateSetting(key, value, req.user?.id);
+    res.json({ setting: updated });
+  }),
+};

@@ -36,7 +36,7 @@ export const jobRepository = {
     }
   },
 
-  async createBulkJob({ purchaseRequestIds, procurementMethod, clerkId }) {
+  async createBulkJob({ items, procurementMethod, clerkId }) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -61,16 +61,18 @@ export const jobRepository = {
       );
       const job = insertResult.rows[0];
 
-      for (const requestId of purchaseRequestIds) {
+      for (const item of items) {
         await client.query(
-          `INSERT INTO job_items (job_id, purchase_request_id) VALUES ($1, $2)`,
-          [job.id, requestId],
-        );
-        await client.query(
-          `UPDATE purchase_requests SET status = 'PROCUREMENT_STARTED' WHERE id = $1`,
-          [requestId],
+          `INSERT INTO job_items (job_id, purchase_request_id, request_item_id) VALUES ($1, $2, $3)`,
+          [job.id, item.requestId, item.requestItemId],
         );
       }
+      const requestIds = [...new Set(items.map((i) => Number(i.requestId)))];
+      await client.query(
+        `UPDATE purchase_requests SET status = 'PROCUREMENT_STARTED', updated_at = NOW()
+          WHERE id = ANY($1::bigint[]) AND status = 'APPROVED'`,
+        [requestIds],
+      );
 
       await client.query("COMMIT");
       return job;
@@ -96,17 +98,21 @@ export const jobRepository = {
            json_agg(
              json_build_object(
                'request_id', pr.request_id,
-               'item_name', pr.item_name,
+               'purchase_request_id', pr.id,
+               'request_item_id', ri.id,
+               'item_name', ri.item_name,
                'department', pr.department,
-               'estimated_cost', pr.estimated_cost
-             )
-           ) FILTER (WHERE pr.id IS NOT NULL),
+               'estimated_cost', ri.estimated_cost,
+               'quantity', ri.quantity
+             ) ORDER BY pr.id, ri.id
+           ) FILTER (WHERE ri.id IS NOT NULL),
            '[]'
          ) AS items
        FROM jobs j
        LEFT JOIN users u ON u.id = j.assigned_clerk_id
        LEFT JOIN job_items ji ON ji.job_id = j.id
        LEFT JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
+       LEFT JOIN request_items ri ON ri.id = ji.request_item_id
        GROUP BY j.id, u.full_name
        ORDER BY j.created_at DESC`,
     );
@@ -120,6 +126,7 @@ export const jobRepository = {
       "CATEGORY_SELECTED",
       "IN_PROCUREMENT",
       "QUOTATION_EVALUATED",
+      "COMMITTEE_APPROVED_PENDING_PO",
     ];
     const { rows } = await query(
       `SELECT
@@ -128,25 +135,50 @@ export const jobRepository = {
            json_agg(
              json_build_object(
                'request_id', pr.request_id,
+               'purchase_request_id', pr.id,
+               'request_item_id', ri.id,
                'item_name', ri.item_name,
                'department', pr.department,
                'estimated_cost', ri.estimated_cost,
                'quantity', ri.quantity,
                'technical_specifications', ri.technical_specifications,
                'status', pr.status
-             )
+             ) ORDER BY pr.id, ri.id
            ) FILTER (WHERE ri.id IS NOT NULL),
            '[]'
          ) AS items
        FROM jobs j
        LEFT JOIN job_items ji ON ji.job_id = j.id
        LEFT JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
-       LEFT JOIN request_items ri ON ri.purchase_request_id = pr.id
+       LEFT JOIN request_items ri ON ri.id = ji.request_item_id
        WHERE j.assigned_clerk_id = $1
          AND j.status = ANY($2::text[])
        GROUP BY j.id
        ORDER BY j.created_at DESC`,
       [clerkId, ACTIVE_CLERK_STATUSES],
+    );
+    return rows;
+  },
+
+  async findUnassignedItems(purchaseRequestId) {
+    const { rows } = await query(
+      `SELECT ri.id, ri.purchase_request_id
+         FROM request_items ri
+        WHERE ri.purchase_request_id = $1
+          AND NOT EXISTS (SELECT 1 FROM job_items ji WHERE ji.request_item_id = ri.id)
+        ORDER BY ri.id`,
+      [purchaseRequestId],
+    );
+    return rows;
+  },
+
+  async findItemsByIds(itemIds) {
+    const { rows } = await query(
+      `SELECT ri.id, ri.purchase_request_id, ri.item_name,
+              EXISTS (SELECT 1 FROM job_items ji WHERE ji.request_item_id = ri.id) AS in_job
+         FROM request_items ri
+        WHERE ri.id = ANY($1::bigint[])`,
+      [itemIds],
     );
     return rows;
   },
@@ -207,13 +239,16 @@ export const jobRepository = {
       `SELECT j.*,
               COALESCE(
                 json_agg(
-                  json_build_object('request_id', pr.request_id, 'item_name', pr.item_name)
-                ) FILTER (WHERE pr.id IS NOT NULL),
+                  json_build_object('request_id', pr.request_id, 'purchase_request_id', pr.id,
+                                    'request_item_id', ri.id, 'item_name', ri.item_name)
+                  ORDER BY pr.id, ri.id
+                ) FILTER (WHERE ri.id IS NOT NULL),
                 '[]'
               ) AS items
        FROM jobs j
        LEFT JOIN job_items ji ON ji.job_id = j.id
        LEFT JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
+       LEFT JOIN request_items ri ON ri.id = ji.request_item_id
        GROUP BY j.id
        ORDER BY j.created_at DESC`,
     );
