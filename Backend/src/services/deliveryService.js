@@ -125,7 +125,7 @@ async function buildPoView(po, db) {
   };
 }
 
-const STAMP_DUTY = { threshold: 25000, fee: 25 };
+export const STAMP_DUTY = { threshold: 25000, fee: 25 };
 
 const canPrepareVoucher = (user) => hasPerm(user, "MANAGE_PURCHASE_ORDERS") || isSupplyBranch(user);
 
@@ -135,7 +135,7 @@ const APPROVAL_LABELS = {
   REPEAT: "Repeat Order Approval",
 };
 
-const DEFAULT_ANNEXURES = { count: "06", invoice: "06", inventory: "05", order: "04", approval: "01-03" };
+export const DEFAULT_ANNEXURES = { count: "06", invoice: "06", inventory: "05", order: "04", approval: "01-03" };
 
 async function unbilledSummary(po, db) {
   const poItems = parseJson(po.items);
@@ -171,7 +171,7 @@ async function unbilledSummary(po, db) {
   return { receipts: receiptsWithValue, lineItems, vat, amountWithoutVat, vatAmount, payable };
 }
 
-const stampFor = (payable) => (payable > STAMP_DUTY.threshold ? STAMP_DUTY.fee : 0);
+export const stampFor = (payable) => (payable > STAMP_DUTY.threshold ? STAMP_DUTY.fee : 0);
 
 async function settleRequests(prIds) {
   if (!prIds.length) return;
@@ -455,9 +455,9 @@ export const deliveryService = {
     });
 
     const { po, note, poDone, receiptItems } = outcome;
-    const supplyUsers = await userRepository.findByRole("SUPPLY_BRANCH");
-    const clerkUsers = await userRepository.findByRole("SUBJECT_CLERK");
-    const staffIds = [...supplyUsers.map((u) => u.id), ...clerkUsers.map((u) => u.id)];
+    const supplyUsers = await userRepository.findByPermissions(["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"]);
+    const clerkUsers = await userRepository.findByPermissions(["MANAGE_DELIVERY"]);
+    const staffIds = [...new Set([...supplyUsers.map((u) => u.id), ...clerkUsers.map((u) => u.id)])];
     const rejectedCount = receiptItems.reduce((s, i) => s + i.rejected, 0);
     const acceptedCount = receiptItems.reduce((s, i) => s + i.accepted, 0);
 
@@ -707,7 +707,7 @@ export const deliveryService = {
     const st = states[0];
     const jobDone = !!st && st.po_count > 0 && st.paid === st.po_count;
     if (jobDone) {
-      const supplyUsers = await userRepository.findByRole("SUPPLY_BRANCH");
+      const supplyUsers = await userRepository.findByPermissions(["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"]);
       await notificationService.notifyUsers(supplyUsers.map((u) => u.id), {
         eventType: "JOB_COMPLETED",
         entityId: po.job_id,
@@ -829,7 +829,7 @@ async getPOsWithDeliveryStatus(user, jobId) {
         items: view.items,
         requesters: view.requesters,
         receipts: view.receipts,
-        vouchers: vouchers.map((v) => ({
+        vouchers: vouchers.filter((v) => v.voucher_type).map((v) => ({
           id: v.id,
           voucherNumber: v.voucher_type ? `${v.voucher_type} - ${v.voucher_no}` : v.voucher_number,
           voucherType: v.voucher_type || null,

@@ -169,8 +169,39 @@ export const migrateAdmin = async () => {
     );
   }
 
+  // locations + the extra role columns were only ever created by hand, so a
+  // fresh database had none of them. IF NOT EXISTS keeps existing DBs as-is.
+  await query(`
+    CREATE TABLE IF NOT EXISTS locations (
+      id BIGSERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
   await query(`
     ALTER TABLE system_roles
       ADD COLUMN IF NOT EXISTS location_id BIGINT REFERENCES locations(id);
   `);
+
+  await query(`
+    ALTER TABLE system_roles
+      ADD COLUMN IF NOT EXISTS work_queue_type TEXT,
+      ADD COLUMN IF NOT EXISTS faculty_id BIGINT,
+      ADD COLUMN IF NOT EXISTS department_ids JSONB NOT NULL DEFAULT '[]'::jsonb;
+  `);
+
+  await query(`ALTER TABLE system_roles ADD COLUMN IF NOT EXISTS requires_faculty BOOLEAN`);
+  await query(`
+    UPDATE system_roles
+       SET requires_faculty = (role_key IN ('REQUESTING_OFFICER', 'DEAN', 'MAINTENANCE_ENGINEER', 'SPECIFICATION_CHECKER'))
+     WHERE requires_faculty IS NULL
+  `);
+  await query(`ALTER TABLE system_roles ALTER COLUMN requires_faculty SET DEFAULT FALSE`);
+
+  // Trash bin for roles: deleteRole no longer erases the row — it stamps
+  // deleted_at instead, so a mistaken delete can be restored. Only the
+  // permanent-delete action (from inside the trash) removes the row.
+  await query(`ALTER TABLE system_roles ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ`);
 };

@@ -5,8 +5,9 @@ export const purchaseRequestService = {
       throw new ApiError(404, "Request not found");
     }
 
-    if (user.role !== USER_ROLES.SUPPLY_BRANCH && 
-        (user.role !== USER_ROLES.REQUESTING_OFFICER && request.requester_id !== user.id)) {
+    const perms = (user.permissions || []).map((p) => String(p).toUpperCase());
+    const isSupply = ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"].some((p) => perms.includes(p));
+    if (!isSupply && request.requester_id !== user.id) {
       throw new ApiError(403, "Unauthorized to generate purchase request");
     }
 

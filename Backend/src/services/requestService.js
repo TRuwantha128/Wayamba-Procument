@@ -178,6 +178,20 @@ function evaluateUrgentStage(key, u, request) {
           : null,
         date: u?.delivery_recorded_at || null,
       };
+    case "RECEIPT":
+      return {
+        done: !!u?.receipt_confirmed_at,
+        evidence: !!u?.receipt_confirmed_at,
+        detail: u?.receipt_confirmed_at ? `Confirmed by ${u.receipt_confirmed_by_name || "requester"}` : null,
+        date: u?.receipt_confirmed_at || null,
+      };
+    case "CLERK":
+      return {
+        done: !!u?.assigned_clerk_id,
+        evidence: !!u?.assigned_clerk_id,
+        detail: u?.assigned_clerk_id ? `${u.assigned_clerk_name}${u.assigned_by_name ? ` · assigned by ${u.assigned_by_name}` : ""}` : null,
+        date: u?.assigned_at || null,
+      };
     case "SUPPLY_BRANCH":
       return {
         done: !!u?.submitted_at,
@@ -193,7 +207,7 @@ function evaluateUrgentStage(key, u, request) {
       return {
         done: !!u?.po_generated_at,
         evidence: !!u?.po_generated_at,
-        detail: u?.po_generated_at ? `PO ${u.po_number}${u.po_amount ? ` · ${fmtMoney(u.po_amount)}` : ""}` : null,
+        detail: u?.po_generated_at ? `PO ${u.po_number}${u.po_amount ? ` · ${fmtMoney(u.po_amount)}` : ""}${u.po_generated_by_name ? ` · by ${u.po_generated_by_name}` : ""}` : null,
         date: u?.po_generated_at || null,
       };
     case "COMPLETED":
@@ -629,11 +643,6 @@ export const requestService = {
   },
 
   async modifyRequest(user, requestId, payload) {
-    if (user.role !== USER_ROLES.REQUESTING_OFFICER &&
-        user.role !== USER_ROLES.WORKS_ENGINEER) {
-      throw new ApiError(403, "Only requesting officers can modify requests");
-    }
-
     const request = await requestRepository.findById(requestId);
     if (!request) throw new ApiError(404, "Request not found");
     if (request.requester_id !== user.id) throw new ApiError(403, "You can only modify your own requests");
@@ -775,6 +784,49 @@ export const requestService = {
     if (!request) throw new ApiError(404, "Request not found");
     await assertCanViewRequest(user, request);
     const rows = await requestRepository.getItemProgress(requestId);
+
+    if (request.procurement_method === "URGENT_SQ") {
+      const u = await urgentProcurementRepository.findByRequestId(requestId);
+      const steps = [
+        ["SUPPLIER", !!u?.quotation_recorded_at],
+        ["DELIVERY", !!u?.delivery_recorded_at],
+        ["RECEIPT", !!u?.receipt_confirmed_at],
+        ["SUPPLY_BRANCH", !!u?.submitted_at],
+        ["PO", !!u?.po_generated_at],
+        ["CLOSE", request.status === "COMPLETED"],
+      ];
+      let lastDone = -1;
+      steps.forEach(([, done], i) => { if (done) lastDone = i; });
+      const stage = lastDone === steps.length - 1 ? "DONE" : steps[lastDone + 1][0];
+      const received = !!(u?.receipt_confirmed_at || u?.submitted_at);
+
+      const items = rows.map((r) => ({
+        item_id: Number(r.item_id),
+        item_name: r.item_name,
+        quantity: r.quantity,
+        estimated_cost: r.estimated_cost,
+        stage,
+        received,
+        job: null,
+        handled_by: u?.assigned_clerk_name || null,
+        po: u?.po_generated_at ? {
+          number: u.po_number,
+          supplier: u.supplier_name,
+          date: u.po_date,
+          amount: u.po_amount,
+        } : null,
+      }));
+
+      return {
+        track: "URGENT_SQ",
+        request_status: request.status,
+        total: items.length,
+        delivered: received ? items.length : 0,
+        in_jobs: 0,
+        jobs: [],
+        items,
+      };
+    }
 
     const stageOf = (r) => {
       if (!r.job_id) {

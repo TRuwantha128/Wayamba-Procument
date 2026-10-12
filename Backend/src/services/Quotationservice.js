@@ -3,6 +3,8 @@ import path from "path";
   import { fileURLToPath } from "url";
   import ExcelJS from "exceljs";
   import { quotationRepository } from "../repositories/Quotationrepository.js";
+  import { jobRepository } from "../repositories/jobRepository.js";
+  import { ApiError } from "../utils/apiError.js";
 
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -10,7 +12,22 @@ import path from "path";
   // original request's estimated cost (NOT the quoted/negotiated total).
   const MAJOR_COMMITTEE_THRESHOLD = 10_000_000;
 
+  const SUPPLY_PERMS = ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"];
+  const REVIEW_PERMS = ["TEC_BOARD_ACCESS", "COMMITTEE_ACCESS", "MANAGE_PURCHASE_ORDERS", "VIEW_ALL_PURCHASE_ORDERS"];
+  const userPerms = (user) => (user?.permissions || []).map((p) => String(p).toUpperCase());
+
   export const quotationService = {
+    async assertJobAccess(user, jobId, write = false) {
+      const job = await jobRepository.findById(jobId);
+      if (!job) throw new ApiError(404, "Job not found");
+      const perms = userPerms(user);
+      const supply = SUPPLY_PERMS.some((p) => perms.includes(p));
+      const assigned = job.assigned_clerk_id && Number(job.assigned_clerk_id) === Number(user?.id);
+      if (supply || assigned) return job;
+      if (!write && (user?.is_admin || REVIEW_PERMS.some((p) => perms.includes(p)))) return job;
+      throw new ApiError(403, "You don't have access to this job's quotations");
+    },
+
     async getSchedule(jobId) {
       const data = await quotationRepository.getJobWithSuppliers(jobId);
       if (!data) throw { status: 404, message: "Job not found" };
@@ -106,9 +123,10 @@ import path from "path";
       return quotationRepository.removeWinner(jobId, supplierId);
     },
 
-    async serveDocument(docId, res) {
+    async serveDocument(user, docId, res) {
       const doc = await quotationRepository.getDocumentById(docId);
       if (!doc) throw { status: 404, message: "Document not found" };
+      await this.assertJobAccess(user, doc.job_id);
       if (!fs.existsSync(doc.file_path)) throw { status: 404, message: "File not found on disk" };
       const inlineTypes = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];
       const safeName = String(doc.original_name || "document").replace(/[^\x20-\x7E]|["\\]/g, "_");

@@ -2,6 +2,7 @@ import { authService } from "../services/authService.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { adminRepository } from "../repositories/adminRepository.js";
+import { committeeReportRepository } from "../repositories/committeeReportRepository.js";
 
 export const authController = {
   register: asyncHandler(async (req, res) => {
@@ -47,24 +48,22 @@ export const authController = {
   }),
 
   tecEligibleUsers: asyncHandler(async (req, res) => {
-    const users = await userRepository.findByRole("TEC_BOARD_MEMBER");
+    const users = await userRepository.findByPermissions(["TEC_BOARD_ACCESS"]);
     res.json(users);
   }),
 
   committeeEligibleUsers: asyncHandler(async (req, res) => {
     const { type } = req.query;
-    let users = [];
-    if (type === "MINOR_COMMITTEE") {
-      users = await userRepository.findByRole("MINOR_COMMITTEE_MEMBER");
-    } else if (type === "MAJOR_COMMITTEE") {
-      users = await userRepository.findByRole("MAJOR_COMMITTEE_MEMBER");
-    } else {
-      const [minor, major] = await Promise.all([
-        userRepository.findByRole("MINOR_COMMITTEE_MEMBER"),
-        userRepository.findByRole("MAJOR_COMMITTEE_MEMBER"),
-      ]);
-      users = [...minor, ...major];
-    }
+    const all = await committeeReportRepository.listActiveCommitteeUsers();
+    const typeOf = (u) => {
+      const memberType = String(u.member_type || "").toUpperCase();
+      if (memberType.includes("MAJOR")) return "MAJOR_COMMITTEE";
+      if (memberType.includes("MINOR")) return "MINOR_COMMITTEE";
+      return `${u.role || ""} ${u.role_label || ""}`.toUpperCase().includes("MAJOR") ? "MAJOR_COMMITTEE" : "MINOR_COMMITTEE";
+    };
+    const users = all
+      .filter((u) => !type || typeOf(u) === type)
+      .map((u) => ({ id: u.user_id, full_name: u.full_name, email: u.email, role: u.role }));
     res.json(users);
   }),
    myPermissions: asyncHandler(async (req, res) => {

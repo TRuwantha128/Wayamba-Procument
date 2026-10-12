@@ -4,12 +4,19 @@ import fs from "fs";
 
 export const quotationController = {
   getSchedule: asyncHandler(async (req, res) => {
+    await quotationService.assertJobAccess(req.user, Number(req.params.jobId));
     const data = await quotationService.getSchedule(Number(req.params.jobId));
     res.json(data);
   }),
 
   saveQuotationEntry: asyncHandler(async (req, res) => {
     const { jobId, supplierId } = req.params;
+    try {
+      await quotationService.assertJobAccess(req.user, Number(jobId), true);
+    } catch (err) {
+      (req.files || []).forEach((f) => fs.unlink(f.path, () => {}));
+      throw err;
+    }
     const { quotationReceived, quotedPrice, submissionDate, evaluationResult, itemPrices } = req.body;
     const files = req.files || [];
 
@@ -40,6 +47,7 @@ const result = await quotationService.saveQuotationEntry(
 
   addWinner: asyncHandler(async (req, res) => {
     const { jobId } = req.params;
+    await quotationService.assertJobAccess(req.user, Number(jobId), true);
     const { supplierId } = req.body;
     const result = await quotationService.addWinner(Number(jobId), Number(supplierId), req.user.id);
     res.json(result);
@@ -48,11 +56,13 @@ const result = await quotationService.saveQuotationEntry(
 
   removeWinner: asyncHandler(async (req, res) => {
     const { jobId, supplierId } = req.params;
+    await quotationService.assertJobAccess(req.user, Number(jobId), true);
     await quotationService.removeWinner(Number(jobId), Number(supplierId));
     res.json({ success: true });
   }),
 
   downloadExcel: asyncHandler(async (req, res) => {
+  await quotationService.assertJobAccess(req.user, Number(req.params.jobId));
   try {
     const filePath = await quotationService.generateExcel(Number(req.params.jobId));
     const filename = `procurement_schedule_job_${req.params.jobId}.xlsx`;
@@ -69,21 +79,23 @@ const result = await quotationService.saveQuotationEntry(
     });
   } catch (err) {
     console.error("generateExcel error:", err); // <-- check backend terminal for real error
-    res.status(500).json({ message: err.message || "Failed to generate Excel" });
+    res.status(500).json({ message: "Failed to generate Excel" });
   }
 }),
 
   deleteDocument: asyncHandler(async (req, res) => {
     const { jobId, docId } = req.params;
+    await quotationService.assertJobAccess(req.user, Number(jobId), true);
     const result = await quotationService.deleteDocument(Number(jobId), Number(docId));
     res.json(result);
   }),
 
   serveDocument: asyncHandler(async (req, res) => {
-    await quotationService.serveDocument(Number(req.params.docId), res);
+    await quotationService.serveDocument(req.user, Number(req.params.docId), res);
   }),
    getSupplierDocuments: asyncHandler(async (req, res) => {
     const { jobId, supplierId } = req.params;
+    await quotationService.assertJobAccess(req.user, Number(jobId));
     const docs = await quotationService.getSupplierDocuments(
       Number(jobId),
       Number(supplierId)

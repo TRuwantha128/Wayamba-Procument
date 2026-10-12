@@ -13,6 +13,8 @@ export default function AdminAccounts() {
   const [pwRequests, setPwRequests] = useState([]);
   const [resetResult, setResetResult] = useState(null);
   const [resettingId, setResettingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [restoringId, setRestoringId] = useState(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => { fetchAccounts(); fetchReminders(); fetchPwRequests(); }, [filter]);
@@ -41,6 +43,37 @@ export default function AdminAccounts() {
       dialog.alert(err.response?.data?.message || "Could not reset the password. Please try again.");
     } finally {
       setResettingId(null);
+    }
+  };
+
+  const deleteAccount = async (userId, name, email) => {
+    const ok = await dialog.confirm(
+      `${name} (${email}) will be deactivated and hidden from this list. They will no longer be able to sign in, but you can restore the account from the "Deleted" filter afterward.`,
+      { title: "Delete this account?", tone: "danger", confirmText: "Delete Account" }
+    );
+    if (!ok) return;
+    setDeletingId(userId);
+    try {
+      await adminEndpoints.deleteAccount(userId);
+      fetchAccounts();
+      fetchReminders();
+    } catch (err) {
+      dialog.alert(err.response?.data?.message || "Could not delete the account. Please try again.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const restoreAccount = async (userId) => {
+    setRestoringId(userId);
+    try {
+      await adminEndpoints.restoreAccount(userId);
+      fetchAccounts();
+      fetchReminders();
+    } catch (err) {
+      dialog.alert(err.response?.data?.message || "Could not restore the account. Please try again.");
+    } finally {
+      setRestoringId(null);
     }
   };
 
@@ -156,7 +189,7 @@ export default function AdminAccounts() {
         <div className="adm-search-row">
           <input className="adm-search-input" placeholder="Search name or email..." value={search} onChange={(e) => setSearch(e.target.value)} />
           <select className="adm-filter-sel" value={filter} onChange={(e) => setFilter(e.target.value)}>
-            {["all","pending","active","inactive","rejected"].map((s) => (
+            {["all","pending","active","inactive","rejected","deleted"].map((s) => (
               <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
             ))}
           </select>
@@ -190,6 +223,24 @@ export default function AdminAccounts() {
                           onClick={() => resetPassword(a.id, a.full_name, a.email)}
                         >
                           {resettingId === a.id ? "Resetting..." : "Reset Password"}
+                        </button>
+                      )}
+                      {!a.is_admin && a.status !== "deleted" && (
+                        <button
+                          className="adm-btn adm-btn-danger adm-btn-sm"
+                          disabled={deletingId === a.id}
+                          onClick={() => deleteAccount(a.id, a.full_name, a.email)}
+                        >
+                          {deletingId === a.id ? "Deleting..." : "Delete"}
+                        </button>
+                      )}
+                      {a.status === "deleted" && (
+                        <button
+                          className="adm-btn adm-btn-success adm-btn-sm"
+                          disabled={restoringId === a.id}
+                          onClick={() => restoreAccount(a.id)}
+                        >
+                          {restoringId === a.id ? "Restoring..." : "Restore"}
                         </button>
                       )}
                     </div>

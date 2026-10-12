@@ -102,10 +102,7 @@ export default function RequestSubmission({ user }) {
   }, []);
 
   // ── derived flags ───────────────────────────────────────────────────────────
-  const isICTDirector = ["DIRECTOR_ICT_KULIYAPITIYA", "DIRECTOR_ICT_MAKANDURA"].includes(user?.role);
-  const isDean        = user?.role === "DEAN";
-  const isRegistrar   = user?.role === "REGISTRAR";
-  const isVC          = user?.role === "VICE_CHANCELLOR";
+  const showDepartment = !hasPerm(user, PERM.APPROVE_REQUESTS) && !hasPerm(user, PERM.MANAGE_SPECIFICATIONS);
 
   const matchedFaculty = faculties.find((f) => f.name === user?.faculty);
   const departmentOptions = [
@@ -117,7 +114,7 @@ export default function RequestSubmission({ user }) {
   ];
 
   const routingApprovers = ALL_ROUTING_APPROVERS.filter(
-    ({ key }) => !(isRegistrar && key === "registrar")
+    ({ key }) => key.toUpperCase() !== String(user?.role || "").toUpperCase()
   );
 
   // ── catalog helpers ─────────────────────────────────────────────────────────
@@ -385,7 +382,7 @@ export default function RequestSubmission({ user }) {
                         })}
                       </div>
                     </div>
-                   {!isICTDirector && !isDean && !isRegistrar && !isVC && (
+                   {showDepartment && (
                       <div className="confirm-detail-cell">
                         <div className="confirm-detail-label">Department</div>
                         <div className="confirm-detail-value">{getFinalDepartment() || "No Department"}</div>

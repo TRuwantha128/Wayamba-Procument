@@ -715,12 +715,12 @@ async generatePurchaseOrders(user, jobId, { deliveryLocation, requestingOffice, 
   );
   await budgetService.recordJobPurchaseOrders(job.id);
 
-  const supplyUsers = await userRepository.findByRole("SUPPLY_BRANCH");
-  const clerkUsers = await userRepository.findByRole("SUBJECT_CLERK");
-  const notifyIds = [
+  const supplyUsers = await userRepository.findByPermissions(["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"]);
+  const clerkUsers = await userRepository.findByPermissions(["MANAGE_DELIVERY"]);
+  const notifyIds = [...new Set([
     ...supplyUsers.map((u) => u.id),
     ...clerkUsers.map((u) => u.id),
-  ];
+  ])];
   if (notifyIds.length > 0) {
     await notificationService.notifyUsers(notifyIds, {
       eventType: "PURCHASE_ORDER_GENERATED",

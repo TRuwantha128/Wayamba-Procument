@@ -85,4 +85,45 @@ export const adminService = {
     await adminRepository.logAction(adminId, "ACTIVATE_ACCOUNT", "user", userId, {});
     return user;
   },
+
+  async deleteAccount(adminId, userId) {
+    if (Number(userId) === Number(adminId)) throw new ApiError(400, "You cannot delete your own account");
+    const target = await adminRepository.findUserById(userId);
+    if (!target) throw new ApiError(404, "User not found");
+    if (target.is_admin) throw new ApiError(400, "Administrator accounts cannot be deleted from here");
+
+    const deleted = await userRepository.softDelete(target.id);
+    if (!deleted) throw new ApiError(404, "User not found");
+    await adminRepository.logAction(adminId, "DELETE_ACCOUNT", "user", target.id, { email: target.email });
+    return { id: target.id, deleted: true };
+  },
+
+  async restoreAccount(adminId, userId) {
+    const target = await adminRepository.findUserById(userId);
+    if (!target) throw new ApiError(404, "User not found");
+    if (target.status !== "deleted") throw new ApiError(400, "This account is not in the trash");
+
+    if (!target.is_admin && target.role) {
+      const role = await adminRepository.getRoleByKey(target.role);
+      if (!role) {
+        throw new ApiError(409, `Cannot restore — this account's role "${target.role}" was permanently deleted. Create the role again first, then restore the account.`);
+      }
+      if (role.deleted_at) {
+        throw new ApiError(409, `Cannot restore — this account's role "${role.display_name}" is in the Roles trash. Restore the role first (Roles & Permissions → Trash), then restore the account.`);
+      }
+    }
+
+    let restored;
+    try {
+      restored = await userRepository.restore(userId);
+    } catch (err) {
+      if (err.code === "23505") {
+        throw new ApiError(409, "Cannot restore — another account has already taken this email address. Ask them to change it, or edit this account's email manually before restoring.");
+      }
+      throw err;
+    }
+    if (!restored) throw new ApiError(404, "User not found");
+    await adminRepository.logAction(adminId, "RESTORE_ACCOUNT", "user", target.id, { email: restored.email });
+    return restored;
+  },
 };

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import universityLogo from "../assets/1.jpeg";
 import "./PurchaseRequestForm.css";
 import { dialog } from "../utils/dialog";
 
@@ -12,17 +11,12 @@ export default function PurchaseRequestForm({ requestData }) {
     : "000";
 
   const items = requestData?.items || [];
-  const totalQty = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-  const totalEstimatedCost = items.reduce(
-    (sum, item) => sum + (Number(item.estimated_cost) || 0), 0
-  );
-
   const formType = items.length > 0 && items[0].item_type === "IT" ? "IT" : "NON-IT";
   const isIT = formType === "IT";
-  const formNo = isIT ? "WU/SU/01" : "WU/SU/02";
+  const formNo = "WU/SU/01";
   const formTitle = isIT
-    ? "PURCHASE REQUISITION FORM – IT RELATED ITEMS"
-    : "PURCHASE REQUISITION FORM – NON-IT RELATED ITEMS";
+    ? "PURCHASE REQUISITION FORM –IT RELATED ITEMS"
+    : "PURCHASE REQUISITION FORM –NON IT RELATED ITEMS";
 
   useEffect(() => {
     document.body.style.overflow = showPreview ? "hidden" : "";
@@ -42,291 +36,221 @@ export default function PurchaseRequestForm({ requestData }) {
     });
   };
 
+  const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const money = (v) => `Rs. ${Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const DOTS = "……………………………………………………………………………………………………………………………………..";
+
   const getPrintStyles = () => `
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: 'Times New Roman', Times, serif;
-      color: #000; background: white;
-      font-size: 11pt; line-height: 1.4;
+    html, body { background: #fff; }
+    body { font-family: 'Times New Roman', Times, serif; color: #000; font-size: 11pt; line-height: 1.2; }
+    .page { position: relative; width: 297mm; height: 210mm; padding: 7mm 14mm 6mm; overflow: hidden; page-break-after: always; break-after: page; }
+    .page:last-child { page-break-after: auto; break-after: auto; }
+    table { border-collapse: collapse; }
+    .head { width: 100%; }
+    .head td { vertical-align: middle; padding: 0; }
+    .head .to { width: 60mm; padding-left: 12mm; }
+    .head .form-no { width: 60mm; text-align: center; }
+    .title-box { width: 146mm; margin: 0 auto; border: 1px solid #000; border-bottom: none; text-align: center; font-weight: 700; padding: 1.5mm 2mm 1mm; }
+    .title-box div + div { margin-top: 3mm; }
+    .frame { width: 100%; border: 1.2px solid #000; }
+    .frame td, .frame th { border: 1px solid #000; }
+    .meta th { font-weight: 700; text-align: center; height: 9mm; }
+    .meta td { height: 8mm; text-align: center; padding: 1mm 2mm; }
+    .row-note td { padding: 2mm 2mm 1mm; font-weight: 700; font-size: 10.5pt; }
+    .row-note .fill { font-weight: 400; }
+    .items th { font-weight: 700; font-size: 10.5pt; text-align: center; padding: 1mm; }
+    .items th small { display: block; font-weight: 400; font-size: 10pt; }
+    .items td { vertical-align: top; padding: 1.5mm; font-size: 10.5pt; }
+    .items .c { text-align: center; }
+    .items .r { text-align: right; white-space: nowrap; }
+    .items .desc { font-size: 9.5pt; font-style: italic; }
+    .items tr.blank td { height: 26mm; }
+    .below { border-left: 1.2px solid #000; border-right: 1.2px solid #000; border-bottom: 1.2px solid #000; padding: 4mm 2mm 2mm; }
+    .just { width: 100%; font-weight: 700; }
+    .just td { vertical-align: top; padding: 0; line-height: 1.45; }
+    .just .lbl { width: 21mm; white-space: nowrap; }
+    .just .text { font-weight: 400; }
+    .dots { overflow: hidden; white-space: nowrap; }
+    .imp { font-weight: 700; font-size: 11.5pt; margin-top: 4mm; }
+    .sign { width: 100%; margin-top: 9mm; }
+    .sign td { text-align: center; font-weight: 700; font-size: 11.5pt; }
+    .sign .line { font-weight: 400; font-size: 10pt; letter-spacing: 0.5px; }
+    .cats { width: 100%; margin-top: 3mm; }
+    .cats > tbody > tr > td { vertical-align: top; padding: 0; }
+    .cats h4 { font-size: 10.5pt; margin-bottom: 3mm; }
+    .cat-list td { font-size: 10.5pt; padding: 0 4mm 0 0; line-height: 1.2; white-space: nowrap; }
+    .rec { width: 100%; border: 1px solid #000; }
+    .rec td, .rec th { border: 1px solid #000; padding: 0.5mm 1.5mm; font-size: 10.5pt; vertical-align: top; }
+    .rec .cap { font-weight: 700; text-align: left; }
+    .rec .sub { font-weight: 700; font-size: 9.5pt; }
+    .rec .just-t { text-align: justify; }
+    .spec { width: 100%; border: 1.2px solid #000; margin-top: 8mm; }
+    .spec th, .spec td { border: 1px solid #000; vertical-align: top; }
+    .spec th { font-weight: 700; text-align: center; padding: 1mm; height: 9mm; vertical-align: middle; }
+    .spec td { padding: 1.5mm 2mm; font-size: 10.5pt; }
+    .spec tr.item td { height: 16mm; }
+    .spec .no { width: 11mm; text-align: center; }
+    .spec .it { width: 35mm; }
+    .spec .recbox { height: 22mm; font-weight: 700; }
+    .spec .signbox { height: 48mm; }
+    .spec .centre { text-align: center; margin-top: 2mm; }
+    .spec .sigs { width: 100%; margin-top: 18mm; }
+    .spec .sigs td { border: none; padding: 0; vertical-align: top; font-size: 10.5pt; }
+    .spec .sigs .r { text-align: left; width: 58mm; }
+    .pre { white-space: pre-wrap; }
+    @page { size: A4 landscape; margin: 0; }
+    @media screen {
+      html, body { background: #e5e7eb; }
+      body { padding: 16px 0; }
+      .page { margin: 0 auto 16px; background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,0.18); }
     }
-    .page1, .page2 {
-      width: 277mm; min-height: 190mm;
-      padding: 8mm 10mm 8mm 10mm;
-    }
-    .page1 { page-break-after: always; }
-
-    .p1-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1mm; }
-    .p1-to { font-size:10.5pt; }
-    .p1-uni { text-align:center; flex:1; }
-    .p1-uni img { width:52px; height:52px; object-fit:contain; display:block; margin:0 auto 3px; }
-    .p1-uni-name { font-size:14pt; font-weight:700; text-transform:uppercase; }
-    .p1-formno { font-size:10.5pt; font-weight:700; text-align:right; }
-
-    .p1-banner {
-      text-align:center; font-size:13pt; font-weight:700;
-      border:1.5px solid #000; padding:4px 6px; margin:2mm 0;
-      text-transform:uppercase;
-    }
-
-    table.p1-meta { width:100%; border-collapse:collapse; }
-    table.p1-meta th {
-      border:1px solid #000; padding:3px 6px; font-size:10.5pt;
-      font-weight:700; background:#eaecf5; text-align:left;
-    }
-    table.p1-meta td { border:1px solid #000; padding:4px 6px; font-size:10.5pt; }
-    .no-top td { border-top:none; }
-
-    .p1-grant { border:1px solid #000; border-top:none; padding:3px 6px; font-size:10.5pt; }
-
-    .p1-items-lbl {
-      font-weight:700; font-size:10.5pt;
-      background:#000; color:#fff;
-      padding:3px 6px; margin-top:2mm;
-    }
-
-    table.p1-items { width:100%; border-collapse:collapse; }
-    table.p1-items th {
-      border:1px solid #000; padding:3px 4px; font-size:9.5pt;
-      font-weight:700; text-align:center; background:#eaecf5;
-    }
-    table.p1-items td {
-      border:1px solid #000; padding:3px 4px; font-size:10pt; vertical-align:top;
-    }
-    table.p1-items .total-row td {
-      background:#eaecf5 !important; font-weight:700; border-top:1.5px solid #000;
-    }
-
-    .p1-just { border:1px solid #000; padding:4px 6px; font-size:10.5pt; min-height:16mm; margin-top:2mm; }
-    .p1-just-lbl { font-weight:700; margin-bottom:2px; }
-    .p1-imp { font-size:10pt; font-weight:700; margin-top:2mm; }
-
-    .p1-sig { display:flex; gap:10mm; margin-top:8mm; margin-bottom:6mm; }
-    .p1-sig-col { flex:1; text-align:center; }
-    .p1-sig-dotline {
-      border-bottom:1px dotted #000; height:0; margin-bottom:4px;
-      width:80%; margin-left:auto; margin-right:auto;
-    }
-    .p1-sig-title { font-size:10pt; font-weight:700; text-align:center; }
-
-    table.p2-items { width:100%; border-collapse:collapse; }
-    table.p2-items th {
-      border:1px solid #000; padding:4px 6px; font-size:10pt;
-      font-weight:700; text-align:center; background:#eaecf5;
-    }
-    table.p2-items td {
-      border:1px solid #000; padding:4px 5px; font-size:10pt; vertical-align:top; height:24mm;
-    }
-
-    .p2-rec-box1 {
-      border:1px solid #000;
-      padding:5px 7px;
-      min-height:20mm;
-      margin-top:8mm;
-    }
-    .p2-rec-box1-title { font-size:11pt; font-weight:700; }
-
-    .p2-rec-box2 {
-      border:1px solid #000;
-      border-top:none;
-      padding:7px 7px 14px;
-    }
-    .p2-rec-note { font-size:10.5pt; font-style:italic; margin-bottom:8mm; }
-    .p2-sig { display:flex; gap:16mm; margin-top:2mm; }
-    .p2-sig-col { flex:1; }
-    .p2-sig-num { font-size:10.5pt; margin-bottom:2px; text-align:left; }
-    .p2-sig-role { font-size:10.5pt; line-height:1.6; text-align:left; padding-left:6px; }
-
-    @page { margin:0; size:A4 landscape; }
   `;
 
-  const buildPage1 = (logoDataUrl) => {
-    const itemRows = items.map((item, idx) => `
-      <tr>
-        <td style="text-align:center">${idx + 1}</td>
-        <td>${item.item_name || ""}${item.item_description ? `<br><em style="font-size:9pt;color:#444">${item.item_description}</em>` : ""}</td>
-      
-<td style="text-align:center">${item.existing_quantity ?? 0}</td>
-        <td style="text-align:center">${item.quantity ?? ""}</td>
-        <td style="text-align:right">Rs.${parseFloat(item.estimated_cost || 0).toFixed(2)}</td>
-        <td>${item.specification_reference || ""}</td>
-        <td>${item.drawing_reference || ""}</td>
-      </tr>
-    `).join("");
+  const IT_CATEGORIES = [
+    ["Audio Visual Equipment &amp; Consumables", "Calculators"],
+    ["Electronic Equipment &amp;  Consumables", "Photocopiers"],
+    ["Roneo  Machines", "CCTV Camera Systems"],
+    ["Communication Equipment", "Fax Machines"],
+    ["Electric and Manual Typewriters", ""],
+    ["Computers, Computer Software and Hardware Items", ""],
+    ["Computer Networking", ""],
+  ];
+  const NON_IT_CATEGORIES = [
+    ["Wooden Furniture", "Electrical Items"],
+    ["Steel Furniture", "Lab Chemicals &amp; Equipment"],
+    ["Fiber Furniture", "Air conditioners"],
+    ["Polymer &amp; Plastic Furniture", "Sport Goods &amp; Wear"],
+    ["MDF Furniture", "Hardware Items &amp; Others"],
+  ];
+
+  const buildPage1 = () => {
+    const rows = items.length
+      ? items.map((item, idx) => `
+        <tr>
+          <td class="c">${idx + 1}</td>
+          <td>${esc(item.item_name)}${item.item_description ? `<div class="desc">${esc(item.item_description)}</div>` : ""}</td>
+          <td class="c">${esc(item.existing_quantity ?? 0)}</td>
+          <td class="c">${esc(item.quantity ?? "")}</td>
+          <td class="r">${item.estimated_cost !== undefined && item.estimated_cost !== null && item.estimated_cost !== "" ? money(item.estimated_cost) : ""}</td>
+          <td>${esc(item.specification_reference || "")}</td>
+          <td>${esc(item.drawing_reference || "")}</td>
+        </tr>`).join("")
+      : `<tr class="blank"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    const pad = items.length && items.length < 3 ? `<tr><td style="height:${(3 - items.length) * 9}mm"></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>` : "";
+
+    const faculty = requestData.faculty
+      ? `${requestData.faculty}${requestData.department ? " / " + requestData.department : ""}`
+      : requestData.department || "";
+
+    const justification = requestData.justification
+      ? `<div class="text pre">${esc(requestData.justification)}</div>`
+      : `<div class="dots">${DOTS}</div><div class="dots">${DOTS}</div><div class="dots">${DOTS}</div><div class="dots">${DOTS}</div>`;
+
+    const cats = (isIT ? IT_CATEGORIES : NON_IT_CATEGORIES)
+      .map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+
+    const rec = isIT
+      ? `<table class="rec">
+          <tr><td class="cap">Specifications should be Recommended as follows;</td></tr>
+          <tr><td style="font-weight:700;font-size:11pt">Director / ICT Centre (Kuliyapitiya / Makandura)</td></tr>
+          <tr><td class="just-t">Audio Visual Equipment &amp; Consumables, Calculators, Electronic Equipment &amp; Consumables, Photocopiers, Roneo Machines, CCTV Camera Systems, Communication Equipment, Fax Machines, Electric and Manual Typewriters, Computers, Computer Software and Hardware Items, Computer Networking</td></tr>
+        </table>`
+      : `<table class="rec">
+          <tr><td class="cap" colspan="3">Specifications should be Recommended as follows;</td></tr>
+          <tr><td class="sub" style="width:48%">Works Engineer</td><td class="sub" style="width:25%;text-align:center">Department Head</td><td class="sub" style="text-align:center">Director/Physical Education</td></tr>
+          <tr><td class="just-t">Wooden Furniture, Fiber Furniture, Steel Furniture, Polymer &amp; Plastic Furniture, MDF Furniture, Hardware Items &amp; Others, Electrical Items, Air conditioners</td><td style="text-align:center">Lab Chemicals &amp; Equipment</td><td style="text-align:center">Sport Goods &amp; Wear</td></tr>
+        </table>`;
 
     return `
-      <div class="page1">
-        <div class="p1-top">
-          <div class="p1-to">To: DB / SAB / AB-(LS)</div>
-          <div class="p1-uni">
-            ${logoDataUrl ? `<img src="${logoDataUrl}" alt="Logo"/>` : ""}
-            <div class="p1-uni-name">Wayamba University of Sri Lanka</div>
-          </div>
-          <div class="p1-formno">FORM NO: ${formNo}</div>
-        </div>
+      <div class="page">
+        <table class="head"><tr>
+          <td class="to">To: DB /SAB/AB-(LS)</td>
+          <td><div class="title-box"><div>${formTitle}</div><div>WAYAMBA UNIVERSITY OF SRI LANKA</div></div></td>
+          <td class="form-no">FORM NO: ${formNo}</td>
+        </tr></table>
 
-        <div class="p1-banner">${formTitle}</div>
-
-        <table class="p1-meta">
-          <thead>
-            <tr>
-              <th style="width:33%">Date</th>
-              <th style="width:33%">Requisition No</th>
-              <th>Faculty / Department</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>${formatDate(requestData.submittedDate || new Date().toISOString())}</td>
-              <td>${purchaseRequestNo}</td>
-              <td>${requestData.faculty
-                ? `${requestData.faculty}${requestData.department ? " / " + requestData.department : ""}`
-                : (requestData.department || "")}</td>
-            </tr>
-          </tbody>
+        <table class="frame">
+          <tr class="meta"><th style="width:24%">Date</th><th style="width:29%">Requisition No</th><th>${isIT ? "Faculty / Department" : "Faculty/ Department"}</th></tr>
+          <tr class="meta"><td>${esc(formatDate(requestData.submittedDate || new Date().toISOString()))}</td><td>${esc(purchaseRequestNo)}</td><td>${esc(faculty)}</td></tr>
+          <tr class="row-note"><td colspan="3">Required funds are available in <span class="fill">${requestData.fundingSource ? esc(requestData.fundingSource) : "…………………………………………………………………………….."}</span><br/>(Capital Grant / Recurrent Grant/ Research Grant/ other please specify)</td></tr>
+          <tr class="row-note"><td colspan="3">Action Plan Reference:- <span class="fill">${esc(requestData.actionPlanRef || "")}</span></td></tr>
+          <tr><td colspan="3" style="padding:0;border:none">
+            <table class="items" style="width:100%">
+              <tr>
+                <th style="width:5%;border-left:none">Item<br/>No</th>
+                <th style="width:21%">Item &amp; Description<small>[Please use separate forms for different categories]</small></th>
+                <th style="width:9%">Existing<br/>Qty</th>
+                <th style="width:9%">Requested<br/>Qty</th>
+                <th style="width:18%">Estimated Cost</th>
+                <th style="width:21%">Specifications Reference</th>
+                <th style="border-right:none">Drawing Reference</th>
+              </tr>
+              ${rows}${pad}
+            </table>
+          </td></tr>
         </table>
 
-        <table class="p1-meta no-top">
-          <tbody>
-            <tr>
-              <td style="width:50%"><strong>Requested By:</strong> ${requestData.requestedBy || ""}</td>
-              <td><strong>Required Date:</strong> ${formatDate(requestData.requiredDate)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="p1-grant">
-          <strong>Required funds are available in :</strong>&nbsp;
-          ${requestData.fundingSource || "……………………………………………………"}
-          &nbsp;<em style="font-size:9.5pt">(Capital Grant / Recurrent Grant / Research Grant / other please specify)</em>
-        </div>
-        <div class="p1-grant">
-          <strong>Action Plan Reference- :</strong>&nbsp;
-          ${requestData.actionPlanRef || "……………………………………………………………………………………………"}
-        </div>
-
-        <div class="p1-items-lbl">Items Requested &nbsp;<span style="font-weight:400;font-size:10pt">[Please use separate forms for different categories]</span></div>
-
-        <table class="p1-items">
-          <thead>
-            <tr>
-              <th style="width:26px">Item No</th>
-              <th>Item &amp; Description</th>
-              <th style="width:52px">Existing Qty</th>
-              <th style="width:56px">Requested Qty</th>
-              <th style="width:90px">Estimated Cost</th>
-              <th style="width:90px">Specifications Reference</th>
-              <th style="width:80px">Drawing Reference</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${itemRows}
-            <tr class="total-row">
-              <td colspan="3"><strong>Total</strong></td>
-              <td style="text-align:center"><strong>${totalQty}</strong></td>
-              <td style="text-align:right"><strong>Rs.${totalEstimatedCost.toFixed(2)}</strong></td>
-              <td colspan="2"></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="p1-just">
-          <div class="p1-just-lbl">Justification : –</div>
-          ${requestData.justification || ""}
-        </div>
-
-        <div class="p1-imp">Very important – Filling all the cages is mandatory.</div>
-
-        <div class="p1-sig">
-          <div class="p1-sig-col">
-            <div class="p1-sig-dotline"></div>
-            <div class="p1-sig-title">Head of Branch / Head of Dept.</div>
-          </div>
-          <div class="p1-sig-col">
-            <div class="p1-sig-dotline"></div>
-            <div class="p1-sig-title">Approved by Dean / Librarian / Registrar / Bursar</div>
-          </div>
+        <div class="below">
+          <table class="just"><tr><td class="lbl">Justification: -</td><td>${justification}</td></tr></table>
+          <div class="imp">Very important: - Filling all the cages is mandatory.</div>
+          <table class="sign"><tr>
+            <td style="width:50%"><div class="line">………………………………………</div>Head of Branch / Head of Dept.</td>
+            <td><div class="line">………………………………………</div>Approved by Dean / Librarian / Registrar / Bursar</td>
+          </tr></table>
+          <table class="cats"><tr>
+            <td style="width:45%"><h4>Different Categories</h4><table class="cat-list">${cats}</table></td>
+            <td>${rec}</td>
+          </tr></table>
         </div>
       </div>
     `;
   };
 
   const buildPage2 = () => {
-    const specItemRows = items.map((item, idx) => `
-      <tr>
-        <td style="text-align:center;width:32px">${idx + 1}</td>
-        <td style="width:240px">${item.item_name || ""}${item.item_description ? `<br><em style="font-size:9pt;color:#444">${item.item_description}</em>` : ""}</td>
-        <td>${item.technical_specifications || ""}</td>
-      </tr>
-    `).join("");
+    const list = items.map((item, idx) => `
+      <tr class="item">
+        <td class="no">${idx + 1}</td>
+        <td class="it">${esc(item.item_name)}</td>
+        <td class="pre">${esc(item.technical_specifications || "")}</td>
+      </tr>`);
+    while (list.length < 4) list.push(`<tr class="item"><td class="no"></td><td class="it"></td><td></td></tr>`);
 
     return `
-      <div class="page2">
-        <table class="p2-items">
-          <thead>
-            <tr>
-              <th style="width:32px">Item No.</th>
-              <th style="width:240px">Item</th>
-              <th>Specifications</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${specItemRows}
-          </tbody>
+      <div class="page">
+        <table class="spec">
+          <tr><th class="no">Item<br/>No.</th><th class="it">Item</th><th>Specifications</th></tr>
+          ${list.join("")}
+          <tr><td class="no"></td><td colspan="2" class="recbox">Recommendations for specifications :</td></tr>
+          <tr><td class="no"></td><td colspan="2" class="signbox">
+            <div class="centre">Recommended / not recommended the above specifications</div>
+            <table class="sigs"><tr>
+              <td>………………………………………<br/>1.&nbsp; Director / Computer Unit<br/>&nbsp;&nbsp;&nbsp;&nbsp; Kuliyapitiya / Makandura</td>
+              <td class="r">………………………………………<br/>2.&nbsp; System Engineer<br/>&nbsp;&nbsp;&nbsp;&nbsp; Kuliyapitiya / Makandura</td>
+            </tr></table>
+          </td></tr>
         </table>
-
-        <div class="p2-rec-box1">
-          <div class="p2-rec-box1-title">Recommendations for specifications :</div>
-        </div>
-
-        <div class="p2-rec-box2">
-          <div class="p2-rec-note">Recommended / not recommended the above specifications</div>
-          <div class="p2-sig">
-            <div class="p2-sig-col">
-              <div class="p2-sig-num">1. ………………………………………………………</div>
-              <div class="p2-sig-role">Director / Computer Unit<br>Kuliyapitiya / Makandura</div>
-            </div>
-            <div class="p2-sig-col">
-              <div class="p2-sig-num">2. ………………………………………………………</div>
-              <div class="p2-sig-role">System Engineer<br>Kuliyapitiya / Makandura</div>
-            </div>
-          </div>
-        </div>
       </div>
     `;
   };
 
-  const openPrint = (logoDataUrl) => {
+  const buildDocument = () => `<!DOCTYPE html><html><head><meta charset="utf-8"/>
+      <title>${formTitle} — ${purchaseRequestNo}</title>
+      <style>${getPrintStyles()}</style>
+    </head><body>${buildPage1()}${isIT ? buildPage2() : ""}</body></html>`;
+
+  const handlePrint = () => {
+    setPrinting(true);
     const printWindow = window.open("", "_blank", "width=1400,height=900");
     if (!printWindow) {
       dialog.alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
       setPrinting(false);
       return;
     }
-    printWindow.document.write(`<!DOCTYPE html><html><head>
-      <title>${formTitle} — ${purchaseRequestNo}</title>
-      <style>${getPrintStyles()}</style>
-    </head><body>
-      ${buildPage1(logoDataUrl)}
-      ${isIT ? buildPage2() : ""}
-    </body></html>`);
+    printWindow.document.write(buildDocument());
     printWindow.document.close();
     printWindow.focus();
-    setTimeout(() => { printWindow.print(); setPrinting(false); }, 700);
-  };
-
-  const handlePrint = () => {
-    setPrinting(true);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      canvas.getContext("2d").drawImage(img, 0, 0);
-      openPrint(canvas.toDataURL("image/jpeg"));
-    };
-    img.onerror = () => openPrint(null);
-    img.src = universityLogo;
+    setTimeout(() => { printWindow.print(); setPrinting(false); }, 500);
   };
 
   return (
@@ -354,169 +278,14 @@ export default function PurchaseRequestForm({ requestData }) {
               </div>
             </div>
 
-            <div className="pr-modal-body">
-
-              {/* ══ PAGE 1 ══ */}
-              <div className="pr-page pr-page--landscape">
-
-                <div className="pr-hdr">
-                  <div className="pr-hdr-left">To: DB / SAB / AB-(LS)</div>
-                  <div className="pr-hdr-center">
-                    <img src={universityLogo} alt="Logo" className="pr-logo" />
-                    <h1>Wayamba University of Sri Lanka</h1>
-                  </div>
-                  <div className="pr-hdr-right">FORM NO: {formNo}</div>
-                </div>
-
-                <div className="pr-form-banner">{formTitle}</div>
-
-                <table className="pr-meta-table">
-                  <thead>
-                    <tr><th>Date</th><th>Requisition No</th><th>Faculty / Department</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>{formatDate(requestData.submittedDate || new Date().toISOString())}</td>
-                      <td>{purchaseRequestNo}</td>
-                      <td>{requestData.faculty
-                        ? `${requestData.faculty}${requestData.department ? " / " + requestData.department : ""}`
-                        : requestData.department || "—"}</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <table className="pr-meta-table pr-meta-table--no-top">
-                  <tbody>
-                    <tr>
-                      <td style={{ width: "50%" }}><strong>Requested By:</strong> {requestData.requestedBy || "—"}</td>
-                      <td><strong>Required Date:</strong> {formatDate(requestData.requiredDate)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <div className="pr-grant-row">
-                  <strong>Required funds are available in :</strong>&nbsp;
-                  {requestData.fundingSource || <span className="pr-blank-line" />}
-                  <span className="pr-grant-hint"> (Capital Grant / Recurrent Grant / Research Grant / other please specify)</span>
-                </div>
-                <div className="pr-grant-row pr-grant-row--no-top">
-                  <strong>Action Plan Reference- :</strong>&nbsp;
-                  {requestData.actionPlanRef || <span className="pr-blank-line pr-blank-line--long" />}
-                </div>
-
-                <div className="pr-section-label">
-                  Items Requested&nbsp;
-                  <span className="pr-section-label-hint">[Please use separate forms for different categories]</span>
-                </div>
-
-                <table className="pr-items-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: "30px" }}>Item No</th>
-                      <th>Item &amp; Description</th>
-                      <th style={{ width: "52px" }}>Existing Qty</th>
-                      <th style={{ width: "56px" }}>Requested Qty</th>
-                      <th style={{ width: "90px" }}>Estimated Cost</th>
-                      <th style={{ width: "88px" }}>Specifications Reference</th>
-                      <th style={{ width: "72px" }}>Drawing Reference</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, idx) => (
-                      <tr key={idx}>
-                        <td style={{ textAlign: "center" }}>{idx + 1}</td>
-                        <td>
-                          <strong>{item.item_name || "—"}</strong>
-                          {item.item_description && <div className="pr-item-desc">{item.item_description}</div>}
-                        </td>
-                     
-<td style={{ textAlign: "center" }}>{item.existing_quantity ?? 0}</td>
-                        <td style={{ textAlign: "center" }}>{item.quantity ?? "—"}</td>
-                        <td style={{ textAlign: "right" }}>Rs.{parseFloat(item.estimated_cost || 0).toFixed(2)}</td>
-                        <td>{item.specification_reference || "—"}</td>
-                        <td>{item.drawing_reference || "—"}</td>
-                      </tr>
-                    ))}
-                    <tr className="pr-total-row">
-                      <td colSpan={3}><strong>Total</strong></td>
-                      <td style={{ textAlign: "center" }}><strong>{totalQty}</strong></td>
-                      <td style={{ textAlign: "right" }}><strong>Rs.{totalEstimatedCost.toFixed(2)}</strong></td>
-                      <td colSpan={2}></td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <div className="pr-justification">
-                  <div className="pr-justification-label">Justification : –</div>
-                  <div className="pr-justification-text">{requestData.justification || ""}</div>
-                </div>
-
-                <div className="pr-important-note">Very important – Filling all the cages is mandatory.</div>
-
-                <div className="pr-signature">
-                  <div className="pr-sig-row">
-                    <div className="pr-sig-col pr-sig-col--dotted">
-                      <div className="pr-sig-dotline" />
-                      <div className="pr-sig-title">Head of Branch / Head of Dept.</div>
-                    </div>
-                    <div className="pr-sig-col pr-sig-col--dotted">
-                      <div className="pr-sig-dotline" />
-                      <div className="pr-sig-title">Approved by Dean / Librarian / Registrar / Bursar</div>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-              {/* ══ END PAGE 1 ══ */}
-
-              {/* ══ PAGE 2 ══ */}
-               {isIT && (
-                <div className="pr-page pr-page--landscape pr-page--p2">
-
-                <table className="pr-spec-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: "32px" }}>Item No.</th>
-                      <th style={{ width: "220px" }}>Item</th>
-                      <th>Specifications</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, idx) => (
-                      <tr key={idx} className="pr-spec-item-row">
-                        <td style={{ textAlign: "center" }}>{idx + 1}</td>
-                        <td>
-                          <strong>{item.item_name || ""}</strong>
-                          {item.item_description && <div className="pr-item-desc">{item.item_description}</div>}
-                        </td>
-                        <td>{item.technical_specifications || ""}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                <div className="pr-p2-box1">
-                  <div className="pr-p2-box1-title">Recommendations for specifications :</div>
-                </div>
-
-                <div className="pr-p2-box2">
-                  <div className="pr-p2-rec-note">Recommended / not recommended the above specifications</div>
-                  <div className="pr-p2-sig">
-                    <div className="pr-p2-sig-col">
-                      <div className="pr-p2-sig-num">1. ………………………………………………………</div>
-                      <div className="pr-p2-sig-role">Director / Computer Unit<br />Kuliyapitiya / Makandura</div>
-                    </div>
-                    <div className="pr-p2-sig-col">
-                      <div className="pr-p2-sig-num">2. ………………………………………………………</div>
-                      <div className="pr-p2-sig-role">System Engineer<br />Kuliyapitiya / Makandura</div>
-                    </div>
-                  </div>
-                </div>
-
-              </div>)}
-              {/* ══ END PAGE 2 ══ */}
-
+            <div className="pr-modal-body" style={{ padding: 0, display: "block" }}>
+              <iframe
+                title="Purchase request preview"
+                srcDoc={buildDocument()}
+                style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+              />
             </div>
+
           </div>
         </div>
       )}

@@ -27,7 +27,7 @@ const BLOCKED_EXTENSIONS = [
 const fileFilter = (_req, file, cb) => {
   const ext = path.extname(file.originalname || "").toLowerCase();
   BLOCKED_EXTENSIONS.includes(ext)
-    ? cb(new Error("Program and script files cannot be attached"), false)
+    ? cb(Object.assign(new Error("Program and script files cannot be attached"), { status: 400 }), false)
     : cb(null, true);
 };
 
@@ -35,11 +35,9 @@ const upload = multer({ storage, fileFilter, limits: { fileSize: 20 * 1024 * 102
 
 const router = Router();
 
-// Public route — serves document files directly
-router.get("/documents/:docId", quotationController.serveDocument);
-
-// All routes below require authentication
 router.use(authenticate);
+
+router.get("/documents/:docId", quotationController.serveDocument);
 
 router.get("/jobs/:jobId/schedule", quotationController.getSchedule);
 router.post("/jobs/:jobId/suppliers/:supplierId/quotation", upload.array("documents", 10), quotationController.saveQuotationEntry);

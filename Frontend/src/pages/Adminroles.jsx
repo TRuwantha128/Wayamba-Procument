@@ -35,17 +35,20 @@ const SCOPED_PERMISSIONS = {
 
 export default function AdminRoles() {
   const [roles,     setRoles]     = useState([]);
+  const [trash,      setTrash]     = useState([]);
+  const [showTrash,  setShowTrash] = useState(false);
   const [locations, setLocations] = useState([]);
   const [faculties, setFaculties] = useState([]);
   const [modal,      setModal]    = useState(false);
   const [editing,    setEditing]  = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [confirmPurge,  setConfirmPurge]  = useState(null);
   const [form, setForm] = useState({
   role_key: "", display_name: "", description: "", permissions: [], is_active: true, location_id: "",
   department_ids: [],
 });
 
-  useEffect(() => { fetch_(); fetchLocations_(); fetchFaculties_(); }, []);
+  useEffect(() => { fetch_(); fetchLocations_(); fetchFaculties_(); fetchTrash_(); }, []);
 
   const fetchFaculties_ = async () => {
     try {
@@ -61,6 +64,13 @@ export default function AdminRoles() {
     } catch {}
   };
 
+  const fetchTrash_ = async () => {
+    try {
+      const r = await adminEndpoints.getDeletedRoles();
+      setTrash(r.data.roles || []);
+    } catch {}
+  };
+
   const fetchLocations_ = async () => {
     try {
       const r = await adminEndpoints.getLocations();
@@ -70,7 +80,7 @@ export default function AdminRoles() {
 
   const openAdd = () => {
   setEditing(null);
-  setForm({ role_key: "", display_name: "", description: "", permissions: [], is_active: true, location_id: "", work_queue_type: "", faculty_id: "" });
+  setForm({ role_key: "", display_name: "", description: "", permissions: [], is_active: true, location_id: "", work_queue_type: "", faculty_id: "", requires_faculty: false });
   setModal(true);
 };
 
@@ -87,6 +97,7 @@ export default function AdminRoles() {
     work_queue_type: r.work_queue_type || "",
     faculty_id:   r.faculty_id || "",
     department_ids: Array.isArray(r.department_ids) ? r.department_ids : [],
+    requires_faculty: !!r.requires_faculty,
   });
   setModal(true);
 };
@@ -105,6 +116,27 @@ export default function AdminRoles() {
       await adminEndpoints.deleteRole(id);
       setConfirmDelete(null);
       fetch_();
+      fetchTrash_();
+    } catch (e) {
+      dialog.alert(e.response?.data?.message || "Delete failed");
+    }
+  };
+
+  const doRestore = async (id) => {
+    try {
+      await adminEndpoints.restoreRole(id);
+      fetch_();
+      fetchTrash_();
+    } catch (e) {
+      dialog.alert(e.response?.data?.message || "Restore failed");
+    }
+  };
+
+  const doPurge = async (id) => {
+    try {
+      await adminEndpoints.permanentlyDeleteRole(id);
+      setConfirmPurge(null);
+      fetchTrash_();
     } catch (e) {
       dialog.alert(e.response?.data?.message || "Delete failed");
     }
@@ -143,7 +175,12 @@ export default function AdminRoles() {
       <div className="adm-card">
         <div className="adm-panel-header">
           <h3>Roles & Permissions ({roles.length})</h3>
-          <button className="adm-btn adm-btn-primary" onClick={openAdd}>+ Add Role</button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="adm-btn adm-btn-gray" onClick={() => setShowTrash((v) => !v)}>
+              🗑 Trash ({trash.length}){showTrash ? " — hide" : ""}
+            </button>
+            <button className="adm-btn adm-btn-primary" onClick={openAdd}>+ Add Role</button>
+          </div>
         </div>
 
         {roles.length === 0 ? (
@@ -200,6 +237,50 @@ export default function AdminRoles() {
         )}
       </div>
 
+      {showTrash && (
+        <div className="adm-card">
+          <div className="adm-panel-header"><h3>🗑 Trash — Deleted Roles ({trash.length})</h3></div>
+          {trash.length === 0 ? (
+            <div className="adm-empty">Trash is empty</div>
+          ) : (
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>ROLE KEY</th>
+                  <th>DISPLAY NAME</th>
+                  <th>DELETED</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trash.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <code style={{ background: "var(--gray-100)", padding: "2px 7px", borderRadius: 4, fontSize: 12 }}>
+                        {r.role_key}
+                      </code>
+                    </td>
+                    <td><strong>{r.display_name}</strong></td>
+                    <td style={{ color: "var(--gray-400)" }}>{new Date(r.deleted_at).toLocaleString()}</td>
+                    <td>
+                      <button className="adm-btn adm-btn-success adm-btn-sm" onClick={() => doRestore(r.id)}>
+                        Restore
+                      </button>{" "}
+                      <button className="adm-btn adm-btn-danger adm-btn-sm" onClick={() => setConfirmPurge(r)}>
+                        Delete Permanently
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="adm-hint" style={{ padding: "10px 16px", fontSize: 12, color: "var(--gray-400)" }}>
+            Restore brings a role back exactly as it was. "Delete Permanently" cannot be undone.
+          </p>
+        </div>
+      )}
+
       {modal && (
         <div className="adm-overlay" onClick={() => setModal(false)}>
           <div className="adm-modal" onClick={(e) => e.stopPropagation()}>
@@ -246,6 +327,17 @@ export default function AdminRoles() {
                 {locations.map((l) => (
                   <option key={l.id} value={l.id}>{l.name}</option>
                 ))}
+              </select>
+            </div>
+
+            <div className="adm-row">
+              <label>FACULTY AT REGISTRATION</label>
+              <select
+                value={form.requires_faculty ? "yes" : "no"}
+                onChange={(e) => setForm({ ...form, requires_faculty: e.target.value === "yes" })}
+              >
+                <option value="no">No faculty (this role does not belong to a faculty)</option>
+                <option value="yes">Has a faculty (ask for faculty when registering)</option>
               </select>
             </div>
 
@@ -308,11 +400,28 @@ export default function AdminRoles() {
           <div className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380 }}>
             <h4>⚠️ Confirm Delete</h4>
             <p style={{ fontSize: 13, color: "var(--gray-600)", marginBottom: 20 }}>
-              Are you sure you want to delete role <strong>{confirmDelete.display_name}</strong>? This cannot be undone.
+              Are you sure you want to delete role <strong>{confirmDelete.display_name}</strong>? It will move to
+              Trash and can be restored from there.
             </p>
             <div className="adm-modal-actions">
               <button className="adm-btn adm-btn-gray" onClick={() => setConfirmDelete(null)}>Cancel</button>
               <button className="adm-btn adm-btn-danger" onClick={() => doDelete(confirmDelete.id)}>Yes, Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmPurge && (
+        <div className="adm-overlay" onClick={() => setConfirmPurge(null)}>
+          <div className="adm-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380 }}>
+            <h4>⚠️ Delete Permanently</h4>
+            <p style={{ fontSize: 13, color: "var(--gray-600)", marginBottom: 20 }}>
+              Permanently delete role <strong>{confirmPurge.display_name}</strong>? This removes it for good —
+              it cannot be restored after this.
+            </p>
+            <div className="adm-modal-actions">
+              <button className="adm-btn adm-btn-gray" onClick={() => setConfirmPurge(null)}>Cancel</button>
+              <button className="adm-btn adm-btn-danger" onClick={() => doPurge(confirmPurge.id)}>Yes, Delete Forever</button>
             </div>
           </div>
         </div>

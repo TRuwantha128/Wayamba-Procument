@@ -20,7 +20,7 @@ export const userRepository = {
 
   async findById(id) {
     const { rows } = await query(
-      "SELECT id, full_name, email, role, faculty, department, status, created_at, must_change_password, password_changed_at FROM users WHERE id = $1",
+      "SELECT id, full_name, email, role, faculty, department, status, is_admin, created_at, must_change_password, password_changed_at FROM users WHERE id = $1",
       [id],
     );
     return rows[0] || null;
@@ -78,6 +78,23 @@ export const userRepository = {
     return rows;
   },
 
+  async findByPermissions(permissions) {
+    const wanted = (Array.isArray(permissions) ? permissions : [permissions]).map((p) => String(p).toUpperCase());
+    const { rows } = await query(
+      `SELECT u.id, u.full_name, u.email, u.role, u.faculty, u.department
+         FROM users u
+         JOIN system_roles r ON r.role_key = u.role AND r.is_active = TRUE
+        WHERE COALESCE(u.status, 'active') = 'active'
+          AND EXISTS (
+            SELECT 1 FROM jsonb_array_elements_text(r.permissions) p
+             WHERE UPPER(p) = ANY($1::text[])
+          )
+        ORDER BY u.id ASC`,
+      [wanted],
+    );
+    return rows;
+  },
+
   async findByRoleAndFaculty(role, faculty) {
     const { rows } = await query(
       "SELECT id, full_name, email, role, faculty, department FROM users WHERE role = $1 AND faculty = $2 ORDER BY id ASC",
@@ -103,6 +120,17 @@ export const userRepository = {
               email = CONCAT('deleted.', id, '.', EXTRACT(EPOCH FROM NOW())::bigint, '.', email)
         WHERE id = $1 AND status <> 'deleted'
         RETURNING id`,
+      [id],
+    );
+    return rows[0] || null;
+  },
+  async restore(id) {
+    const { rows } = await query(
+      `UPDATE users
+          SET status = 'active',
+              email = regexp_replace(email, '^deleted\\.[0-9]+\\.[0-9]+\\.', '')
+        WHERE id = $1 AND status = 'deleted'
+        RETURNING id, email`,
       [id],
     );
     return rows[0] || null;

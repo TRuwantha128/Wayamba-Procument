@@ -14,6 +14,17 @@ const STAGES = [
   { key: "DELIVERED", label: "Delivered" },
 ];
 
+const URGENT_STAGES = [
+  { key: "SUPPLIER", label: "Supplier quotation" },
+  { key: "DELIVERY", label: "Supplier delivery" },
+  { key: "RECEIPT", label: "Receipt confirmed" },
+  { key: "SUPPLY_BRANCH", label: "Supply Branch" },
+  { key: "PO", label: "Purchase order" },
+  { key: "CLOSE", label: "Completed" },
+];
+
+const URGENT_VISIBLE = ["APPROVED", "URGENT_SUBMITTED", "URGENT_PO_GENERATED", "COMPLETED"];
+
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 export default function ItemProgress({ requestId, status }) {
@@ -27,7 +38,9 @@ export default function ItemProgress({ requestId, status }) {
   }, [requestId, status]);
 
   if (!data || !data.items?.length) return null;
-  if (data.in_jobs === 0 && !["APPROVED", "PROCUREMENT_STARTED", "COMPLETED"].includes(data.request_status)) return null;
+  const urgent = data.track === "URGENT_SQ";
+  if (urgent && !URGENT_VISIBLE.includes(data.request_status)) return null;
+  if (!urgent && data.in_jobs === 0 && !["APPROVED", "PROCUREMENT_STARTED", "COMPLETED"].includes(data.request_status)) return null;
 
   const pct = Math.round((data.delivered / data.total) * 100);
 
@@ -49,11 +62,13 @@ export default function ItemProgress({ requestId, status }) {
       <div className="ip-list">
         {data.items.map((it) => {
           const halted = it.stage === "HALTED";
-          const idx = STAGES.findIndex((s) => s.key === it.stage);
+          const steps = urgent ? URGENT_STAGES : STAGES;
+          const finished = urgent ? it.stage === "DONE" : it.stage === "DELIVERED";
+          const idx = urgent && finished ? steps.length : steps.findIndex((s) => s.key === it.stage);
           return (
-            <div key={it.item_id} className={`ip-item ${it.stage === "DELIVERED" ? "done" : ""} ${halted ? "halted" : ""}`}>
+            <div key={it.item_id} className={`ip-item ${finished ? "done" : ""} ${halted ? "halted" : ""}`}>
               <div className="ip-item-top">
-                <span className="ip-item-icon">{it.stage === "DELIVERED" ? <CheckCircle2 size={18} /> : <Package size={18} />}</span>
+                <span className="ip-item-icon">{finished ? <CheckCircle2 size={18} /> : <Package size={18} />}</span>
                 <div className="ip-item-name">
                   <strong>{it.item_name}</strong>
                   <span>Qty {it.quantity} · {formatRs(it.estimated_cost)}</span>
@@ -65,7 +80,7 @@ export default function ItemProgress({ requestId, status }) {
                 <div className="ip-halted">Stopped at evaluation — Supply Branch will advise the next step.</div>
               ) : (
                 <div className="ip-steps">
-                  {STAGES.map((s, i) => (
+                  {steps.map((s, i) => (
                     <div key={s.key} className={`ip-step ${i < idx ? "past" : ""} ${i === idx ? "now" : ""}`}>
                       <span className="ip-dot" />
                       <span className="ip-label">{s.label}</span>
@@ -74,8 +89,9 @@ export default function ItemProgress({ requestId, status }) {
                 </div>
               )}
 
-              {(it.po || it.job) && (
+              {(it.po || it.job || it.handled_by) && (
                 <div className="ip-meta">
+                  {it.handled_by && <span>Handled by {it.handled_by}</span>}
                   {it.job?.method === "RO" && <span className="ip-repeat">Repeat of an earlier purchase — no quotations or committee needed</span>}
                   {it.job?.clerk_name && <span>Handled by {it.job.clerk_name}</span>}
                   {it.job && it.stage === "QUOTATIONS" && <span>{it.job.quotes_received} of {it.job.suppliers_invited} quotations received</span>}

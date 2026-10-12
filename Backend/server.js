@@ -22,6 +22,7 @@ import { migratePurchaseOrderFields } from "./src/db/migration-purchase-order-fi
 import { migrateDeliveryLines } from "./src/db/migration-delivery-lines.js";
 import { migrateNotificationRefs } from "./src/db/migration-notification-refs.js";
 import { migrateVoucherForms } from "./src/db/migration-voucher-forms.js";
+import { migrateDefaultRoles } from "./src/db/migration-default-roles.js";
 import { budgetService } from "./src/services/budgetService.js";
 
 
@@ -110,6 +111,7 @@ const start = async () => {
   await migrateDeliveryLines();
   await migrateNotificationRefs();
   await migrateVoucherForms();
+  await migrateDefaultRoles();
 
   const runBudgetAutoReset = () =>
     budgetService.runAutoReset().catch((err) => console.error("Budget auto-reset failed:", err));

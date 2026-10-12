@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { History, Repeat, AlertTriangle, CheckCircle2, XCircle, Clock, ChevronDown, ChevronRight } from "lucide-react";
+import { History, Repeat, AlertTriangle, CheckCircle2, XCircle, Clock, ChevronDown, ChevronRight, FileSpreadsheet } from "lucide-react";
 import api from "../api/client";
 import { formatRs } from "../api/budgetEndpoints";
 import { dialog } from "../utils/dialog";
@@ -252,6 +252,25 @@ export function RepeatOrdersBoard({ refreshKey, onChanged }) {
     }
   };
 
+  const downloadReport = async (order) => {
+    setBusy(`report-${order.job_id}`);
+    try {
+      const res = await api.get(`/procurement/repeat-orders/${order.job_id}/report`, { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Repeat-Committee-Report-${order.job_number}.xlsx`.replace(/[\/]+/g, "-");
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      dialog.alert("Could not download the committee report.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="ro-board">
       <div className="ro-board-head">
@@ -299,6 +318,11 @@ export function RepeatOrdersBoard({ refreshKey, onChanged }) {
                   {o.approved_by && ` · ${o.status === "REJECTED" ? "Rejected" : "Approved"} by ${o.approved_by} on ${fmtDate(o.approved_at)}`}
                   {o.decision_notes && o.status === "REJECTED" && ` · “${o.decision_notes}”`}
                   {o.po_count > 0 && ` · PO generated`}
+                </div>
+                <div className="ro-actions">
+                  <button type="button" className="ro-btn ro-btn-ghost" disabled={busy === `report-${o.job_id}`} onClick={() => downloadReport(o)}>
+                    <FileSpreadsheet size={15} /> {busy === `report-${o.job_id}` ? "Downloading…" : "Committee report"}
+                  </button>
                 </div>
                 {o.status === "PENDING_APPROVAL" && data.can_approve && rejectFor === o.job_id && (
                   <div className="ro-reject">

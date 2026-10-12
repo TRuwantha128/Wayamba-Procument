@@ -115,7 +115,7 @@ function ObjectCodePicker({ value, onChange, codes, setCodes, type }) {
   );
 }
 
-export default function VoucherModal({ po, onClose, onCreated }) {
+export default function VoucherModal({ po, onClose, onCreated, draftUrl, submitUrl }) {
   const [draft, setDraft] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [step, setStep] = useState(1);
@@ -128,7 +128,7 @@ export default function VoucherModal({ po, onClose, onCreated }) {
   useEffect(() => {
     (async () => {
       try {
-        const res = await api.get(`/committee-reports/pos/${po.poId}/voucher-draft`);
+        const res = await api.get(draftUrl || `/committee-reports/pos/${po.poId}/voucher-draft`);
         const d = res.data.data;
         setDraft(d);
         setCodes(d.objectCodes || []);
@@ -154,7 +154,7 @@ export default function VoucherModal({ po, onClose, onCreated }) {
         setLoadError(err.response?.data?.message || "Couldn't prepare the voucher");
       }
     })();
-  }, [po.poId]);
+  }, [po.poId, draftUrl]);
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape" && !saving) onClose(); };
@@ -209,7 +209,7 @@ export default function VoucherModal({ po, onClose, onCreated }) {
     if (!form.invoiceNo.trim()) return setError("Enter the supplier's invoice number");
     setSaving(true);
     try {
-      const res = await api.post(`/committee-reports/pos/${po.poId}/vouchers`, {
+      const res = await api.post(submitUrl || `/committee-reports/pos/${po.poId}/vouchers`, {
         ...form,
         financialYear: Number(form.financialYear),
         stampFee: form.stampFee === "" ? 0 : Number(form.stampFee),

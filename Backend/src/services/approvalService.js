@@ -81,7 +81,7 @@ export const approvalService = {
     } else if (request.procurement_method === "URGENT_SQ") {
       await notifyUrgentApproved(request);
     } else {
-      const supplyUsers = await userRepository.findByRole(USER_ROLES.SUPPLY_BRANCH);
+      const supplyUsers = await userRepository.findByPermissions(["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"]);
       const notifyIds = [request.requester_id, ...supplyUsers.map(u => u.id)];
       await notificationService.notifyUsers(notifyIds, {
         eventType: "REQUEST_APPROVED_FINAL",
@@ -165,7 +165,7 @@ export const approvalService = {
     if (nextStatus === REQUEST_STATUS.APPROVED && request.procurement_method === "URGENT_SQ") {
       await notifyUrgentApproved(request);
     } else if (nextStatus === REQUEST_STATUS.APPROVED) {
-      const supplyUsers = await userRepository.findByRole(USER_ROLES.SUPPLY_BRANCH);
+      const supplyUsers = await userRepository.findByPermissions(["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"]);
       const notifyIds = [request.requester_id, ...supplyUsers.map(u => u.id)];
 
       await notificationService.notifyUsers(notifyIds, {

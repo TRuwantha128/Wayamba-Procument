@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import api from "../api/client";
 import Alert from "../components/Alert";
+import UrgentQueue from "../components/UrgentQueue";
 import { getQuotationSchedule } from "../api/quotationEndpoints";
 import { getTecSchedule } from "../api/tecBoardEndpoints";
 import {
@@ -291,6 +292,8 @@ export default function ClerkMyWork({ user }) {
       </header>
 
       {error && <Alert type="error">{error}</Alert>}
+
+      <UrgentQueue assignedOnly />
 
       <div className="mw-kpis">
         {kpis.map(({ key, label, value, Icon, tone }) => (

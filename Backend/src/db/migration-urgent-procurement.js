@@ -36,6 +36,42 @@ export const migrateUrgentProcurement = async () => {
   `);
 
   await query(`
+    ALTER TABLE urgent_procurements
+      ADD COLUMN IF NOT EXISTS receipt_confirmed_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS receipt_confirmed_by BIGINT REFERENCES users(id),
+      ADD COLUMN IF NOT EXISTS assigned_clerk_id BIGINT REFERENCES users(id),
+      ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS assigned_by BIGINT REFERENCES users(id);
+  `);
+
+  await query(`
+    ALTER TABLE urgent_procurements
+      ADD COLUMN IF NOT EXISTS supplier_id BIGINT REFERENCES suppliers(id),
+      ADD COLUMN IF NOT EXISTS vat_percentage NUMERIC(5,2),
+      ADD COLUMN IF NOT EXISTS po_campus TEXT,
+      ADD COLUMN IF NOT EXISTS po_delivery_location TEXT,
+      ADD COLUMN IF NOT EXISTS po_requesting_office TEXT,
+      ADD COLUMN IF NOT EXISTS po_requesting_office_title TEXT,
+      ADD COLUMN IF NOT EXISTS po_contact_phone TEXT,
+      ADD COLUMN IF NOT EXISTS po_supply_days INTEGER,
+      ADD COLUMN IF NOT EXISTS po_delivery_deadline DATE,
+      ADD COLUMN IF NOT EXISTS po_payment_terms TEXT,
+      ADD COLUMN IF NOT EXISTS po_items JSONB,
+      ADD COLUMN IF NOT EXISTS voucher_id BIGINT;
+  `);
+
+  await query(`
+    CREATE TABLE IF NOT EXISTS urgent_procurement_items (
+      id BIGSERIAL PRIMARY KEY,
+      purchase_request_id BIGINT NOT NULL REFERENCES purchase_requests(id) ON DELETE CASCADE,
+      request_item_id BIGINT NOT NULL UNIQUE REFERENCES request_items(id) ON DELETE CASCADE,
+      unit_price NUMERIC(14,2),
+      updated_by BIGINT REFERENCES users(id),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await query(`
     CREATE TABLE IF NOT EXISTS urgent_procurement_files (
       id BIGSERIAL PRIMARY KEY,
       purchase_request_id BIGINT NOT NULL REFERENCES purchase_requests(id) ON DELETE CASCADE,

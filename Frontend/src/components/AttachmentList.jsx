@@ -27,10 +27,7 @@ export default function AttachmentList({
     setError("");
     try {
       const response = await fetchAttachmentBlob(attachment.id, false);
-      const blob = new Blob([response.data], {
-        type: attachment.file_type || "application/octet-stream",
-      });
-      const url = window.URL.createObjectURL(blob);
+      const url = window.URL.createObjectURL(response.data);
       window.open(url, "_blank", "noopener");
       setTimeout(() => window.URL.revokeObjectURL(url), 60000);
     } catch {

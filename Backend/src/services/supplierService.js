@@ -6,7 +6,7 @@ const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()
 const isSupplyBranch = (user) =>
   hasPerm(user, "VIEW_PROCUREMENT") || hasPerm(user, "MANAGE_QUOTATIONS") || hasPerm(user, "MANAGE_SUPPLIERS");
 
-const SUPPLIER_CATEGORIES = [
+export const SUPPLIER_CATEGORIES = [
   "IT Equipment",
   "Electrical Equipment",
   "Laboratory Equipment",

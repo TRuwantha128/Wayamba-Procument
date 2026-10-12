@@ -1,12 +1,12 @@
 import { Router } from "express";
 import reportController from "../controllers/reportController.js";
-import { authenticate, authorize } from "../middleware/auth.js";
+import { authenticate, requirePermission } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = Router();
 
 router.use(authenticate);
-router.use(authorize('SUPPLY_BRANCH', 'ADMIN', 'FINANCE'));
+router.use(requirePermission('VIEW_REPORTS'));
 
 router.get('/filter-options', asyncHandler(reportController.getFilterOptions));
 router.get('/quarterly', asyncHandler(reportController.getQuarterlyReport));

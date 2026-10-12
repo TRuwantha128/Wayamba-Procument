@@ -29,7 +29,7 @@ const BLOCKED_EXTENSIONS = [
 const fileFilter = (_req, file, cb) => {
   const ext = path.extname(file.originalname || "").toLowerCase();
   BLOCKED_EXTENSIONS.includes(ext)
-    ? cb(new Error("Program and script files cannot be attached"), false)
+    ? cb(Object.assign(new Error("Program and script files cannot be attached"), { status: 400 }), false)
     : cb(null, true);
 };
 
@@ -47,6 +47,7 @@ router.get("/repeat-orders/candidates", repeatOrderController.candidates);
 router.get("/repeat-orders", repeatOrderController.list);
 router.post("/repeat-orders", repeatOrderController.create);
 router.post("/repeat-orders/:jobId/decision", repeatOrderController.decide);
+router.get("/repeat-orders/:jobId/report", repeatOrderController.report);
 router.post("/requests/:requestId/start", procurementController.startJob);
 router.post("/jobs/:jobId/assign-clerk", procurementController.assignClerk);
 router.post("/jobs/:jobId/set-method", procurementController.setMethod);

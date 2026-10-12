@@ -22,7 +22,7 @@ import {
 } from "../api/tecBoardEndpoints";
 import {
   getQuotationSchedule,
-  getQuotationDocumentUrl,
+  openQuotationDocument,
   downloadQuotationExcel,
 } from "../api/quotationEndpoints";
 import "./TecEvaluation.css";
@@ -616,7 +616,7 @@ function EvaluationView({ scheduleId, user, onBack }) {
                     <td className="tev-num"><strong>{sup.total > 0 ? money(sup.total) : "—"}</strong></td>
                     <td>
                       {docs.length === 0 ? <span className="tev-muted">—</span> : docs.map((doc) => (
-                        <a key={doc.id} href={getQuotationDocumentUrl(doc.id)} target="_blank" rel="noopener noreferrer" className="tev-doc" title={doc.original_name}>
+                        <a key={doc.id} href="#" onClick={(e) => { e.preventDefault(); openQuotationDocument(doc); }} className="tev-doc" title={doc.original_name}>
                           <FileSpreadsheet size={12} /> {doc.original_name || "file"}
                         </a>
                       ))}

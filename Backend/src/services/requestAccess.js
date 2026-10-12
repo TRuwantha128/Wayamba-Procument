@@ -47,6 +47,9 @@ async function relationTo(requestId, userId) {
          WHERE j.assigned_clerk_id = $2
            AND (j.purchase_request_id = $1
                 OR j.id IN (SELECT ji.job_id FROM job_items ji WHERE ji.purchase_request_id = $1))
+       ) OR EXISTS (
+         SELECT 1 FROM urgent_procurements up
+         WHERE up.purchase_request_id = $1 AND up.assigned_clerk_id = $2
        ) AS is_clerk,
        EXISTS (
          SELECT 1 FROM jobs j

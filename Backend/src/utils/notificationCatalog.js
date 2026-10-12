@@ -59,8 +59,9 @@ export const NOTIFICATION_EVENTS = {
   BUDGET_OVER_ON_SUBMIT:           { category: C.BUDGET,        entity: "REQUEST", areas: ["budgets", "myBudget", "approvals"], priority: "high" },
   BUDGET_PO_WARNING:               { category: C.BUDGET,        entity: "REQUEST", areas: ["myRequest", "budgets", "myBudget"], priority: "high" },
 
-  URGENT_SUBMITTED:                { category: C.URGENT,        entity: "REQUEST", areas: ["supplyBranch"], priority: "high" },
+  URGENT_SUBMITTED:                { category: C.URGENT,        entity: "REQUEST", areas: ["supplyBranch", "requestPage"], priority: "high" },
   URGENT_RETURNED:                 { category: C.URGENT,        entity: "REQUEST", areas: ["myRequest"], priority: "high" },
+  URGENT_ASSIGNED:                 { category: C.URGENT,        entity: "REQUEST", areas: ["requestPage"], priority: "high" },
   URGENT_PO_GENERATED:             { category: C.URGENT,        entity: "REQUEST", areas: ["myRequest"] },
   URGENT_COMPLETED:                { category: C.URGENT,        entity: "REQUEST", areas: ["myRequest"] },
 

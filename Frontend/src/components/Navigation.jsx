@@ -23,6 +23,11 @@ const WORK_QUEUE_ENDPOINTS = {
   COMMITTEE:   "/committee-reports/pending",
 };
 
+const SECTION_ALIASES = [
+  [/^\/request\//, ["/my-requests", "/approvals", "/specification-review", "/dashboard"]],
+  [/^\/committee-approval\//, ["/committee-my-work", "/committee-history"]],
+];
+
 export default function Navigation({ user, onLogout }) {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -170,13 +175,12 @@ export default function Navigation({ user, onLogout }) {
     if (hasPerm(PERM.VIEW_PROCUREMENT) || hasPerm(PERM.MANAGE_QUOTATIONS) || hasPerm(PERM.MANAGE_SUPPLIERS)) {
   add("/supply-branch", "Procurement", LayoutDashboard);
 }
-if (hasPerm(PERM.MANAGE_PURCHASE_ORDERS)) {
-  add("/procurement-orders", "Procurement Orders", ClipboardList);
-}
-
     if (hasPerm(PERM.MANAGE_DELIVERY)) {
       add("/clerk-jobs", "Delivery Jobs", Briefcase);
     }
+if (hasPerm(PERM.MANAGE_PURCHASE_ORDERS)) {
+  add("/procurement-orders", "Procurement Orders", ClipboardList);
+}
 
     if (hasPerm(PERM.VIEW_REPORTS)) {
       add("/reports", "Reports", BarChart2);
@@ -216,6 +220,20 @@ if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
 
   const links = getRoleBasedLinks();
 
+  const activeTo = (() => {
+    const path = location.pathname;
+    const exact = links.find((l) => l.to === path);
+    if (exact) return exact.to;
+    const parent = links
+      .filter((l) => path.startsWith(`${l.to}/`))
+      .sort((a, b) => b.to.length - a.to.length)[0];
+    if (parent) return parent.to;
+    const alias = SECTION_ALIASES.find(([re]) => re.test(path));
+    if (!alias) return null;
+    const owner = alias[1].find((to) => links.some((l) => l.to === to));
+    return owner || null;
+  })();
+
   const getInitials = (name) => {
     if (!name) return "U";
     return name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
@@ -250,7 +268,7 @@ if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`nav-link ${location.pathname === link.to ? "active" : ""}`}
+                  className={`nav-link ${activeTo === link.to ? "active" : ""}`}
                   onClick={() => setIsOpen(false)}
                 >
                   <Icon size={16} />

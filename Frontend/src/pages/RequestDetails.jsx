@@ -131,6 +131,7 @@ const handleTypeDecision = async (decision) => {
   if (loading) return <div className="loading-state">Loading request...</div>;
   if (error && !request) return <Alert type="error">{error}</Alert>;
   if (!request) return <Alert type="error">Request not found</Alert>;
+  const isOwner = Number(request.requester_id) === Number(user?.id);
 
   const getStatusColor = (status) => {
     const colors = {
@@ -482,7 +483,7 @@ const requestData = {
 
         {/* Action Required - SPEC_RETURNED */}
         {request.status === "SPEC_RETURNED_TO_REQUESTER" &&
-          user?.role === "REQUESTING_OFFICER" && (
+          isOwner && (
             <Card className="action-required-card">
               <div className="section-header">
                 <h2>📋 Action Required</h2>
@@ -501,7 +502,7 @@ const requestData = {
 
         {/* Action Required - CLARIFICATION_REQUESTED */}
         {request.status === "CLARIFICATION_REQUESTED" &&
-          user?.role === "REQUESTING_OFFICER" && (
+          isOwner && (
             <Card className="action-required-card clarification-action">
               <div className="section-header">
                 <h2>📋 Action Required</h2>
@@ -527,7 +528,7 @@ const requestData = {
             <div className="section-body-padded">
               <p style={{ color: "var(--gray-400)" }}>
                 Your request has been rejected and cannot proceed further.
-                {user?.role === "REQUESTING_OFFICER" && (
+                {isOwner && (
                   <> Please submit a new request if you wish to proceed with this purchase.</>
                 )}
               </p>

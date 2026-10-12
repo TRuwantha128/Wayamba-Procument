@@ -103,6 +103,7 @@ export const PROCUREMENT_STAGES = [
   { key: "COMMITTEE",      label: "Procurement Committee",   waiting: "Procurement committee gives the award decision" },
   { key: "PO",             label: "Purchase Order",          waiting: "Purchase order is issued to the supplier" },
   { key: "DELIVERY",       label: "Delivery",                waiting: "Goods are delivered and accepted" },
+  { key: "RECEIPT",        label: "Requester Confirms Receipt", waiting: "Requester confirms the goods were received", owner: "REQUESTER" },
   { key: "COMPLETED",      label: "Completed",               waiting: "Request is closed" },
 ];
 
@@ -113,12 +114,13 @@ export const PROCUREMENT_TRACK_PLANS = {
   },
   URGENT_SQ: {
     label: "Urgent · single quotation",
-    stages: ["SUPPLIER_CONTACT", "DELIVERY", "SUPPLY_BRANCH", "PO", "COMPLETED"],
+    stages: ["SUPPLIER_CONTACT", "DELIVERY", "RECEIPT", "SUPPLY_BRANCH", "PO", "COMPLETED"],
     overrides: {
       DELIVERY:      { label: "Supplier Delivery", waiting: "Requester records the delivery from the supplier", owner: "REQUESTER" },
       SUPPLY_BRANCH: { label: "Sent to Supply Branch", waiting: "Requester sends the quotation and delivery documents to Supply Branch", owner: "REQUESTER" },
-      PO:            { label: "Purchase Order Generated", waiting: "Supply Branch generates the purchase order" },
-      COMPLETED:     { label: "Completed", waiting: "Supply Branch closes the request" },
+      CLERK:         { label: "Assigned to Clerk", waiting: "Supply Branch assigns a clerk to generate the purchase order" },
+      PO:            { label: "Purchase Order Generated", waiting: "Supply Branch or the assigned clerk generates the purchase order" },
+      COMPLETED:     { label: "Completed", waiting: "Supply Branch or the assigned clerk closes the request" },
     },
   },
 };

@@ -33,6 +33,8 @@ export const AREAS = {
 
   supplyBranch: (ctx) => (isSupply(ctx.user) ? "/supply-branch" : null),
 
+  requestPage: (ctx) => (ctx.entityType === "REQUEST" ? `/request/${ctx.entityId}` : null),
+
   purchaseOrders: (ctx) => {
     const jobId = jobIdOf(ctx);
     if (!jobId || !has(ctx.user, "MANAGE_PURCHASE_ORDERS", "VIEW_ALL_PURCHASE_ORDERS")) return null;

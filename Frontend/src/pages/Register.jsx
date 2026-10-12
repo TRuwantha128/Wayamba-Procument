@@ -7,13 +7,6 @@ import Button from "../components/Button";
 import Alert from "../components/Alert";
 import "./Auth.css";
 
-const FACULTY_REQUIRED_ROLES = [
-  "REQUESTING_OFFICER",
-  "DEAN",
-  "MAINTENANCE_ENGINEER",
-  "SPECIFICATION_CHECKER",
-];
-
 export default function Register({ setUser }) {
   const [formData, setFormData] = useState({
     fullName: "",
@@ -40,8 +33,10 @@ export default function Register({ setUser }) {
       .catch(() => {});
   }, []);
 
-  const showFaculty    = FACULTY_REQUIRED_ROLES.includes(formData.role);
-  const showDepartment = formData.role === "REQUESTING_OFFICER" && formData.faculty;
+  const selectedRole = roles.find((r) => r.role_key === formData.role);
+  const rolePerms = (selectedRole?.permissions || []).map((p) => String(p).toUpperCase());
+  const showFaculty    = !!selectedRole?.requires_faculty;
+  const showDepartment = showFaculty && rolePerms.includes("SUBMIT_REQUESTS") && !rolePerms.includes("APPROVE_REQUESTS") && !!formData.faculty;
 
   const selectedFaculty = faculties.find(
     (f) => String(f.id) === String(formData.faculty)

@@ -47,7 +47,6 @@ import { hasWorkQueuePerm, hasMonitorAccess } from "./utils/permissions";
 import api from "./api/client";
 import CommitteeHistory from "./pages/CommitteeHistory";
 
-const COMMITTEE_ROLES = ["MINOR_COMMITTEE_MEMBER", "MAJOR_COMMITTEE_MEMBER"];
 
 function App() {
   const [user, setUser] = useState(null);
@@ -88,13 +87,15 @@ useEffect(() => {
   // - Plain requesters (SUBMIT_REQUESTS only, no queue) get redirected to
   //   "My Requests" instead — there's nothing for them to see on "My Work".
   const getDashboardElement = () => {
-    if (user.role === "TEC_BOARD_MEMBER") {
-      return <Navigate to="/tec-my-work" replace />;
-    }
-    if (COMMITTEE_ROLES.includes(user.role)) {
-      return <Navigate to="/committee-my-work" replace />;
-    }
     if (!hasWorkQueuePerm(user)) {
+      if (hasPerm(user, PERM.TEC_BOARD_ACCESS)) return <Navigate to="/tec-my-work" replace />;
+      if (hasPerm(user, PERM.COMMITTEE_ACCESS)) return <Navigate to="/committee-my-work" replace />;
+      if (hasPerm(user, PERM.SUBMIT_REQUESTS)) return <Navigate to="/my-requests" replace />;
+      if (hasPerm(user, PERM.MANAGE_PURCHASE_ORDERS)) return <Navigate to="/procurement-orders" replace />;
+      if (hasPerm(user, PERM.MANAGE_BUDGETS)) return <Navigate to="/budgets" replace />;
+      if (hasPerm(user, PERM.VIEW_REPORTS)) return <Navigate to="/reports" replace />;
+      if (hasMonitorAccess(user)) return <Navigate to="/vc/monitor" replace />;
+      if (hasPerm(user, PERM.VIEW_APPROVAL_HISTORY)) return <Navigate to="/approval-history" replace />;
       return <Navigate to="/my-requests" replace />;
     }
     if (user.work_queue_type === "DELIVERY") {

@@ -1,0 +1,265 @@
+[
+  {
+    "role_key": "REQUESTING_OFFICER",
+    "display_name": "Requesting Officer",
+    "description": "Can submit purchase requests",
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "VIEW_REQUESTS",
+      "VIEW_MY_MONITOR",
+      "URGENT_PROCUREMENT"
+    ],
+    "is_active": true,
+    "work_queue_type": null,
+    "requires_faculty": true,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "SUPPLY_BRANCH_OFFICER",
+    "display_name": "Supply Branch Officer",
+    "description": "Handles supply chain operations",
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "MANAGE_QUOTATIONS",
+      "MANAGE_SUPPLIERS",
+      "VIEW_REPORTS",
+      "VIEW_REQUESTS",
+      "MANAGE_ASSISTANT",
+      "MANAGE_TEC_BOARD",
+      "VIEW_PROCUREMENT",
+      "MANAGE_BUDGETS"
+    ],
+    "is_active": true,
+    "work_queue_type": "PROCUREMENT",
+    "requires_faculty": false,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "VICE_CHANCELLOR",
+    "display_name": "Vice Chancellor",
+    "description": "Final approval authority",
+    "permissions": [
+      "APPROVE_REQUESTS",
+      "VIEW_REQUESTS",
+      "SUBMIT_REQUESTS",
+      "VIEW_VC_MONITOR",
+      "VIEW_APPROVAL_HISTORY"
+    ],
+    "is_active": true,
+    "work_queue_type": "APPROVALS",
+    "requires_faculty": false,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "TEC_BOARD_MEMBER",
+    "display_name": "TEC Board Member",
+    "description": "Technical Evaluation Committee member",
+    "permissions": [
+      "TEC_BOARD_ACCESS"
+    ],
+    "is_active": true,
+    "work_queue_type": "TEC_BOARD",
+    "requires_faculty": false,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "MINOR_COMMITTEE_MEMBER",
+    "display_name": "Minor Committee Member",
+    "description": "Minor procurement committee",
+    "permissions": [
+      "COMMITTEE_ACCESS",
+      "VIEW_REQUESTS",
+      "VIEW_COMMITTEE_HISTORY"
+    ],
+    "is_active": true,
+    "work_queue_type": "COMMITTEE",
+    "requires_faculty": false,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "MAJOR_COMMITTEE_MEMBER",
+    "display_name": "Major Committee Member",
+    "description": "Major procurement committee",
+    "permissions": [
+      "COMMITTEE_ACCESS",
+      "VIEW_REQUESTS",
+      "VIEW_COMMITTEE_HISTORY"
+    ],
+    "is_active": true,
+    "work_queue_type": null,
+    "requires_faculty": false,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "DEAN",
+    "display_name": "Dean",
+    "description": "Deans Works",
+    "permissions": [
+      "APPROVE_REQUESTS",
+      "VIEW_REQUESTS",
+      "SUBMIT_REQUESTS",
+      "MPP_VERIFICATION_CHECKS",
+      "VIEW_APPROVAL_HISTORY",
+      "VIEW_OWN_MONITOR"
+    ],
+    "is_active": true,
+    "work_queue_type": "APPROVALS",
+    "requires_faculty": true,
+    "location_name": null,
+    "faculty_name": "Faculty of Applied Sciences",
+    "department_names": [
+      "CMIS",
+      "ELEC",
+      "IMGT",
+      "MATHS"
+    ]
+  },
+  {
+    "role_key": "SYSTEM_ENGINEER_KULIYAPITIYA",
+    "display_name": "System Engineer",
+    "description": null,
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "VIEW_REQUESTS",
+      "MANAGE_SPECIFICATIONS",
+      "VIEW_APPROVAL_HISTORY"
+    ],
+    "is_active": true,
+    "work_queue_type": "SPEC_REVIEW",
+    "requires_faculty": false,
+    "location_name": "Kuliyapitiya",
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "SYSTEM_ENGINEER_MAKANDURA",
+    "display_name": "System Engineer",
+    "description": null,
+    "permissions": [
+      "VIEW_REQUESTS",
+      "SUBMIT_REQUESTS",
+      "MANAGE_SPECIFICATIONS",
+      "VIEW_APPROVAL_HISTORY"
+    ],
+    "is_active": true,
+    "work_queue_type": "SPEC_REVIEW",
+    "requires_faculty": false,
+    "location_name": "Makandura",
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "ICT_DIRECTOR_KULIYAPITIYA",
+    "display_name": "ICT Director",
+    "description": null,
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "VIEW_REQUESTS",
+      "APPROVE_REQUESTS",
+      "VIEW_APPROVAL_HISTORY",
+      "VIEW_MY_MONITOR"
+    ],
+    "is_active": true,
+    "work_queue_type": "APPROVALS",
+    "requires_faculty": false,
+    "location_name": "Kuliyapitiya",
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "ICT_DIRECTOR_MAKANDURA",
+    "display_name": "ICT Director",
+    "description": null,
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "APPROVE_REQUESTS",
+      "VIEW_REQUESTS",
+      "VIEW_APPROVAL_HISTORY",
+      "VIEW_MY_MONITOR"
+    ],
+    "is_active": true,
+    "work_queue_type": "APPROVALS",
+    "requires_faculty": false,
+    "location_name": "Makandura",
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "MAINTAINANCE_ENGINEER_KULIYAPITIYA",
+    "display_name": "Maintainance Engineer",
+    "description": null,
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "VIEW_REQUESTS",
+      "MANAGE_SPECIFICATIONS",
+      "VIEW_APPROVAL_HISTORY"
+    ],
+    "is_active": true,
+    "work_queue_type": "SPEC_REVIEW",
+    "requires_faculty": false,
+    "location_name": "Kuliyapitiya",
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "MAINTAINANCE_ENGINEER_MAKANDURA",
+    "display_name": "Maintainance Engineer",
+    "description": null,
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "VIEW_REQUESTS",
+      "MANAGE_SPECIFICATIONS",
+      "VIEW_APPROVAL_HISTORY"
+    ],
+    "is_active": true,
+    "work_queue_type": "SPEC_REVIEW",
+    "requires_faculty": false,
+    "location_name": "Makandura",
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "MANAGE_ASSISTANT",
+    "display_name": "Manage Assistant",
+    "description": null,
+    "permissions": [
+      "MANAGE_ASSISTANT",
+      "MANAGE_DELIVERY",
+      "MANAGE_PURCHASE_ORDERS"
+    ],
+    "is_active": true,
+    "work_queue_type": "DELIVERY",
+    "requires_faculty": false,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  },
+  {
+    "role_key": "LIBRARIAN",
+    "display_name": "Librariam",
+    "description": null,
+    "permissions": [
+      "SUBMIT_REQUESTS",
+      "VIEW_REQUESTS",
+      "VIEW_MY_MONITOR"
+    ],
+    "is_active": true,
+    "work_queue_type": null,
+    "requires_faculty": false,
+    "location_name": null,
+    "faculty_name": null,
+    "department_names": []
+  }
+]

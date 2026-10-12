@@ -46,15 +46,22 @@ const router = Router();
 router.use(authenticate);
 
 router.get("/queue", c.queue);
+router.get("/assigned", c.assigned);
 router.get("/files/:fileId/download", c.download);
 router.delete("/files/:fileId", c.removeFile);
 
 router.get("/:requestId", c.get);
 router.put("/:requestId/quotation", withFiles, c.saveQuotation);
+router.post("/:requestId/suppliers", c.registerSupplier);
 router.put("/:requestId/delivery", withFiles, c.saveDelivery);
+router.post("/:requestId/confirm-receipt", c.confirmReceipt);
 router.post("/:requestId/submit", c.submit);
+router.post("/:requestId/assign", c.assignClerk);
 router.post("/:requestId/return", c.returnToRequester);
 router.post("/:requestId/po", withFiles, c.generatePo);
+router.get("/:requestId/po/download", c.downloadPo);
+router.get("/:requestId/voucher-draft", c.voucherDraft);
+router.post("/:requestId/voucher", c.createVoucher);
 router.post("/:requestId/complete", c.complete);
 
 export default router;

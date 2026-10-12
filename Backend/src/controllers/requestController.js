@@ -4,6 +4,7 @@ import { requestService } from "../services/requestService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { requestRepository } from "../repositories/requestRepository.js";
 import { ApiError } from "../utils/apiError.js";
+import { sendStoredFile } from "../utils/sendStoredFile.js";
 import { FACULTIES } from "../utils/constants.js";
 
 export const requestController = {
@@ -70,17 +71,7 @@ export const requestController = {
       throw new ApiError(404, "File not found on server");
     }
 
-    if (attachment.file_type) {
-      res.setHeader("Content-Type", attachment.file_type);
-    }
-
-    const disposition = req.query.download === "1" ? "attachment" : "inline";
-    res.setHeader(
-      "Content-Disposition",
-      `${disposition}; filename="${encodeURIComponent(attachment.original_name)}"`
-    );
-
-    res.sendFile(path.resolve(attachment.file_path));
+    sendStoredFile(res, attachment.file_path, attachment.original_name, req.query.download === "1");
   }),
 
   deleteAttachment: asyncHandler(async (req, res) => {

@@ -29,6 +29,8 @@ export const adminEndpoints = {
   rejectAccount:     (id)                => adminApi.put(`/admin/accounts/${id}/reject`),
   deactivateAccount: (id)                => adminApi.put(`/admin/accounts/${id}/deactivate`),
   activateAccount:   (id)                => adminApi.put(`/admin/accounts/${id}/activate`),
+  deleteAccount:     (id)                => adminApi.delete(`/admin/accounts/${id}`),
+  restoreAccount:    (id)                => adminApi.post(`/admin/accounts/${id}/restore`),
   resetPassword:     (id)                => adminApi.post(`/admin/accounts/${id}/reset-password`),
 
   getPasswordRequests:    ()             => adminApi.get("/admin/password-requests"),
@@ -52,6 +54,9 @@ getLocations:      ()                  => adminApi.get("/admin/locations"),
   createRole:        (data)              => adminApi.post("/admin/roles", data),
   updateRole:        (id, data)          => adminApi.put(`/admin/roles/${id}`, data),
 deleteRole:        (id)                => adminApi.delete(`/admin/roles/${id}`),
+getDeletedRoles:   ()                  => adminApi.get("/admin/roles/trash"),
+restoreRole:       (id)                => adminApi.post(`/admin/roles/${id}/restore`),
+permanentlyDeleteRole: (id)            => adminApi.delete(`/admin/roles/${id}/permanent`),
 
   getWorkflows:      ()                  => adminApi.get("/admin/workflows"),
   upsertWorkflow:    (data)              => adminApi.post("/admin/workflows", data),

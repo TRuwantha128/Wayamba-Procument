@@ -244,11 +244,20 @@ export const budgetReportService = {
         cols.forEach((c) => {
           const v = r[c.key];
           const isNeg = c.money && num(v) < 0;
+          const cellText = c.money ? (v === "" || v === null || v === undefined ? "—" : rs(v)) : String(v ?? "");
           doc.fillColor(isNeg ? "#B91C1C" : r.__muted ? "#6B7280" : "#111827")
-            .font(r.__bold || r.__total ? "Helvetica-Bold" : "Helvetica")
-            .fontSize(8.5)
-            .text(c.money ? (v === "" || v === null || v === undefined ? "—" : rs(v)) : String(v ?? ""), x + 4, y + 5, {
-              width: c.w - 8, align: c.align || "left", lineBreak: false, ellipsis: true,
+            .font(r.__bold || r.__total ? "Helvetica-Bold" : "Helvetica");
+          let size = 8.5;
+          if (c.money) {
+            doc.fontSize(size);
+            while (size > 6 && doc.widthOfString(cellText) > c.w - 8) {
+              size -= 0.25;
+              doc.fontSize(size);
+            }
+          }
+          doc.fontSize(size)
+            .text(cellText, x + 4, y + 5 + (8.5 - size) / 2, {
+              width: c.w - 8, align: c.align || "left", lineBreak: false, ellipsis: true, height: rowH - 5,
             });
           x += c.w;
         });
@@ -293,14 +302,14 @@ export const budgetReportService = {
       });
       if (!rows.length) rows.push({ account: "No budgets in this funding source.", __muted: true, allocated: "", sub: "", reserved: "", spent: "", available: "" });
       table([
-        { key: "account", label: "Account", w: W * 0.24 },
-        { key: "role", label: "Role", w: W * 0.12 },
-        { key: "parent", label: "Comes out of", w: W * 0.14 },
-        { key: "allocated", label: "Allocated", w: W * 0.1, align: "right", money: true },
-        { key: "sub", label: "Given below", w: W * 0.1, align: "right", money: true },
-        { key: "reserved", label: "Reserved", w: W * 0.1, align: "right", money: true },
-        { key: "spent", label: "Spent (PO)", w: W * 0.1, align: "right", money: true },
-        { key: "available", label: "Available", w: W * 0.1, align: "right", money: true },
+        { key: "account", label: "Account", w: W * 0.2 },
+        { key: "role", label: "Role", w: W * 0.1 },
+        { key: "parent", label: "Comes out of", w: W * 0.12 },
+        { key: "allocated", label: "Allocated", w: W * 0.12, align: "right", money: true },
+        { key: "sub", label: "Given below", w: W * 0.11, align: "right", money: true },
+        { key: "reserved", label: "Reserved", w: W * 0.11, align: "right", money: true },
+        { key: "spent", label: "Spent (PO)", w: W * 0.12, align: "right", money: true },
+        { key: "available", label: "Available", w: W * 0.12, align: "right", money: true },
       ], rows, { subtitle });
 
       if (sec.requests.length) {
@@ -310,11 +319,11 @@ export const budgetReportService = {
         doc.y = ty + 18;
         table([
           { key: "request", label: "Request", w: W * 0.13 },
-          { key: "holder", label: "Budget of", w: W * 0.14 },
-          { key: "requester", label: "Requester", w: W * 0.14 },
-          { key: "items", label: "Items", w: W * 0.2 },
-          { key: "estimate", label: "Estimate", w: W * 0.1, align: "right", money: true },
-          { key: "actual", label: "PO amount", w: W * 0.1, align: "right", money: true },
+          { key: "holder", label: "Budget of", w: W * 0.13 },
+          { key: "requester", label: "Requester", w: W * 0.13 },
+          { key: "items", label: "Items", w: W * 0.18 },
+          { key: "estimate", label: "Estimate", w: W * 0.12, align: "right", money: true },
+          { key: "actual", label: "PO amount", w: W * 0.12, align: "right", money: true },
           { key: "state", label: "State", w: W * 0.1 },
           { key: "date", label: "Submitted", w: W * 0.09 },
         ], sec.requests.map((q) => ({

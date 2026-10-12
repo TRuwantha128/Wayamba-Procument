@@ -10,6 +10,8 @@ export const adminRepository = {
     if (status) {
       params.push(status);
       conditions.push(`u.status = $${params.length}`);
+    } else {
+      conditions.push(`u.status <> 'deleted'`);
     }
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
@@ -17,7 +19,9 @@ export const adminRepository = {
     // here: callers such as the workflow-route requester picker need to know
     // which accounts may actually submit requests.
     const { rows } = await query(
-      `SELECT u.id, u.full_name, u.email, u.role, u.faculty, u.department,
+      `SELECT u.id, u.full_name,
+              regexp_replace(u.email, '^deleted\\.[0-9]+\\.[0-9]+\\.', '') AS email,
+              u.role, u.faculty, u.department,
               u.status, u.is_admin, u.created_at, u.must_change_password,
               COALESCE(r.permissions, '[]'::jsonb) AS permissions
        FROM users u
@@ -217,39 +221,80 @@ export const adminRepository = {
 FROM system_roles r
 LEFT JOIN locations l ON l.id = r.location_id
 LEFT JOIN faculties f ON f.id = r.faculty_id
+WHERE r.deleted_at IS NULL
 ORDER BY r.created_at ASC`
   );
   return rows;
 },
 
-async createRole(role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids) {
+async getDeletedRoles() {
   const { rows } = await query(
-    `INSERT INTO system_roles (role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-    [role_key, display_name, description || null, JSON.stringify(permissions || []), location_id || null, work_queue_type || null, faculty_id || null, JSON.stringify(department_ids || [])]
+    `SELECT r.*, l.name AS location_name, f.name AS faculty_name
+FROM system_roles r
+LEFT JOIN locations l ON l.id = r.location_id
+LEFT JOIN faculties f ON f.id = r.faculty_id
+WHERE r.deleted_at IS NOT NULL
+ORDER BY r.deleted_at DESC`
+  );
+  return rows;
+},
+
+async createRole(role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids, requires_faculty) {
+  const { rows } = await query(
+    `INSERT INTO system_roles (role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids, requires_faculty)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+    [role_key, display_name, description || null, JSON.stringify(permissions || []), location_id || null, work_queue_type || null, faculty_id || null, JSON.stringify(department_ids || []), !!requires_faculty]
   );
   return rows[0];
 },
 
-async updateRole(id, display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids) {
+async updateRole(id, display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids, requires_faculty) {
   const { rows } = await query(
     `UPDATE system_roles SET display_name = $1, description = $2,
-     permissions = $3, is_active = $4, location_id = $5, work_queue_type = $6, faculty_id = $7, department_ids = $8 WHERE id = $9 RETURNING *`,
-    [display_name, description, JSON.stringify(permissions || []), is_active, location_id || null, work_queue_type || null, faculty_id || null, JSON.stringify(department_ids || []), id]
+     permissions = $3, is_active = $4, location_id = $5, work_queue_type = $6, faculty_id = $7, department_ids = $8,
+     requires_faculty = COALESCE($10, requires_faculty) WHERE id = $9 RETURNING *`,
+    [display_name, description, JSON.stringify(permissions || []), is_active, location_id || null, work_queue_type || null, faculty_id || null, JSON.stringify(department_ids || []), id, typeof requires_faculty === "boolean" ? requires_faculty : null]
   );
   return rows[0];
 },
 async deleteRole(id) {
-  await query(`DELETE FROM system_roles WHERE id = $1`, [id]);
+  // Soft delete — moves the role to the trash instead of erasing it.
+  // Also turns it inactive so every is_active-gated permission check
+  // (login, requester pickers, workflow routing) stops honouring it.
+  const { rows } = await query(
+    `UPDATE system_roles SET deleted_at = NOW(), is_active = FALSE
+      WHERE id = $1 AND deleted_at IS NULL RETURNING *`,
+    [id]
+  );
+  return rows[0] || null;
+},
+async restoreRole(id) {
+  const { rows } = await query(
+    `UPDATE system_roles SET deleted_at = NULL, is_active = TRUE
+      WHERE id = $1 AND deleted_at IS NOT NULL RETURNING *`,
+    [id]
+  );
+  return rows[0] || null;
+},
+async permanentlyDeleteRole(id) {
+  const { rows } = await query(
+    `DELETE FROM system_roles WHERE id = $1 AND deleted_at IS NOT NULL RETURNING id`,
+    [id]
+  );
+  return rows[0] || null;
 },
 async getRoleById(id) {
   const { rows } = await query(`SELECT * FROM system_roles WHERE id = $1`, [id]);
   return rows[0] || null;
 },
+async getRoleByKey(roleKey) {
+  const { rows } = await query(`SELECT * FROM system_roles WHERE role_key = $1`, [roleKey]);
+  return rows[0] || null;
+},
 
 async countUsersByRole(roleKey) {
   const { rows } = await query(
-    `SELECT COUNT(*) FROM users WHERE role = $1 AND status != 'rejected'`,
+    `SELECT COUNT(*) FROM users WHERE role = $1 AND status NOT IN ('rejected', 'deleted')`,
     [roleKey]
   );
   return parseInt(rows[0].count, 10);

@@ -214,13 +214,6 @@ export const specificationService = {
   },
 
   async requesterConfirmation(user, requestId, payload) {
-    if (user.role !== USER_ROLES.REQUESTING_OFFICER) {
-      throw new ApiError(
-        403,
-        "Only requesting officers can confirm reviewed specifications",
-      );
-    }
-
     const request = await requestRepository.findById(requestId);
     if (!request) {
       throw new ApiError(404, "Request not found");

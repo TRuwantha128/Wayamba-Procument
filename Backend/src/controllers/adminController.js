@@ -46,6 +46,16 @@
       res.json({ message: "Account activated", user });
     }),
 
+    deleteAccount: asyncHandler(async (req, res) => {
+      const result = await adminService.deleteAccount(req.user.id, req.params.id);
+      res.json({ message: "Account deleted", ...result });
+    }),
+
+    restoreAccount: asyncHandler(async (req, res) => {
+      const user = await adminService.restoreAccount(req.user.id, req.params.id);
+      res.json({ message: "Account restored", user });
+    }),
+
     resetPassword: asyncHandler(async (req, res) => {
       const data = await adminService.resetPassword(req.user.id, req.params.id);
       res.json({ message: "Password reset", ...data });
@@ -142,23 +152,24 @@
     }),
 
   createRole: asyncHandler(async (req, res) => {
-    const { role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids } = req.body;
+    const { role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids, requires_faculty } = req.body;
     if (!role_key || !display_name)
       return res.status(400).json({ message: "role_key and display_name required" });
-    const role = await adminRepository.createRole(role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids);
+    const role = await adminRepository.createRole(role_key, display_name, description, permissions, location_id, work_queue_type, faculty_id, department_ids, requires_faculty);
     await adminRepository.logAction(req.user.id, "CREATE_ROLE", "role", role.id, { role_key });
     res.status(201).json({ role });
   }),
 
   updateRole: asyncHandler(async (req, res) => {
-    const { display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids } = req.body;
-    const role = await adminRepository.updateRole(req.params.id, display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids);
+    const { display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids, requires_faculty } = req.body;
+    const role = await adminRepository.updateRole(req.params.id, display_name, description, permissions, is_active, location_id, work_queue_type, faculty_id, department_ids, requires_faculty);
     await adminRepository.logAction(req.user.id, "UPDATE_ROLE", "role", role.id, {});
     res.json({ role });
   }),
  deleteRole: asyncHandler(async (req, res) => {
     const role = await adminRepository.getRoleById(req.params.id);
     if (!role) return res.status(404).json({ message: "Role not found" });
+    if (role.deleted_at) return res.status(400).json({ message: "Role is already in the trash" });
 
     const userCount = await adminRepository.countUsersByRole(role.role_key);
     if (userCount > 0) {
@@ -168,8 +179,44 @@
     }
 
     await adminRepository.deleteRole(req.params.id);
-    await adminRepository.logAction(req.user.id, "DELETE_ROLE", "role", req.params.id, {});
-    res.json({ message: "Role deleted" });
+    await adminRepository.logAction(req.user.id, "DELETE_ROLE", "role", req.params.id, {
+      role_key: role.role_key, display_name: role.display_name,
+    });
+    res.json({ message: "Role moved to trash" });
+  }),
+
+  getDeletedRoles: asyncHandler(async (req, res) => {
+    const roles = await adminRepository.getDeletedRoles();
+    res.json({ roles });
+  }),
+
+  restoreRole: asyncHandler(async (req, res) => {
+    const role = await adminRepository.restoreRole(req.params.id);
+    if (!role) return res.status(404).json({ message: "Role not found in trash" });
+    await adminRepository.logAction(req.user.id, "RESTORE_ROLE", "role", role.id, {
+      role_key: role.role_key, display_name: role.display_name,
+    });
+    res.json({ message: "Role restored", role });
+  }),
+
+  permanentlyDeleteRole: asyncHandler(async (req, res) => {
+    const role = await adminRepository.getRoleById(req.params.id);
+    if (!role) return res.status(404).json({ message: "Role not found" });
+    if (!role.deleted_at) return res.status(400).json({ message: "Move the role to trash before deleting it permanently" });
+
+    const userCount = await adminRepository.countUsersByRole(role.role_key);
+    if (userCount > 0) {
+      return res.status(400).json({
+        message: `Cannot permanently delete "${role.display_name}" — ${userCount} user(s) currently have this role.`,
+      });
+    }
+
+    const deleted = await adminRepository.permanentlyDeleteRole(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Role not found in trash" });
+    await adminRepository.logAction(req.user.id, "PERMANENTLY_DELETE_ROLE", "role", req.params.id, {
+      role_key: role.role_key, display_name: role.display_name,
+    });
+    res.json({ message: "Role permanently deleted" });
   }),
 
     // ── Workflow Routes ───────────────────────────────────────────────

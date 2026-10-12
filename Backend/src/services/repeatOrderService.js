@@ -220,6 +220,14 @@ export const repeatOrderService = {
     return { status: d };
   },
 
+  async report(user, jobId) {
+    if (!isSupplyBranch(user) && !canApprove(user)) throw new ApiError(403, "You cannot view repeat orders");
+    const ro = await repo.get(jobId);
+    if (!ro) throw new ApiError(404, "Repeat order not found");
+    const data = typeof ro.report_data === "string" ? JSON.parse(ro.report_data) : ro.report_data || {};
+    return { ...data, jobNumber: ro.job_number, reason: data.reason || ro.reason };
+  },
+
   async list(user) {
     if (!isSupplyBranch(user) && !canApprove(user)) throw new ApiError(403, "You cannot view repeat orders");
     const rows = await repo.list();

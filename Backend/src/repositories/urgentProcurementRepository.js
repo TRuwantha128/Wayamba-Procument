@@ -7,6 +7,12 @@ const UPDATABLE = [
   "submitted_at", "submitted_by", "return_reason", "returned_at", "returned_by",
   "po_number", "po_date", "po_amount", "po_notes", "po_generated_at", "po_generated_by",
   "completed_at", "completed_by",
+  "receipt_confirmed_at", "receipt_confirmed_by",
+  "assigned_clerk_id", "assigned_at", "assigned_by",
+  "supplier_id", "vat_percentage",
+  "po_campus", "po_delivery_location", "po_requesting_office", "po_requesting_office_title",
+  "po_contact_phone", "po_supply_days", "po_delivery_deadline", "po_payment_terms", "po_items",
+  "voucher_id",
 ];
 
 export const urgentProcurementRepository = {
@@ -16,12 +22,21 @@ export const urgentProcurementRepository = {
               sb.full_name AS submitted_by_name,
               rb.full_name AS returned_by_name,
               pb.full_name AS po_generated_by_name,
-              cb.full_name AS completed_by_name
+              cb.full_name AS completed_by_name,
+              rc.full_name AS receipt_confirmed_by_name,
+              ac.full_name AS assigned_clerk_name,
+              ab.full_name AS assigned_by_name,
+              pv.voucher_type, pv.voucher_no, pv.financial_year AS voucher_year,
+              pv.net_payable AS voucher_net_payable, pv.created_at AS voucher_created_at
        FROM urgent_procurements up
        LEFT JOIN users sb ON sb.id = up.submitted_by
        LEFT JOIN users rb ON rb.id = up.returned_by
        LEFT JOIN users pb ON pb.id = up.po_generated_by
        LEFT JOIN users cb ON cb.id = up.completed_by
+       LEFT JOIN users rc ON rc.id = up.receipt_confirmed_by
+       LEFT JOIN users ac ON ac.id = up.assigned_clerk_id
+       LEFT JOIN users ab ON ab.id = up.assigned_by
+       LEFT JOIN payment_vouchers pv ON pv.id = up.voucher_id
        WHERE up.purchase_request_id = $1`,
       [requestId],
     );
@@ -45,6 +60,42 @@ export const urgentProcurementRepository = {
       [requestId, ...keys.map((k) => fields[k])],
     );
     return this.findByRequestId(requestId);
+  },
+
+  async listItems(requestId) {
+    const { rows } = await query(
+      `SELECT ri.id AS request_item_id, ri.item_name, ri.quantity, ri.estimated_cost, upi.unit_price
+       FROM request_items ri
+       LEFT JOIN urgent_procurement_items upi ON upi.request_item_id = ri.id
+       WHERE ri.purchase_request_id = $1
+       ORDER BY ri.id`,
+      [requestId],
+    );
+    return rows;
+  },
+
+  async saveItemPrices(requestId, prices, userId) {
+    for (const p of prices) {
+      await query(
+        `INSERT INTO urgent_procurement_items (purchase_request_id, request_item_id, unit_price, updated_by)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (request_item_id)
+         DO UPDATE SET unit_price = EXCLUDED.unit_price, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+        [requestId, p.request_item_id, p.unit_price, userId],
+      );
+    }
+  },
+
+  async nextPoNumber() {
+    const year = new Date().getFullYear();
+    const prefix = `PO-U-${year}-`;
+    const { rows } = await query(
+      `SELECT COALESCE(MAX(NULLIF(substring(po_number FROM $2), '')::int), 0) + 1 AS next
+       FROM urgent_procurements
+       WHERE po_number LIKE $1`,
+      [`${prefix}%`, `^${prefix}(\\d+)$`],
+    );
+    return `${prefix}${String(rows[0].next).padStart(4, "0")}`;
   },
 
   async setRequestStatus(requestId, status) {
@@ -101,7 +152,7 @@ export const urgentProcurementRepository = {
     return rows[0] || null;
   },
 
-  async listQueue() {
+  async listQueue(clerkId = null) {
     const { rows } = await query(
       `SELECT pr.*,
               u.full_name AS requester_name,
@@ -109,6 +160,8 @@ export const urgentProcurementRepository = {
               up.quotation_amount,
               up.submitted_at,
               up.po_number,
+              up.assigned_clerk_id,
+              ac.full_name AS assigned_clerk_name,
               (SELECT json_agg(json_build_object(
                  'id', ri.id,
                  'item_name', ri.item_name,
@@ -120,8 +173,11 @@ export const urgentProcurementRepository = {
        FROM purchase_requests pr
        JOIN urgent_procurements up ON up.purchase_request_id = pr.id
        LEFT JOIN users u ON u.id = pr.requester_id
+       LEFT JOIN users ac ON ac.id = up.assigned_clerk_id
        WHERE pr.status IN ('URGENT_SUBMITTED', 'URGENT_PO_GENERATED')
+         AND ($1::bigint IS NULL OR up.assigned_clerk_id = $1)
        ORDER BY up.submitted_at ASC NULLS LAST`,
+      [clerkId],
     );
     return rows;
   },

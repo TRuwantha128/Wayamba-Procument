@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, ChevronRight, Briefcase } from "lucide-react";
 import api from "../api/client";
 import Alert from "../components/Alert";
+import UrgentQueue from "../components/UrgentQueue";
 import {
   JOB_STEPS,
   getJobStatusMeta,
@@ -83,6 +84,8 @@ export default function ClerkJobDashboard() {
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
+
+      <UrgentQueue assignedOnly />
 
       <div className="cj-toolbar">
         <div className="cj-filter-tabs" role="tablist">

@@ -14,7 +14,7 @@ import Modal from "./Modal";
 import {
   getQuotationSchedule,
   saveSupplierQuotation,
-  getQuotationDocumentUrl,
+  openQuotationDocument,
 } from "../api/quotationEndpoints";
 import { getTecSchedule } from "../api/tecBoardEndpoints";
 import { formatDisplayDate, toISODate, dayValue, todayISO as todayLocalISO } from "../utils/clerkJobs";
@@ -303,9 +303,8 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
                             {s.documents.map((doc) => (
                               <a
                                 key={doc.id}
-                                href={getQuotationDocumentUrl(doc.id)}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                href="#"
+                                onClick={(e) => { e.preventDefault(); openQuotationDocument(doc); }}
                                 className="qr-doc"
                                 title={doc.original_name}
                               >

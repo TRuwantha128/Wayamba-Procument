@@ -2,6 +2,7 @@ import { Router } from "express";
 import { adminController } from "../controllers/adminController.js";
 import { adminRepository } from "../repositories/adminRepository.js";
 import { authenticate } from "../middleware/auth.js";
+import { adminLoginLimits } from "../middleware/rateLimit.js";
 import { backupController } from "../controllers/backupController.js";
 
 const router = Router();
@@ -18,7 +19,8 @@ router.get("/item-types/public", async (req, res) => {
     const types = await adminRepository.getAllItemTypes();
     res.json({ types: types.filter((t) => t.is_active) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: "Could not load this information. Please try again." });
   }
 });
 
@@ -31,11 +33,12 @@ router.get("/catalog/public", async (req, res) => {
     res.json({ categories });
   } catch (err) {
     console.error("catalog/public error:", err);
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: "Could not load this information. Please try again." });
   }
 });
 
-router.post("/login", adminController.login);
+router.post("/login", ...adminLoginLimits, adminController.login);
 
 router.post("/reminders", authenticate, adminController.sendReminder);
 
@@ -44,7 +47,8 @@ router.get("/faculties/public", async (req, res) => {
     const faculties = await adminRepository.getAllFaculties();
     res.json({ faculties: faculties.filter((f) => f.is_active) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: "Could not load this information. Please try again." });
   }
 });
 
@@ -54,7 +58,8 @@ router.get("/roles/public", async (req, res) => {
     const roles = await adminRepository.getAllRoles();
     res.json({ roles: roles.filter((r) => r.is_active) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: "Could not load this information. Please try again." });
   }
 });
 
@@ -67,7 +72,8 @@ router.get("/settings/public", async (req, res) => {
     for (const s of settings) map[s.setting_key] = s.setting_value;
     res.json({ settings: map });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: "Could not load this information. Please try again." });
   }
 });
 
@@ -87,6 +93,8 @@ router.put("/accounts/:id/approve",         adminController.approveAccount);
 router.put("/accounts/:id/reject",          adminController.rejectAccount);
 router.put("/accounts/:id/deactivate",      adminController.deactivateAccount);
 router.put("/accounts/:id/activate",        adminController.activateAccount);
+router.delete("/accounts/:id",              adminController.deleteAccount);
+router.post("/accounts/:id/restore",        adminController.restoreAccount);
 router.post("/accounts/:id/reset-password", adminController.resetPassword);
 
 // Password reset requests
@@ -118,6 +126,9 @@ router.get("/roles",                        adminController.getRoles);
 router.post("/roles",                       adminController.createRole);
 router.put("/roles/:id",                    adminController.updateRole);
 router.delete("/roles/:id",                 adminController.deleteRole);
+router.get("/roles/trash",                  adminController.getDeletedRoles);
+router.post("/roles/:id/restore",           adminController.restoreRole);
+router.delete("/roles/:id/permanent",       adminController.permanentlyDeleteRole);
 
 // Item Types
 router.get("/item-types",                   adminController.getItemTypes);

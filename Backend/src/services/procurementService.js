@@ -17,6 +17,13 @@ const isSupplyBranch = (user) =>
 const isSubjectClerk = (user) => hasPerm(user, "MANAGE_DELIVERY");
 
 
+const roleHasAnyPermission = async (roleKey, permissions) => {
+  const roles = await adminRepository.getAllRoles();
+  const found = roles.find((r) => r.role_key === roleKey && r.is_active);
+  const perms = Array.isArray(found?.permissions) ? found.permissions.map((p) => String(p).toUpperCase()) : [];
+  return permissions.some((p) => perms.includes(p));
+};
+
 const isManageAssistant = async (roleKey) => {
   const roles = await adminRepository.getAllRoles();
   const found = roles.find((r) => r.role_key === roleKey && r.is_active);
@@ -178,8 +185,8 @@ export const procurementService = {
     }
 
     const clerk = await userRepository.findById(clerkId);
-    if (!clerk || clerk.role !== USER_ROLES.SUBJECT_CLERK) {
-      throw new ApiError(400, "Selected user is not a subject clerk");
+    if (!clerk || !(await roleHasAnyPermission(clerk.role, ["MANAGE_DELIVERY", "MANAGE_ASSISTANT"]))) {
+      throw new ApiError(400, "Selected user cannot handle delivery jobs");
     }
 
     const job = await jobRepository.findById(jobId);
@@ -217,7 +224,7 @@ export const procurementService = {
       throw new ApiError(403, "Only subject clerk or supply branch can select supplier category");
     }
 
-    if (user.role === USER_ROLES.SUBJECT_CLERK && job.assigned_clerk_id !== user.id) {
+    if (isSubjectClerk(user) && !isSupplyBranch(user) && Number(job.assigned_clerk_id) !== Number(user.id)) {
       throw new ApiError(403, "You are not assigned to this job");
     }
 
@@ -235,7 +242,7 @@ export const procurementService = {
       throw new ApiError(403, "Only subject clerk or supply branch can select suppliers");
     }
 
-    if (user.role === USER_ROLES.SUBJECT_CLERK && job.assigned_clerk_id !== user.id) {
+    if (isSubjectClerk(user) && !isSupplyBranch(user) && Number(job.assigned_clerk_id) !== Number(user.id)) {
       throw new ApiError(403, "You are not assigned to this job");
     }
 
@@ -252,7 +259,7 @@ export const procurementService = {
       throw new ApiError(403, "Only subject clerk or supply branch can generate quotation letters");
     }
 
-    if (user.role === USER_ROLES.SUBJECT_CLERK && job.assigned_clerk_id !== user.id) {
+    if (isSubjectClerk(user) && !isSupplyBranch(user) && Number(job.assigned_clerk_id) !== Number(user.id)) {
       throw new ApiError(403, "You are not assigned to this job");
     }
 

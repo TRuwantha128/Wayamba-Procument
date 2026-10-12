@@ -23,7 +23,7 @@ import {
   getQuotationSchedule,
   saveSupplierQuotation,
   downloadQuotationExcel,
-  getQuotationDocumentUrl,
+  openQuotationDocument,
   deleteQuotationDocument,
 } from "../api/quotationEndpoints";
 import { sendScheduleToTecBoard, getTecSchedule } from "../api/tecBoardEndpoints";
@@ -624,7 +624,7 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                         return (
                           <li key={doc.id} className="ps-doc">
                             <Icon size={16} />
-                            <a href={getQuotationDocumentUrl(doc.id)} target="_blank" rel="noopener noreferrer" title={doc.original_name}>
+                            <a href="#" onClick={(e) => { e.preventDefault(); openQuotationDocument(doc); }} title={doc.original_name}>
                               {doc.original_name || "Document"}
                             </a>
                           </li>
@@ -1035,7 +1035,7 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                           return (
                             <li key={doc.id} className="ps-doc">
                               <Icon size={16} />
-                              <a href={getQuotationDocumentUrl(doc.id)} target="_blank" rel="noopener noreferrer" title={doc.original_name}>
+                              <a href="#" onClick={(e) => { e.preventDefault(); openQuotationDocument(doc); }} title={doc.original_name}>
                                 {doc.original_name || "Document"}
                               </a>
                               {!sentToTec && (
