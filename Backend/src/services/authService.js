@@ -13,9 +13,11 @@ const isSupplyBranch = (user) =>
 
 const findManageAssistantRole = async () => {
   const roles = await adminRepository.getAllRoles();
-  return roles.find(
-    (r) => r.is_active && (r.permissions || []).map((p) => p.toUpperCase()).includes("MANAGE_ASSISTANT")
-  );
+  return roles.find((r) => {
+    const perms = (r.permissions || []).map((p) => p.toUpperCase());
+    const isSupplyBranchRole = ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"].some((p) => perms.includes(p));
+    return r.is_active && perms.includes("MANAGE_ASSISTANT") && !isSupplyBranchRole;
+  });
 };
 const signToken = (user) =>
   jwt.sign(

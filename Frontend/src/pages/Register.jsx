@@ -52,7 +52,11 @@ export default function Register({ setUser }) {
 
   const roleOptions = roles.length > 0
   ? roles
-      .filter((r) => !(r.permissions || []).map((p) => p.toUpperCase()).includes("MANAGE_ASSISTANT"))
+      .filter((r) => {
+        const perms = (r.permissions || []).map((p) => p.toUpperCase());
+        const isSupplyBranch = ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"].some((p) => perms.includes(p));
+        return isSupplyBranch || !perms.includes("MANAGE_ASSISTANT");
+      })
       .map((r) => ({
         value: r.role_key,
         label: r.location_name ? `${r.display_name} (${r.location_name})` : r.display_name,
