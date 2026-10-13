@@ -25,5 +25,5 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   console.error(err);
-  return res.status(500).json({ message: "Something went wrong on the server. Please try again." });
+  return res.status(500).json({ message: `Server error: ${err?.message || "unknown"}` });
 };

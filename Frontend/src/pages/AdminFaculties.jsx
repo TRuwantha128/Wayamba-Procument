@@ -25,7 +25,7 @@ export default function AdminFaculties() {
     try {
       const r = await adminEndpoints.getFaculties();
       setFaculties(r.data.faculties || []);
-    } catch {}
+    } catch (e) { dialog.alert(e.response?.data?.message || "Error loading faculties"); }
   };
 
   const fetchLocations = async () => {
