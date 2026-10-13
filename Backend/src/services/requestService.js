@@ -575,6 +575,9 @@ export const requestService = {
       await approvalRepository.ensureParallelSpecSlots(assigned.id, typeApprovers);
 
       let facultyDeans = await userRepository.findByRoleAndFaculty(USER_ROLES.DEAN, facultyCode);
+      if (!facultyDeans.length && FACULTIES[facultyCode]) {
+        facultyDeans = await userRepository.findByRoleAndFaculty(USER_ROLES.DEAN, FACULTIES[facultyCode].name);
+      }
       if (!facultyDeans.length) facultyDeans = await userRepository.findByRole(USER_ROLES.DEAN);
       if (facultyDeans.length > 0) {
         await approvalRepository.ensureApprovalSlots(assigned.id, facultyDeans);
@@ -716,8 +719,8 @@ export const requestService = {
 
     if (request.status === REQUEST_STATUS.CLARIFICATION_REQUESTED) {
       await approvalRepository.resetClarificationDecision(request.id);
-      const deanUsers  = await userRepository.findByRole(USER_ROLES.DEAN);
-      const notifyIds  = [request.requester_id, ...deanUsers.map((u) => u.id)];
+      const approverIds = await approvalRepository.activeApproverIds(request.id);
+      const notifyIds  = [request.requester_id, ...approverIds];
       await notificationService.notifyUsers(notifyIds, {
         eventType: "CLARIFICATION_SUBMITTED",
         entityId: request.id,

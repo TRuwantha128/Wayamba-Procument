@@ -197,9 +197,8 @@ export const specificationService = {
     });
 
     try {
-      const deans = await userRepository.findByRole(USER_ROLES.DEAN);
-      if (deans && deans.length > 0) {
-        const deanIds = deans.map((d) => d.id);
+      const deanIds = await approvalRepository.activeApproverIds(request.id);
+      if (deanIds.length > 0) {
         await notificationService.notifyUsers(deanIds, {
           eventType: "REQUEST_READY_FOR_APPROVAL",
           entityId: request.id,
@@ -253,9 +252,8 @@ export const specificationService = {
       });
 
       try {
-        const deans = await userRepository.findByRole(USER_ROLES.DEAN);
-        if (deans && deans.length > 0) {
-          const deanIds = deans.map((d) => d.id);
+        const deanIds = await approvalRepository.activeApproverIds(request.id);
+        if (deanIds.length > 0) {
           await notificationService.notifyUsers(deanIds, {
             eventType: "REQUEST_READY_FOR_APPROVAL",
             entityId: request.id,

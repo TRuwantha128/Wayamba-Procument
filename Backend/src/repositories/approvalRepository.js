@@ -286,6 +286,18 @@ async ensureSequentialApprovalSlots(purchaseRequestId, orderedApprovers, activat
       return rows[0] || null;
     },
 
+    async activeApproverIds(purchaseRequestId) {
+      const { rows } = await query(
+        `SELECT DISTINCT approver_id FROM approvals
+         WHERE purchase_request_id = $1
+           AND is_active = TRUE
+           AND decision = 'PENDING'
+           AND item_type IS NULL`,
+        [purchaseRequestId],
+      );
+      return rows.map((r) => r.approver_id);
+    },
+
     async resetClarificationDecision(purchaseRequestId) {
       await query(
         `UPDATE approvals 
