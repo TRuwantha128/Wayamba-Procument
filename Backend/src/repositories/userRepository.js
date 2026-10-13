@@ -113,6 +113,13 @@ export const userRepository = {
     );
     return rows;
   },
+  async setStatus(id, status) {
+    const { rows } = await query(
+      `UPDATE users SET status = $2 WHERE id = $1 RETURNING id, status`,
+      [id, status],
+    );
+    return rows[0] || null;
+  },
   async softDelete(id) {
     const { rows } = await query(
       `UPDATE users

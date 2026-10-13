@@ -90,6 +90,29 @@ async registerManageAssistant(currentUser, payload) {
     return list.filter((u) => u.status !== "deleted");
   },
 
+  async setManageAssistantActive(currentUser, userId, isActive) {
+    if (!isSupplyBranch(currentUser)) {
+      throw new ApiError(403, "Only supply branch can change manage assistant status");
+    }
+    if (Number(userId) === Number(currentUser.id)) {
+      throw new ApiError(400, "You cannot change your own account");
+    }
+    const list = await userRepository.findByPermission("MANAGE_ASSISTANT", null);
+    const target = list.find((u) => Number(u.id) === Number(userId) && u.status !== "deleted");
+    if (!target) throw new ApiError(404, "Manage assistant not found");
+    if (target.status === "pending") {
+      throw new ApiError(400, "This account is still waiting for administrator approval");
+    }
+    if (target.status === "rejected") {
+      throw new ApiError(400, "This account was rejected by the administrator");
+    }
+    const updated = await userRepository.setStatus(target.id, isActive ? "active" : "inactive");
+    try {
+      await adminRepository.logAction(currentUser.id, isActive ? "ACCOUNT_ACTIVATED" : "ACCOUNT_DEACTIVATED", "user", target.id, { email: target.email });
+    } catch {}
+    return { id: target.id, status: updated.status };
+  },
+
   async deleteManageAssistant(currentUser, userId) {
     if (!isSupplyBranch(currentUser)) {
       throw new ApiError(403, "Only supply branch can delete manage assistants");

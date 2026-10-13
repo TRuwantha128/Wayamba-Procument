@@ -118,6 +118,11 @@ registerAssistant: asyncHandler(async (req, res) => {
     res.json(list);
   }),
 
+  setManageAssistantStatus: asyncHandler(async (req, res) => {
+    const data = await authService.setManageAssistantActive(req.user, Number(req.params.id), !!req.body.isActive);
+    res.json(data);
+  }),
+
   deleteManageAssistant: asyncHandler(async (req, res) => {
     const data = await authService.deleteManageAssistant(req.user, Number(req.params.id));
     res.json(data);

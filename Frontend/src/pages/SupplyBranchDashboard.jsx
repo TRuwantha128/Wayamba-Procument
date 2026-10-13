@@ -619,6 +619,30 @@ export default function SupplyBranchDashboard({ user }) {
     }
   };
 
+  const handleDeactivateAssistant = async (member) => {
+    if (!(await dialog.confirm(`${member.name} will not be able to sign in. Reassign any open jobs to another assistant.`, { title: "Deactivate assistant?", tone: "danger", confirmText: "Deactivate" }))) return;
+    setAssistantError("");
+    try {
+      await api.patch(`/auth/manage-assistants/${member.id}/status`, { isActive: false });
+      showAssistantSuccess(`${member.name} deactivated`);
+      loadAssistants();
+    } catch (err) {
+      setAssistantError(err.response?.data?.message || "Failed to deactivate assistant");
+    }
+  };
+
+  const handleReactivateAssistant = async (member) => {
+    if (!(await dialog.confirm(`${member.name} will be able to sign in again.`, { title: "Reactivate assistant?", tone: "success", confirmText: "Reactivate" }))) return;
+    setAssistantError("");
+    try {
+      await api.patch(`/auth/manage-assistants/${member.id}/status`, { isActive: true });
+      showAssistantSuccess(`${member.name} reactivated`);
+      loadAssistants();
+    } catch (err) {
+      setAssistantError(err.response?.data?.message || "Failed to reactivate assistant");
+    }
+  };
+
   const handleDeleteAssistant = async (member) => {
     if (!(await confirmDeleteAccount(member.name, "Jobs already assigned to them stay on record; reassign any open jobs to another assistant."))) return;
     setAssistantError("");
@@ -1156,13 +1180,13 @@ export default function SupplyBranchDashboard({ user }) {
           note="New assistant accounts need administrator approval before they can sign in."
           showProfile={false}
           allowEdit={false}
-          allowDeactivate={false}
           members={assistants.map((a) => ({
             id: a.id,
             name: a.full_name,
             email: a.email,
             isActive: a.status === "active",
-            statusLabel: a.status === "active" ? "Active" : a.status === "pending" ? "Awaiting admin approval" : a.status,
+            canReactivate: a.status === "inactive",
+            statusLabel: a.status === "active" ? "Active" : a.status === "pending" ? "Awaiting admin approval" : a.status === "inactive" ? "Inactive" : a.status,
             statusTone: a.status === "active" ? "green" : a.status === "pending" ? "amber" : "gray",
           }))}
           loading={assistantLoading}
@@ -1172,6 +1196,8 @@ export default function SupplyBranchDashboard({ user }) {
           onDismissSuccess={() => setAssistantSuccess("")}
           emptyText="No manage assistants registered yet"
           onCreate={handleAddAssistant}
+          onDeactivate={handleDeactivateAssistant}
+          onReactivate={handleReactivateAssistant}
           onDelete={handleDeleteAssistant}
         />
       )}

@@ -17,5 +17,6 @@ router.get("/users/committee-eligible", authenticate, authController.committeeEl
 router.get("/my-permissions", authenticate, authController.myPermissions);
 router.post("/register-assistant", authenticate, authController.registerAssistant);
 router.get("/manage-assistants", authenticate, authController.listManageAssistants);
+router.patch("/manage-assistants/:id/status", authenticate, authController.setManageAssistantStatus);
 router.delete("/manage-assistants/:id", authenticate, authController.deleteManageAssistant);
 export default router;
