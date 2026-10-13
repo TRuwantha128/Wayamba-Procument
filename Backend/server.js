@@ -1,3 +1,4 @@
+import "./src/config/timezone.js";
 import app from "./src/app.js";
 import pg from "pg";
 import { env } from "./src/config/env.js";
