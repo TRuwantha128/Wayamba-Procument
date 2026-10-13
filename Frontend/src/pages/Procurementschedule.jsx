@@ -933,8 +933,8 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                                   checked={!!p.vatReceived}
                                   disabled={sentToTec}
                                   onChange={(e) => updateItem(sid, item.id, { vatReceived: e.target.checked })}
+                                  aria-label="VAT registered"
                                 />
-                                <span>{p.vatReceived ? "Registered" : "Not registered"}</span>
                               </label>
                             </td>
                             <td>
