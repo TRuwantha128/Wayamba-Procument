@@ -636,6 +636,7 @@
   font-size: var(--fs-sm);
   color: var(--gray-700);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .ps-check input {

@@ -934,7 +934,7 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                                   disabled={sentToTec}
                                   onChange={(e) => updateItem(sid, item.id, { vatReceived: e.target.checked })}
                                 />
-                                <span>{p.vatReceived ? "Yes" : "No"}</span>
+                                <span>{p.vatReceived ? "Registered" : "Not registered"}</span>
                               </label>
                             </td>
                             <td>
