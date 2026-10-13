@@ -35,6 +35,25 @@ export const migrateMissingSchema = async () => {
     await query(`ALTER TABLE purchase_orders ADD COLUMN IF NOT EXISTS supplier_mobile TEXT`);
   }
 
+  if (await tableExists("request_number_configs")) {
+    // Per-requester PR series are upserted with ON CONFLICT (requester_id, item_type),
+    // which needs a plain unique index (NULL requester rows never clash anyway).
+    // Faculty/department uniqueness only applies to the old requester-less rows,
+    // so a requester can reuse one prefix for several item types.
+    await query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS request_number_configs_requester_item_key
+        ON request_number_configs (requester_id, item_type)
+    `);
+    await query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS request_number_configs_legacy_key
+        ON request_number_configs (faculty_code, department_code) WHERE requester_id IS NULL
+    `);
+    await query(`
+      ALTER TABLE request_number_configs
+        DROP CONSTRAINT IF EXISTS request_number_configs_faculty_code_department_code_key
+    `);
+  }
+
   await query(`
     CREATE TABLE IF NOT EXISTS item_type_approvers (
       id BIGSERIAL PRIMARY KEY,
