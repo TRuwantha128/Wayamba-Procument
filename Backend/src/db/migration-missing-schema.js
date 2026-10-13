@@ -31,6 +31,31 @@ export const migrateMissingSchema = async () => {
     `);
   }
 
+  if (await tableExists("jobs")) {
+    // A job can bundle items from several requests, so it is created without
+    // a single purchase_request_id (the items are linked through job_items).
+    await query(`ALTER TABLE jobs ALTER COLUMN purchase_request_id DROP NOT NULL`);
+  }
+
+  // Item types are managed by the admin (Item Catalog -> Item Types), so the
+  // old hard-coded IT / NON_IT check would reject any type added later.
+  for (const table of ["purchase_requests", "request_items"]) {
+    if (!(await tableExists(table))) continue;
+    await query(
+      `DO $$
+       DECLARE c text;
+       BEGIN
+         FOR c IN
+           SELECT conname FROM pg_constraint
+            WHERE conrelid = '${table}'::regclass AND contype = 'c'
+              AND pg_get_constraintdef(oid) ILIKE '%item_type%'
+         LOOP
+           EXECUTE format('ALTER TABLE ${table} DROP CONSTRAINT %I', c);
+         END LOOP;
+       END $$`
+    );
+  }
+
   if (await tableExists("purchase_orders")) {
     await query(`ALTER TABLE purchase_orders ADD COLUMN IF NOT EXISTS supplier_mobile TEXT`);
   }
