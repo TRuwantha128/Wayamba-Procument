@@ -14,6 +14,11 @@ router.patch("/members/:memberId", tecBoardController.updateMember);
 router.delete("/members/:memberId/deactivate", tecBoardController.deactivateMember);
 router.delete("/members/:memberId", tecBoardController.deleteMember);
 
+router.get("/specializations", tecBoardController.listSpecializations);
+router.post("/specializations", tecBoardController.createSpecialization);
+router.patch("/specializations/:id", tecBoardController.updateSpecialization);
+router.delete("/specializations/:id", tecBoardController.deleteSpecialization);
+
 router.get("/committee/roles", tecBoardController.listCommitteeRoles);
 router.get("/committee/accounts", tecBoardController.listCommitteeAccounts);
 router.patch("/committee/accounts/:userId/status", tecBoardController.setCommitteeAccountActive);

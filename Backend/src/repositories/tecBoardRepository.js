@@ -343,4 +343,74 @@ async countActiveMembers() {
   );
   return parseInt(result.rows[0].count, 10);
 },
+
+  async listSpecializations() {
+    const result = await db.query(
+      `SELECT s.id, s.name, s.group_key, s.created_at,
+              (SELECT COUNT(*)::int FROM tec_board_members m
+                WHERE m.specialization = s.name AND m.deleted_at IS NULL) AS member_count
+         FROM specializations s
+        ORDER BY s.name ASC`
+    );
+    return result.rows;
+  },
+
+  async findSpecializationById(id) {
+    const result = await db.query(`SELECT id, name, group_key FROM specializations WHERE id = $1`, [id]);
+    return result.rows[0] || null;
+  },
+
+  async findSpecializationByName(name) {
+    const result = await db.query(
+      `SELECT id, name, group_key FROM specializations WHERE LOWER(name) = LOWER($1) LIMIT 1`,
+      [name]
+    );
+    return result.rows[0] || null;
+  },
+
+  async createSpecialization(name, groupKey) {
+    const result = await db.query(
+      `INSERT INTO specializations (name, group_key) VALUES ($1, $2) RETURNING id, name, group_key, created_at`,
+      [name, groupKey]
+    );
+    return result.rows[0];
+  },
+
+  async updateSpecialization(id, oldName, name, groupKey) {
+    const client = await db.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(
+        `UPDATE specializations SET name = $2, group_key = $3 WHERE id = $1 RETURNING id, name, group_key, created_at`,
+        [id, name, groupKey]
+      );
+      let membersUpdated = 0;
+      if (oldName !== name) {
+        const m = await client.query(
+          `UPDATE tec_board_members SET specialization = $2, updated_at = NOW() WHERE specialization = $1`,
+          [oldName, name]
+        );
+        membersUpdated = m.rowCount;
+      }
+      await client.query("COMMIT");
+      return { specialization: result.rows[0], membersUpdated };
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  async countSpecializationMembers(name) {
+    const result = await db.query(
+      `SELECT COUNT(*)::int AS n FROM tec_board_members WHERE specialization = $1 AND deleted_at IS NULL`,
+      [name]
+    );
+    return result.rows[0].n;
+  },
+
+  async deleteSpecialization(id) {
+    await db.query(`DELETE FROM specializations WHERE id = $1`, [id]);
+  },
 };

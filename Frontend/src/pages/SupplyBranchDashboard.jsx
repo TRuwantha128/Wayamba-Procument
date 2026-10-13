@@ -15,7 +15,11 @@ import {
   deleteCommitteeAccount,
   getCommitteeThreshold,
   setCommitteeThreshold,
+  createSpecialization,
+  updateSpecialization,
+  deleteSpecialization,
 } from "../api/tecBoardEndpoints";
+import useSpecializations from "../hooks/useSpecializations";
 import {
   listSuppliers,
   registerSupplier,
@@ -119,6 +123,64 @@ export default function SupplyBranchDashboard({ user }) {
   // ── Suppliers ──
   const [suppliers, setSuppliers] = useState([]);
   const supplierCategories = useSupplierCategories();
+  const specializations = useSpecializations();
+  const [specError, setSpecError] = useState("");
+  const [specSuccess, setSpecSuccess] = useState("");
+
+  const showSpecSuccess = (msg) => {
+    setSpecSuccess(msg);
+    setTimeout(() => setSpecSuccess(""), 3500);
+  };
+
+  const handleAddSpecialization = async (name, groupKey) => {
+    setSpecError("");
+    try {
+      await createSpecialization(name, groupKey);
+      showSpecSuccess(`Specialization "${name}" added`);
+      specializations.reload();
+      return true;
+    } catch (err) {
+      setSpecError(err.response?.data?.message || "Failed to add specialization");
+      return false;
+    }
+  };
+
+  const handleUpdateSpecialization = async (spec, name, groupKey) => {
+    setSpecError("");
+    try {
+      const res = await updateSpecialization(spec.id, name, groupKey);
+      const moved = res.data?.membersUpdated || 0;
+      showSpecSuccess(`Specialization saved${moved ? ` — ${moved} member${moved === 1 ? "" : "s"} updated` : ""}`);
+      specializations.reload();
+      if (moved) { loadTecMembers(); loadCommitteeMembers(); }
+      return true;
+    } catch (err) {
+      setSpecError(err.response?.data?.message || "Failed to update specialization");
+      return false;
+    }
+  };
+
+  const handleDeleteSpecialization = async (spec) => {
+    if (!(await dialog.confirm(`"${spec.name}" will be removed from the specialization list.`, { title: "Delete specialization?", tone: "danger", confirmText: "Delete" }))) return false;
+    setSpecError("");
+    try {
+      await deleteSpecialization(spec.id);
+      showSpecSuccess(`Specialization "${spec.name}" deleted`);
+      specializations.reload();
+      return true;
+    } catch (err) {
+      setSpecError(err.response?.data?.message || "Failed to delete specialization");
+      return false;
+    }
+  };
+
+  const specializationProps = {
+    specializationGroups: specializations.groups,
+    specializationList: specializations.list,
+    onAddSpecialization: handleAddSpecialization,
+    onUpdateSpecialization: handleUpdateSpecialization,
+    onDeleteSpecialization: handleDeleteSpecialization,
+  };
   const [supplierLoading, setSupplierLoading] = useState(false);
   const [supplierError, setSupplierError] = useState("");
   const [supplierSuccess, setSupplierSuccess] = useState("");
@@ -1065,10 +1127,11 @@ export default function SupplyBranchDashboard({ user }) {
             statusTone: m.isActive ? "green" : m.accountStatus === "pending" ? "amber" : "gray",
           }))}
           loading={tecLoading}
-          error={tecError}
-          success={tecSuccess}
-          onDismissError={() => setTecError("")}
-          onDismissSuccess={() => setTecSuccess("")}
+          error={tecError || specError}
+          success={tecSuccess || specSuccess}
+          onDismissError={() => { setTecError(""); setSpecError(""); }}
+          onDismissSuccess={() => { setTecSuccess(""); setSpecSuccess(""); }}
+          {...specializationProps}
           emptyText="No TEC Board members registered yet"
           onCreate={handleAddTec}
           onUpdate={handleUpdateTec}
@@ -1105,10 +1168,11 @@ export default function SupplyBranchDashboard({ user }) {
             statusTone: m.accountStatus === "pending" ? "amber" : m.isActive ? "green" : "gray",
           }))}
           loading={committeeLoading}
-          error={committeeError}
-          success={committeeSuccess}
-          onDismissError={() => setCommitteeError("")}
-          onDismissSuccess={() => setCommitteeSuccess("")}
+          error={committeeError || specError}
+          success={committeeSuccess || specSuccess}
+          onDismissError={() => { setCommitteeError(""); setSpecError(""); }}
+          onDismissSuccess={() => { setCommitteeSuccess(""); setSpecSuccess(""); }}
+          {...specializationProps}
           emptyText="No committee members registered yet"
           extra={
             <div className="md-threshold">

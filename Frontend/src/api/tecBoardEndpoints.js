@@ -77,6 +77,18 @@
   export const deleteMember = (memberId) =>
     api.delete(`/tec-board/members/${memberId}`);
 
+  export const listSpecializations = () =>
+    api.get("/tec-board/specializations");
+
+  export const createSpecialization = (name, groupKey) =>
+    api.post("/tec-board/specializations", { name, groupKey });
+
+  export const updateSpecialization = (id, name, groupKey) =>
+    api.patch(`/tec-board/specializations/${id}`, { name, groupKey });
+
+  export const deleteSpecialization = (id) =>
+    api.delete(`/tec-board/specializations/${id}`);
+
   export const getMyTecQueue = () =>
     api.get("/tec-board/my/queue");
 

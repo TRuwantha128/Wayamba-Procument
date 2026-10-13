@@ -80,5 +80,19 @@ export const SPECIALIZATION_GROUPS = [
 
 export const ALL_SPECIALIZATIONS = SPECIALIZATION_GROUPS.flatMap((g) => g.items);
 
-export const specializationGroup = (value) =>
-  SPECIALIZATION_GROUPS.find((g) => g.items.includes(value)) || null;
+export const OTHER_GROUP = { key: "other", label: "Other", tone: "slate" };
+
+export const buildSpecializationGroups = (list) => {
+  const known = new Set(SPECIALIZATION_GROUPS.map((g) => g.key));
+  const groups = [...SPECIALIZATION_GROUPS, OTHER_GROUP].map((g) => ({
+    ...g,
+    items: list
+      .filter((s) => (known.has(s.group_key) ? s.group_key : "other") === g.key)
+      .map((s) => s.name)
+      .sort((a, b) => a.localeCompare(b)),
+  }));
+  return groups.filter((g) => g.items.length > 0);
+};
+
+export const specializationGroup = (value, groups = SPECIALIZATION_GROUPS) =>
+  groups.find((g) => g.key !== "other" && g.items.includes(value)) || null;

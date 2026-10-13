@@ -539,4 +539,50 @@ export const tecBoardService = {
       status: s.tec_decision_status,
     }));
   },
+
+  async listSpecializations() {
+    return tecBoardRepository.listSpecializations();
+  },
+
+  async createSpecialization(user, { name, groupKey }) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to manage specializations");
+    }
+    const clean = String(name || "").trim();
+    if (!clean) throw new ApiError(400, "Specialization name is required");
+    if (await tecBoardRepository.findSpecializationByName(clean)) {
+      throw new ApiError(409, `"${clean}" already exists`);
+    }
+    return tecBoardRepository.createSpecialization(clean, String(groupKey || "other").trim() || "other");
+  },
+
+  async updateSpecialization(user, id, { name, groupKey }) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to manage specializations");
+    }
+    const current = await tecBoardRepository.findSpecializationById(id);
+    if (!current) throw new ApiError(404, "Specialization not found");
+    const clean = String(name || "").trim();
+    if (!clean) throw new ApiError(400, "Specialization name is required");
+    const other = await tecBoardRepository.findSpecializationByName(clean);
+    if (other && Number(other.id) !== Number(current.id)) {
+      throw new ApiError(409, `"${clean}" already exists`);
+    }
+    const group = String(groupKey || current.group_key || "other").trim() || "other";
+    return tecBoardRepository.updateSpecialization(current.id, current.name, clean, group);
+  },
+
+  async deleteSpecialization(user, id) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to manage specializations");
+    }
+    const current = await tecBoardRepository.findSpecializationById(id);
+    if (!current) throw new ApiError(404, "Specialization not found");
+    const used = await tecBoardRepository.countSpecializationMembers(current.name);
+    if (used > 0) {
+      throw new ApiError(400, `"${current.name}" is used by ${used} member${used === 1 ? "" : "s"}. Change their specialization first.`);
+    }
+    await tecBoardRepository.deleteSpecialization(current.id);
+    return { id: current.id, deleted: true };
+  },
 };

@@ -19,6 +19,7 @@ import { migrateQuotationItemDetails } from "./src/db/migration-quotation-item-d
 import { migrateTecEvaluation } from "./src/db/migration-tec-evaluation.js";
 import { migrateMissingSchema } from "./src/db/migration-missing-schema.js";
 import { migrateSupplierCategories } from "./src/db/migration-supplier-categories.js";
+import { migrateSpecializations } from "./src/db/migration-specializations.js";
 import { migrateCommitteeDecisions } from "./src/db/migration-committee-decisions.js";
 import { migratePurchaseOrderFields } from "./src/db/migration-purchase-order-fields.js";
 import { migrateDeliveryLines } from "./src/db/migration-delivery-lines.js";
@@ -111,6 +112,7 @@ const start = async () => {
   await migrateTecEvaluation();
   await migrateMissingSchema();
   await migrateSupplierCategories();
+  await migrateSpecializations();
   await migrateCommitteeDecisions();
   await migratePurchaseOrderFields();
   await migrateDeliveryLines();

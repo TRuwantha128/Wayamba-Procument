@@ -69,7 +69,7 @@ export default function SpecializationPicker({ value, onChange, invalid, groups 
     } else if (e.key === "Escape") { setOpen(false); }
   };
 
-  const selectedGroup = value ? specializationGroup(value) : null;
+  const selectedGroup = value ? specializationGroup(value, groups) : null;
   const SelIcon = selectedGroup ? GROUP_ICONS[selectedGroup.key] || Tag : Tag;
   let idx = -1;
 

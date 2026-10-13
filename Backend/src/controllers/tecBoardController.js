@@ -211,4 +211,24 @@
     const schedules = await tecBoardService.listAllSchedules(req.user);
     res.json(schedules);
   }),
-  };
+  
+    listSpecializations: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.listSpecializations();
+      res.json(result);
+    }),
+
+    createSpecialization: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.createSpecialization(req.user, req.body);
+      res.status(201).json(result);
+    }),
+
+    updateSpecialization: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.updateSpecialization(req.user, Number(req.params.id), req.body);
+      res.json(result);
+    }),
+
+    deleteSpecialization: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.deleteSpecialization(req.user, Number(req.params.id));
+      res.json(result);
+    }),
+};
