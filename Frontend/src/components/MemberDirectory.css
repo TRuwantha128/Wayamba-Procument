@@ -135,6 +135,9 @@ button.md-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -12p
   display: grid;
   place-items: center;
   cursor: pointer;
+  padding: 0;
+  min-height: 0;
+  flex-shrink: 0;
 }
 .md-close:hover { background: #fff; color: #1e3a8a; }
 .md-form { padding: 1.35rem; display: flex; flex-direction: column; gap: 1.1rem; }
@@ -374,6 +377,9 @@ button.md-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -12p
   border: 1.5px solid;
   background: #fff;
   transition: all 0.15s;
+  padding: 0;
+  min-height: 0;
+  flex-shrink: 0;
 }
 .md-icon-btn.edit { color: var(--b-tx); border-color: var(--b-bd); background: var(--b-bg); }
 .md-icon-btn.edit:hover { background: var(--b); border-color: var(--b); color: #fff; }
