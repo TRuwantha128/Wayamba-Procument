@@ -19,6 +19,7 @@ export default function AdminWorkflows() {
     max_cost: "",             // "" = no ceiling
   });
   const [changingSeries, setChangingSeries] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
 
   useEffect(() => { fetchAll(); }, []);
@@ -124,10 +125,11 @@ export default function AdminWorkflows() {
   };
 
   const save = async () => {
+    if (saving) return;
     const approver_ids = form.steps.filter((s) => s).map((s) => Number(s));
-if (!form.requester_id || (!isUrgentRoute && !form.item_type) || approver_ids.length === 0) {
+if (!form.requester_id || (!isUrgentRoute && !form.item_type) || (!isUrgentRoute && approver_ids.length === 0)) {
   dialog.alert(isUrgentRoute
-    ? "Requester and at least one step are required"
+    ? "Requester is required"
     : "Requester, item type, and at least one step are required");
   return;
 }
@@ -154,6 +156,7 @@ if (new Set(approver_ids).size !== approver_ids.length) {
       }
     }
 
+    setSaving(true);
     try {
       await adminEndpoints.saveCustomWorkflow({
         requester_id: Number(form.requester_id),
@@ -187,6 +190,8 @@ if (new Set(approver_ids).size !== approver_ids.length) {
       fetchAll();
     } catch (e) {
       dialog.alert(e.response?.data?.message || "Error");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -270,6 +275,12 @@ if (new Set(approver_ids).size !== approver_ids.length) {
                         full-width line and can wrap without squeezing anything. */}
                     <div className="wfr-chain">
                       <span className="wfr-node start">Requester</span>
+                      {urgent && w.steps.length === 0 && (
+                        <span className="wfr-seg">
+                          <span className="wfr-arrow">→</span>
+                          <span className="wfr-node">No approval — approved on submit</span>
+                        </span>
+                      )}
                       {w.steps.map((step, i) => (
                         <span className="wfr-seg" key={step.approver_id}>
                           <span className="wfr-arrow">→</span>
@@ -459,7 +470,13 @@ if (new Set(approver_ids).size !== approver_ids.length) {
             )}
 
             <div className="adm-row">
-              <label>APPROVAL STEPS * (in order)</label>
+              <label>APPROVAL STEPS {isUrgentRoute ? "" : "*"} (in order)</label>
+              {isUrgentRoute && (
+                <p className="adm-hint">
+                  Leave the steps empty if this requester needs no approval for urgent
+                  requests: the request is approved as soon as it is submitted.
+                </p>
+              )}
               {form.steps.map((stepValue, index) => (
                 <div key={index} style={{ display: "flex", gap: 8, marginBottom: 8, alignItems: "center" }}>
                   <span style={{ minWidth: 20 }}>{index + 1}.</span>
@@ -491,7 +508,7 @@ if (new Set(approver_ids).size !== approver_ids.length) {
 
             <div className="adm-modal-actions">
               <button className="adm-btn adm-btn-gray" onClick={() => setModal(false)}>Cancel</button>
-              <button className="adm-btn adm-btn-primary" onClick={save}>Save Route</button>
+              <button className="adm-btn adm-btn-primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save Route"}</button>
             </div>
           </div>
         </div>

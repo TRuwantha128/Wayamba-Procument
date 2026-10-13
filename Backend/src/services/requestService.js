@@ -496,6 +496,7 @@ export const requestService = {
 
     const typeApprovers = {};
     const customChains = [];
+    let urgentNoApproval = false;
 
     const itemTypesInRequest = [...new Set(normalizedItems.map((i) => i.itemType))];
 
@@ -517,6 +518,11 @@ export const requestService = {
       const customSteps = matched
         ? await adminRepository.getWorkflowStepsById(matched.id)
         : [];
+
+      if (matched && matched.procurement_method === "URGENT_SQ" && customSteps.length === 0) {
+        urgentNoApproval = true;
+        continue;
+      }
 
       if (customSteps.length > 0) {
         customChains.push({
@@ -588,6 +594,16 @@ export const requestService = {
         requiredDate:  saved.required_date,
         justification: saved.justification,
         status:        REQUEST_STATUS.APPROVAL_PENDING,
+      });
+    }
+
+    if (urgentNoApproval && !hasNormalSpecReview && customChains.length === 0) {
+      assigned = await requestRepository.updateStatus(assigned.id, REQUEST_STATUS.APPROVED);
+      await notificationService.notifyUsers([user.id], {
+        eventType: "REQUEST_APPROVED_FINAL",
+        entityId: assigned.id,
+        subject: `Urgent request approved (${assigned.request_id})`,
+        message: `Request ${assigned.request_id} is approved. Contact the supplier, record the quotation and delivery, then send it to Supply Branch from the request page.`,
       });
     }
 

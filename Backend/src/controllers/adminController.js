@@ -389,7 +389,9 @@
     // urgent route stores NULL item_type. Standard routes stay per type.
     const routeItemType = track === "URGENT_SQ" ? null : item_type;
 
-    if (!requester_id || !Array.isArray(approver_ids) || approver_ids.length === 0)
+    // An urgent route may have no approval steps: the request is approved
+    // as soon as it is submitted (e.g. the Vice Chancellor's own requests).
+    if (!requester_id || !Array.isArray(approver_ids) || (approver_ids.length === 0 && track !== "URGENT_SQ"))
       return res.status(400).json({ message: "requester_id and approver_ids required" });
     if (track !== "URGENT_SQ" && !item_type)
       return res.status(400).json({ message: "item_type is required for a standard route" });
