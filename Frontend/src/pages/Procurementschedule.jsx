@@ -44,6 +44,17 @@ const BLOCKED_EXTENSIONS = [
   "vbs", "js", "mjs", "jar", "html", "htm", "php", "app", "apk",
 ];
 
+const SUPPLIER_ACCENTS = [
+  { accent: "#2563eb", soft: "#eff6ff" },
+  { accent: "#7c3aed", soft: "#f5f3ff" },
+  { accent: "#0d9488", soft: "#f0fdfa" },
+  { accent: "#e11d48", soft: "#fff1f2" },
+  { accent: "#ea580c", soft: "#fff7ed" },
+  { accent: "#4f46e5", soft: "#eef2ff" },
+  { accent: "#0891b2", soft: "#ecfeff" },
+  { accent: "#c026d3", soft: "#fdf4ff" },
+];
+
 const money = (n) =>
   Number(n || 0).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -422,8 +433,19 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
   const ranked = suppliers
     .filter((s) => entries[s.id]?.quotationReceived && totals[s.id] > 0)
     .sort((a, b) => totals[a.id] - totals[b.id]);
-  const lowestId = ranked[0]?.id;
   const lowestTotal = ranked[0] ? totals[ranked[0].id] : 0;
+  const cents = (v) => Math.round((Number(v) || 0) * 100);
+  const sameAsLowest = (sid) => ranked.length > 0 && cents(totals[sid]) === cents(lowestTotal);
+  const tiedCount = ranked.filter((s) => sameAsLowest(s.id)).length;
+  const lowestId = ranked[0] && tiedCount === 1 ? ranked[0].id : null;
+
+  const accentStyle = (sid) => {
+    if (suppliers.length < 2) return undefined;
+    const idx = suppliers.findIndex((s) => Number(s.id) === Number(sid));
+    const c = SUPPLIER_ACCENTS[(idx < 0 ? 0 : idx) % SUPPLIER_ACCENTS.length];
+    return { "--ps-accent": c.accent, "--ps-soft": c.soft };
+  };
+  const accentClass = suppliers.length >= 2 ? "ps-card-accent" : "";
 
   const responses = {};
   suppliers.forEach((s) => {
@@ -528,7 +550,8 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
       <section
         key={sid}
         id={`ps-card-${sid}`}
-        className={`ps-card ps-ro ${received ? "" : "ps-card-muted"} ${isWinner ? "ps-card-winner" : isLowest ? "ps-card-lowest" : ""} ${highlightId === Number(sid) ? "ps-card-focus" : ""}`}
+        className={`ps-card ps-ro ${accentClass} ${received ? "" : "ps-card-muted"} ${isWinner ? "ps-card-winner" : isLowest ? "ps-card-lowest" : ""} ${highlightId === Number(sid) ? "ps-card-focus" : ""}`}
+        style={accentStyle(sid)}
       >
         <header className="ps-card-head">
           <div className="ps-card-id">
@@ -726,12 +749,12 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
               </thead>
               <tbody>
                 {ranked.map((s, i) => (
-                  <tr key={s.id} className={i === 0 ? "ps-summary-lowest" : ""}>
+                  <tr key={s.id} className={`${Number(s.id) === Number(lowestId) ? "ps-summary-lowest" : ""} ${accentClass ? "ps-summary-accent" : ""}`} style={accentStyle(s.id)}>
                     <td>{i + 1}</td>
                     <td>
                       <button
                         type="button"
-                        className="ps-link"
+                        className={`ps-link ${accentClass ? "ps-link-accent" : ""}`}
                         onClick={() => document.getElementById(`ps-card-${s.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
                       >
                         {s.name}
@@ -742,7 +765,11 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                     </td>
                     <td className="ps-right ps-num">{money(totals[s.id])}</td>
                     <td className="ps-right ps-num">
-                      {i === 0 ? <span className="ps-lowest-tag">Lowest</span> : `+ ${money(totals[s.id] - lowestTotal)}`}
+                      {Number(s.id) === Number(lowestId)
+                        ? <span className="ps-lowest-tag">Lowest</span>
+                        : sameAsLowest(s.id)
+                          ? <span className="ps-same-tag">Same price</span>
+                          : `+ ${money(totals[s.id] - lowestTotal)}`}
                     </td>
                   </tr>
                 ))}
@@ -779,7 +806,8 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
           <section
             key={sid}
             id={`ps-card-${sid}`}
-            className={`ps-card ${received ? "" : "ps-card-muted"} ${isWinner ? "ps-card-winner" : isLowest ? "ps-card-lowest" : ""} ${highlightId === Number(sid) ? "ps-card-focus" : ""}`}
+            className={`ps-card ${accentClass} ${received ? "" : "ps-card-muted"} ${isWinner ? "ps-card-winner" : isLowest ? "ps-card-lowest" : ""} ${highlightId === Number(sid) ? "ps-card-focus" : ""}`}
+            style={accentStyle(sid)}
           >
             <header className="ps-card-head">
               <div className="ps-card-id">
@@ -1136,7 +1164,7 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                 <div><span>{suppliers.length}</span>Invited</div>
                 <div><span>{receivedList.length}</span>Received</div>
                 <div><span>{suppliers.length - receivedList.length}</span>Not received</div>
-                <div><span>{ranked[0] ? `Rs. ${money(lowestTotal)}` : "—"}</span>Lowest{ranked[0] ? ` · ${ranked[0].name}` : ""}</div>
+                <div><span>{ranked[0] ? `Rs. ${money(lowestTotal)}` : "—"}</span>{lowestId ? `Lowest · ${ranked[0].name}` : ranked[0] ? `Same price · ${tiedCount} suppliers` : "Lowest"}</div>
               </div>
 
               <ul className="ps-checklist">

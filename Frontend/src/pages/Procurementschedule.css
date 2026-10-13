@@ -1083,3 +1083,65 @@
   flex-direction: column;
   gap: var(--space-1);
 }
+
+.ps-card-accent {
+  border-left: 5px solid var(--ps-accent);
+}
+
+.ps-card-accent .ps-card-head {
+  border-top-left-radius: calc(var(--radius-lg) - 5px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
+  background: linear-gradient(120deg, var(--ps-soft) 0%, var(--white) 75%);
+  border-bottom-color: color-mix(in srgb, var(--ps-accent) 18%, transparent);
+}
+
+.ps-card-accent:not(.ps-card-muted) .ps-avatar {
+  background: var(--ps-accent);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--ps-accent) 30%, transparent);
+}
+
+.ps-card-accent:not(.ps-card-muted):not(.ps-card-lowest) .ps-card-total-value {
+  color: var(--ps-accent);
+}
+
+.ps-card-accent.ps-card-muted {
+  border-left-color: var(--gray-300);
+}
+
+.ps-card-accent.ps-card-muted .ps-card-head {
+  background: var(--gray-50);
+}
+
+.ps-card-accent.ps-card-focus {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ps-accent) 20%, transparent);
+}
+
+.ps-summary-accent td:first-child {
+  box-shadow: inset 4px 0 0 var(--ps-accent);
+}
+
+.ps-link-accent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ps-accent);
+}
+
+.ps-link-accent::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ps-accent);
+  flex-shrink: 0;
+}
+
+.ps-same-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--gray-100);
+  color: var(--gray-600);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
