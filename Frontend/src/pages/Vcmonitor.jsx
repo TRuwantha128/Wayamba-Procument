@@ -484,7 +484,7 @@ export default function VCMonitor({ user }) {
         setRoleLabels(res.data.roleLabels || {});
         setFacultiesList(Array.isArray(res.data.facultiesList) ? res.data.facultiesList : []);
       })
-      .catch(() => setError("Failed to load requests."))
+      .catch((e) => setError(e.response?.data?.message || "Failed to load requests."))
       .finally(() => setLoading(false));
   }, []);
 
