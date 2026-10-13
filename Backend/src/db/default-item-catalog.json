@@ -1,0 +1,1022 @@
+{
+  "item_types": [
+    {
+      "type_key": "IT",
+      "display_name": "IT Equipment",
+      "is_active": true
+    },
+    {
+      "type_key": "LAB_EQUIPMENT",
+      "display_name": "Lab Equipment",
+      "is_active": true
+    },
+    {
+      "type_key": "NON_IT",
+      "display_name": "Non-IT Equipment",
+      "is_active": true
+    }
+  ],
+  "categories": [
+    {
+      "name": "Audio Visual Equipment & Consumables",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Amplifier",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Audio Visual Consumables",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "HDMI Cable",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "HDMI Splitter",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Interactive Whiteboard",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Microphone",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Projector",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Projector Lamp",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Projector Screen",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Speaker System",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "VGA Cable",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wireless Presenter / Clicker",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Calculators",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Basic Calculator",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Graphing Calculator",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Printing Calculator",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Scientific Calculator",
+          "description": null,
+          "is_active": false
+        }
+      ]
+    },
+    {
+      "name": "CCTV Camera Systems",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Camera Mount / Bracket",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "CCTV Cable",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "CCTV Monitor",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "DVR / NVR Recorder",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Hard Disk (for DVR/NVR)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "IP Camera (Indoor)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "IP Camera (Outdoor)",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Communication Equipment",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Intercom System",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "IP Phone",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "PABX System",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Telephone Set",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Video Conferencing System",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Walkie Talkie / Radio",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Computer Networking",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Access Point (Wi-Fi)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Firewall / Router",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Network Cable (Cat6)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Network Interface Card",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Network Switch",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Patch Panel",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Rack Cabinet",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Server",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "SFP Module",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wireless Router",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Computers, Computer Software and Hardware Items",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Antivirus Software",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Computer Software License",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Desktop Computer",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "External Hard Drive",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Headset / Headphones",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Keyboard",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Laptop Computer",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Monitor / Display",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Mouse",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Operating System License",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Printer (Inkjet)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Printer (Laser)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Printer Ink Cartridge",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Printer Toner Cartridge",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "RAM Module",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Scanner",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "SSD / Hard Disk",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Tablet / iPad",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "USB Flash Drive",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Webcam",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Electric and Manual Typewriters",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Electric Typewriter",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Manual Typewriter",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Typewriter Correction Tape",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Typewriter Ribbon",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Electronic Equipment & Consumables",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Battery (Rechargeable)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Digital Timer",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Electrical Consumables",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Power Strip / Extension Board",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "UPS (Uninterruptible Power Supply)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Voltage Stabilizer",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Fax Machines",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Fax Machine",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Fax Paper Roll",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Fax Toner / Ink",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Photocopiers",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Photocopier Drum",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Photocopier Machine",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Photocopier Paper Tray",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Photocopier Toner",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Roneo Machines",
+      "item_type": "IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Duplicating Paper",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Roneo / Duplicating Machine",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Roneo Ink",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Roneo Stencil",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Chemical",
+      "item_type": "LAB_EQUIPMENT",
+      "description": "chemical",
+      "is_active": true,
+      "items": [
+        {
+          "name": "Lab Chemical",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Air Conditioners",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "AC Filter",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "AC Installation Kit",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "AC Remote Control",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Cassette Air Conditioner",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Portable Air Conditioner",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Split Air Conditioner",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Window Air Conditioner",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Electrical Items",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Ceiling Fan",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Circuit Breaker",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Electric Kettle",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Electrical Wiring / Cable",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Emergency Light",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Extension Cord",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Inverter / Battery Backup",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Light Bulb / Tube Light",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Power Socket / Switch",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Table Fan",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Fiber Furniture",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Fiber Bench",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Fiber Cabinet",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Fiber Chair",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Fiber Stool",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Fiber Table",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Hardware Items & Others",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Cleaning Equipment",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Door Lock / Handle",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Hand Tools",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Hinges",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Paint & Varnish",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Plumbing Fittings",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Safety Equipment",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Screws & Bolts",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Stationery & Office Supplies",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Storage Containers",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Lab Chemicals & Equipment",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Beakers & Flasks",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Bunsen Burner",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Centrifuge Machine",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Lab Reagents",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Lab Safety Equipment (Gloves, Goggles)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Laboratory Chemicals",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Microscope",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "pH Meter",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Pipettes & Burettes",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Spectrophotometer",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Test Tubes & Holders",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Weighing Scale / Balance",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "MDF Furniture",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "MDF Bookshelf",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "MDF Cabinet",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "MDF Desk",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "MDF Partition Panel",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "MDF Table",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "MDF Wardrobe",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Polymer & Plastic Furniture",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Plastic Cabinet",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Plastic Chair",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Plastic Shelf",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Plastic Stool",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Plastic Storage Box",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Plastic Table",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Sport Goods & Wear",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Athletics Equipment",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Badminton Rackets & Shuttles",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Basketball & Hoop",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Cricket Equipment",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "First Aid Kit (Sports)",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Football / Soccer Ball",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Gym / Fitness Equipment",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Sports Shoes",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Sports Uniform / Jersey",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Swimming Equipment",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Table Tennis Set",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Volleyball & Net",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Steel Furniture",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Steel Bench",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Steel Cabinet",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Steel Chair",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Steel Cupboard",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Steel Filing Cabinet",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Steel Locker",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Steel Shelf / Rack",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Steel Table",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "Wooden Furniture",
+      "item_type": "NON_IT",
+      "description": null,
+      "is_active": true,
+      "items": [
+        {
+          "name": "Wooden Bench",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wooden Bookshelf",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wooden Cabinet",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wooden Chair",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wooden Cupboard",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wooden Desk",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wooden Table",
+          "description": null,
+          "is_active": true
+        },
+        {
+          "name": "Wooden Wardrobe",
+          "description": null,
+          "is_active": true
+        }
+      ]
+    }
+  ]
+}

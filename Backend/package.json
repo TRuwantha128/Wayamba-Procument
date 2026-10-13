@@ -3,7 +3,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "roles:export": "node scripts/export-default-roles.js"
+    "roles:export": "node scripts/export-default-roles.js",
+    "catalog:export": "node scripts/export-item-catalog.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
