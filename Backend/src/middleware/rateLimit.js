@@ -20,8 +20,9 @@ export const rateLimit = ({ name, windowMs, max, message, key = () => "", byIp =
       buckets.set(id, bucket);
     }
     if (bucket.count >= max) {
-      res.setHeader("Retry-After", String(Math.ceil((bucket.resetAt - now) / 1000)));
-      return res.status(429).json({ message });
+      const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
+      res.setHeader("Retry-After", String(retryAfter));
+      return res.status(429).json({ message, retryAfter });
     }
     res.on("finish", () => {
       if (countWhen(res.statusCode)) bucket.count += 1;

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import api from "../api/client";
 import Input from "../components/Input";
@@ -20,7 +20,25 @@ export default function Login({ setUser }) {
   const [resetNote, setResetNote]   = useState("");
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError]     = useState("");
+  const [lockUntil, setLockUntil]       = useState(0);
+  const [now, setNow]                   = useState(Date.now());
   const navigate = useNavigate();
+
+  const lockSeconds = lockUntil ? Math.max(0, Math.ceil((lockUntil - now) / 1000)) : 0;
+  const lockClock = `${Math.floor(lockSeconds / 60)}:${String(lockSeconds % 60).padStart(2, "0")}`;
+
+  useEffect(() => {
+    if (!lockUntil) return undefined;
+    const t = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= lockUntil) {
+        setLockUntil(0);
+        setError("");
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lockUntil]);
   const location = useLocation();
 
   const registerMessage = location.state?.message || "";
@@ -39,6 +57,13 @@ export default function Login({ setUser }) {
       setTimeout(() => navigate(user.must_change_password ? "/change-password" : "/dashboard"), 500);
     } catch (err) {
       const message = err.response?.data?.message || "Login failed. Please try again.";
+      const retryAfter = Number(err.response?.data?.retryAfter || err.response?.headers?.["retry-after"]);
+      if (err.response?.status === 429 && retryAfter > 0) {
+        setNow(Date.now());
+        setLockUntil(Date.now() + retryAfter * 1000);
+        setError("");
+        return;
+      }
       if (err.response?.status === 403 && message.includes("pending")) {
         setIsPending(true);
       }
@@ -161,6 +186,11 @@ export default function Login({ setUser }) {
           {view === "login" && (<>
           {registerMessage && <Alert type="success">{registerMessage}</Alert>}
           {error && <Alert type="error">{error}</Alert>}
+          {lockSeconds > 0 && (
+            <Alert type="error">
+              Too many failed sign-in attempts. You can try again in <strong>{lockClock}</strong>.
+            </Alert>
+          )}
 
           {isPending && (
             <div className="pending-reminder-box">
@@ -179,7 +209,7 @@ export default function Login({ setUser }) {
               type="email"
               label="Email Address"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); if (lockUntil) setLockUntil(0); }}
               required
               placeholder="your.email@university.edu"
             />
@@ -194,8 +224,8 @@ export default function Login({ setUser }) {
             <div className="fp-link-row">
               <button type="button" className="fp-link" onClick={openForgot}>Forgot password?</button>
             </div>
-            <Button type="submit" disabled={loading} className="full-width">
-              {loading ? "Signing In..." : "Sign In"}
+            <Button type="submit" disabled={loading || lockSeconds > 0} className="full-width">
+              {loading ? "Signing In..." : lockSeconds > 0 ? `Try again in ${lockClock}` : "Sign In"}
             </Button>
           </form>
 
