@@ -531,16 +531,12 @@ export default function AdminItemCatalog() {
                       <td style={{ fontWeight: 600, fontSize: 13 }}>{t.display_name}</td>
                       <td style={{ fontSize: 12, color: "var(--gray-400)" }}>{t.type_key}</td>
                       <td style={{ textAlign: "right" }}>
-                        {["IT", "NON_IT"].includes(t.type_key) ? (
-                          <span style={{ fontSize: 11, color: "var(--gray-400)" }}>Built-in</span>
-                        ) : (
-                          <button
-                            className="adm-btn adm-btn-danger adm-btn-sm"
-                            onClick={() => setConfirmDelete({ type: "itemType", id: t.id, name: t.display_name })}
-                          >
-                            Delete
-                          </button>
-                        )}
+                        <button
+                          className="adm-btn adm-btn-danger adm-btn-sm"
+                          onClick={() => setConfirmDelete({ type: "itemType", id: t.id, name: t.display_name })}
+                        >
+                          Delete
+                        </button>
                       </td>
                     </tr>
                   ))}

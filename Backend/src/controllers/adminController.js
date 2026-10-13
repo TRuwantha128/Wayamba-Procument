@@ -438,9 +438,6 @@
   deleteItemType: asyncHandler(async (req, res) => {
     const type = await adminRepository.getItemTypeById(req.params.id);
     if (!type) return res.status(404).json({ message: "Item type not found" });
-    if (["IT", "NON_IT"].includes(type.type_key)) {
-      throw new ApiError(400, `"${type.display_name}" is a built-in type and cannot be deleted.`);
-    }
     const u = await adminRepository.getItemTypeUsage(type.type_key);
     const uses = [
       u.categories    && `${u.categories} categor${u.categories === 1 ? "y" : "ies"}`,
