@@ -14,6 +14,17 @@ import "./Attachments.css";
  * Files are fetched as blobs rather than linked directly because the download
  * route requires the bearer token that the API client attaches.
  */
+// Errors from a blob request arrive as a Blob, so read the server's message out of it.
+const serverMessage = async (err) => {
+  try {
+    const data = err?.response?.data;
+    if (data instanceof Blob) return JSON.parse(await data.text())?.message || "";
+    return data?.message || "";
+  } catch {
+    return "";
+  }
+};
+
 export default function AttachmentList({
   attachments = [],
   items = [],
@@ -30,8 +41,9 @@ export default function AttachmentList({
       const url = window.URL.createObjectURL(response.data);
       window.open(url, "_blank", "noopener");
       setTimeout(() => window.URL.revokeObjectURL(url), 60000);
-    } catch {
-      setError("Could not open that file. Please try downloading it instead.");
+    } catch (err) {
+      const msg = await serverMessage(err);
+      setError(msg ? `Could not open that file: ${msg}` : "Could not open that file. Please try downloading it instead.");
     } finally {
       setBusyId(null);
     }
@@ -53,8 +65,9 @@ export default function AttachmentList({
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-    } catch {
-      setError("Could not download that file.");
+    } catch (err) {
+      const msg = await serverMessage(err);
+      setError(msg ? `Could not download that file: ${msg}` : "Could not download that file.");
     } finally {
       setBusyId(null);
     }
