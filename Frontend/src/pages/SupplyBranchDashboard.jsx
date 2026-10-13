@@ -944,12 +944,19 @@ export default function SupplyBranchDashboard({ user }) {
                       <div className="dnd-item-main">
                         <span className="dnd-item-id">{item.request_id}</span><UrgentBadge request={item} />
                         <span className="dnd-item-name">{item.item_name}</span>
-                        {item.items_total > 1 && (
-                          <span className="sb-part-tag">
-                            Item {Number(item.item_index ?? 0) + 1} of {item.items_total}
-                            {item.items_in_jobs > 0 ? ` · ${item.items_in_jobs} already in ${item.existing_jobs.join(", ") || "a job"}` : ""}
-                          </span>
-                        )}
+                        <span className="sb-tag-row">
+                          {item.item_type && (
+                            <span className={`sb-type-tag ${item.item_type === "IT" ? "it" : item.item_type === "NON_IT" ? "nonit" : "other"}`}>
+                              {item.item_type === "IT" ? "IT" : item.item_type === "NON_IT" ? "Non-IT" : String(item.item_type).replace(/_/g, " ")}
+                            </span>
+                          )}
+                          {item.items_total > 1 && (
+                            <span className="sb-part-tag">
+                              Item {Number(item.item_index ?? 0) + 1} of {item.items_total}
+                              {item.items_in_jobs > 0 ? ` · ${item.items_in_jobs} already in ${item.existing_jobs.join(", ") || "a job"}` : ""}
+                            </span>
+                          )}
+                        </span>
                       </div>
               <div className="dnd-item-meta">
                         <span className="dnd-item-dept">{item.department || "No Department"}</span>
@@ -998,12 +1005,19 @@ export default function SupplyBranchDashboard({ user }) {
                       <div className="dnd-item-main">
                         <span className="dnd-item-id">{item.request_id}</span><UrgentBadge request={item} />
                         <span className="dnd-item-name">{item.item_name}</span>
-                        {item.items_total > 1 && (
-                          <span className="sb-part-tag">
-                            Item {Number(item.item_index ?? 0) + 1} of {item.items_total}
-                            {item.items_in_jobs > 0 ? ` · ${item.items_in_jobs} already in ${item.existing_jobs.join(", ") || "a job"}` : ""}
-                          </span>
-                        )}
+                        <span className="sb-tag-row">
+                          {item.item_type && (
+                            <span className={`sb-type-tag ${item.item_type === "IT" ? "it" : item.item_type === "NON_IT" ? "nonit" : "other"}`}>
+                              {item.item_type === "IT" ? "IT" : item.item_type === "NON_IT" ? "Non-IT" : String(item.item_type).replace(/_/g, " ")}
+                            </span>
+                          )}
+                          {item.items_total > 1 && (
+                            <span className="sb-part-tag">
+                              Item {Number(item.item_index ?? 0) + 1} of {item.items_total}
+                              {item.items_in_jobs > 0 ? ` · ${item.items_in_jobs} already in ${item.existing_jobs.join(", ") || "a job"}` : ""}
+                            </span>
+                          )}
+                        </span>
                       </div>
                      <div className="dnd-item-meta">
                         <span className="dnd-item-dept">{item.department || "No Department"}</span>
