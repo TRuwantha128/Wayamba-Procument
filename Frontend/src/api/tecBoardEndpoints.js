@@ -89,6 +89,18 @@
   export const deleteSpecialization = (id) =>
     api.delete(`/tec-board/specializations/${id}`);
 
+  export const listSpecializationGroups = () =>
+    api.get("/tec-board/specialization-groups");
+
+  export const createSpecializationGroup = (label) =>
+    api.post("/tec-board/specialization-groups", { label });
+
+  export const renameSpecializationGroup = (id, label) =>
+    api.patch(`/tec-board/specialization-groups/${id}`, { label });
+
+  export const deleteSpecializationGroup = (id) =>
+    api.delete(`/tec-board/specialization-groups/${id}`);
+
   export const getMyTecQueue = () =>
     api.get("/tec-board/my/queue");
 

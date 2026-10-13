@@ -14,6 +14,10 @@ router.patch("/members/:memberId", tecBoardController.updateMember);
 router.delete("/members/:memberId/deactivate", tecBoardController.deactivateMember);
 router.delete("/members/:memberId", tecBoardController.deleteMember);
 
+router.get("/specialization-groups", tecBoardController.listSpecializationGroups);
+router.post("/specialization-groups", tecBoardController.createSpecializationGroup);
+router.patch("/specialization-groups/:id", tecBoardController.renameSpecializationGroup);
+router.delete("/specialization-groups/:id", tecBoardController.deleteSpecializationGroup);
 router.get("/specializations", tecBoardController.listSpecializations);
 router.post("/specializations", tecBoardController.createSpecialization);
 router.patch("/specializations/:id", tecBoardController.updateSpecialization);

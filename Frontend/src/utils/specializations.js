@@ -82,9 +82,9 @@ export const ALL_SPECIALIZATIONS = SPECIALIZATION_GROUPS.flatMap((g) => g.items)
 
 export const OTHER_GROUP = { key: "other", label: "Other", tone: "slate" };
 
-export const buildSpecializationGroups = (list) => {
-  const known = new Set(SPECIALIZATION_GROUPS.map((g) => g.key));
-  const groups = [...SPECIALIZATION_GROUPS, OTHER_GROUP].map((g) => ({
+export const buildSpecializationGroups = (list, groupDefs = SPECIALIZATION_GROUPS) => {
+  const known = new Set(groupDefs.map((g) => g.key));
+  const groups = [...groupDefs, OTHER_GROUP].map((g) => ({
     ...g,
     items: list
       .filter((s) => (known.has(s.group_key) ? s.group_key : "other") === g.key)

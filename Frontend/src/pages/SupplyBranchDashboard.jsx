@@ -18,6 +18,9 @@ import {
   createSpecialization,
   updateSpecialization,
   deleteSpecialization,
+  createSpecializationGroup,
+  renameSpecializationGroup,
+  deleteSpecializationGroup,
 } from "../api/tecBoardEndpoints";
 import useSpecializations from "../hooks/useSpecializations";
 import {
@@ -174,8 +177,53 @@ export default function SupplyBranchDashboard({ user }) {
     }
   };
 
+  const handleAddSpecializationGroup = async (label) => {
+    setSpecError("");
+    try {
+      await createSpecializationGroup(label);
+      showSpecSuccess(`Group "${label}" added`);
+      specializations.reload();
+      return true;
+    } catch (err) {
+      setSpecError(err.response?.data?.message || "Failed to add group");
+      return false;
+    }
+  };
+
+  const handleRenameSpecializationGroup = async (group, label) => {
+    setSpecError("");
+    try {
+      await renameSpecializationGroup(group.id, label);
+      showSpecSuccess(`Group renamed to "${label}"`);
+      specializations.reload();
+      return true;
+    } catch (err) {
+      setSpecError(err.response?.data?.message || "Failed to rename group");
+      return false;
+    }
+  };
+
+  const handleDeleteSpecializationGroup = async (group) => {
+    if (!(await dialog.confirm(`The group "${group.label}" will be removed.`, { title: "Delete group?", tone: "danger", confirmText: "Delete" }))) return false;
+    setSpecError("");
+    try {
+      await deleteSpecializationGroup(group.id);
+      showSpecSuccess(`Group "${group.label}" deleted`);
+      specializations.reload();
+      return true;
+    } catch (err) {
+      setSpecError(err.response?.data?.message || "Failed to delete group");
+      return false;
+    }
+  };
+
   const specializationProps = {
     specializationGroups: specializations.groups,
+    specializationGroupDefs: specializations.groupDefs,
+    specializationError: specializations.error,
+    onAddSpecializationGroup: handleAddSpecializationGroup,
+    onRenameSpecializationGroup: handleRenameSpecializationGroup,
+    onDeleteSpecializationGroup: handleDeleteSpecializationGroup,
     specializationList: specializations.list,
     onAddSpecialization: handleAddSpecialization,
     onUpdateSpecialization: handleUpdateSpecialization,

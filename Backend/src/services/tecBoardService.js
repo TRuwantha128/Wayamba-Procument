@@ -553,7 +553,9 @@ export const tecBoardService = {
     if (await tecBoardRepository.findSpecializationByName(clean)) {
       throw new ApiError(409, `"${clean}" already exists`);
     }
-    return tecBoardRepository.createSpecialization(clean, String(groupKey || "other").trim() || "other");
+    const key = String(groupKey || "other").trim();
+    const group = key && key !== "other" ? await tecBoardRepository.findSpecializationGroupByKey(key) : null;
+    return tecBoardRepository.createSpecialization(clean, group ? group.group_key : "other");
   },
 
   async updateSpecialization(user, id, { name, groupKey }) {
@@ -568,8 +570,9 @@ export const tecBoardService = {
     if (other && Number(other.id) !== Number(current.id)) {
       throw new ApiError(409, `"${clean}" already exists`);
     }
-    const group = String(groupKey || current.group_key || "other").trim() || "other";
-    return tecBoardRepository.updateSpecialization(current.id, current.name, clean, group);
+    const key = String(groupKey || current.group_key || "other").trim();
+    const found = key && key !== "other" ? await tecBoardRepository.findSpecializationGroupByKey(key) : null;
+    return tecBoardRepository.updateSpecialization(current.id, current.name, clean, found ? found.group_key : "other");
   },
 
   async deleteSpecialization(user, id) {
@@ -584,5 +587,56 @@ export const tecBoardService = {
     }
     await tecBoardRepository.deleteSpecialization(current.id);
     return { id: current.id, deleted: true };
+  },
+
+  async listSpecializationGroups() {
+    return tecBoardRepository.listSpecializationGroups();
+  },
+
+  async createSpecializationGroup(user, { label }) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to manage specializations");
+    }
+    const clean = String(label || "").trim();
+    if (!clean) throw new ApiError(400, "Group name is required");
+    if (clean.toLowerCase() === "other" || (await tecBoardRepository.findSpecializationGroupByLabel(clean))) {
+      throw new ApiError(409, `"${clean}" already exists`);
+    }
+    const base = clean.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30) || "group";
+    let key = base === "other" ? "group" : base;
+    let n = 2;
+    while (await tecBoardRepository.findSpecializationGroupByKey(key)) key = `${base}_${n++}`;
+    const tones = ["blue", "amber", "teal", "red", "violet", "green"];
+    const existing = await tecBoardRepository.listSpecializationGroups();
+    return tecBoardRepository.createSpecializationGroup(key, clean, tones[existing.length % tones.length]);
+  },
+
+  async renameSpecializationGroup(user, id, { label }) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to manage specializations");
+    }
+    const group = await tecBoardRepository.findSpecializationGroupById(id);
+    if (!group) throw new ApiError(404, "Group not found");
+    const clean = String(label || "").trim();
+    if (!clean) throw new ApiError(400, "Group name is required");
+    const other = await tecBoardRepository.findSpecializationGroupByLabel(clean);
+    if (clean.toLowerCase() === "other" || (other && Number(other.id) !== Number(group.id))) {
+      throw new ApiError(409, `"${clean}" already exists`);
+    }
+    return tecBoardRepository.renameSpecializationGroup(group.id, clean);
+  },
+
+  async deleteSpecializationGroup(user, id) {
+    if (!(await hasPermission(user, "MANAGE_TEC_BOARD"))) {
+      throw new ApiError(403, "You don't have permission to manage specializations");
+    }
+    const group = await tecBoardRepository.findSpecializationGroupById(id);
+    if (!group) throw new ApiError(404, "Group not found");
+    const count = await tecBoardRepository.countSpecializationsInGroup(group.group_key);
+    if (count > 0) {
+      throw new ApiError(400, `"${group.label}" still has ${count} specialization${count === 1 ? "" : "s"}. Move or delete them first.`);
+    }
+    await tecBoardRepository.deleteSpecializationGroup(group.id);
+    return { id: group.id, deleted: true };
   },
 };

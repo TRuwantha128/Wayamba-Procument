@@ -231,4 +231,24 @@
       const result = await tecBoardService.deleteSpecialization(req.user, Number(req.params.id));
       res.json(result);
     }),
+
+    listSpecializationGroups: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.listSpecializationGroups();
+      res.json(result);
+    }),
+
+    createSpecializationGroup: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.createSpecializationGroup(req.user, req.body);
+      res.status(201).json(result);
+    }),
+
+    renameSpecializationGroup: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.renameSpecializationGroup(req.user, Number(req.params.id), req.body);
+      res.json(result);
+    }),
+
+    deleteSpecializationGroup: asyncHandler(async (req, res) => {
+      const result = await tecBoardService.deleteSpecializationGroup(req.user, Number(req.params.id));
+      res.json(result);
+    }),
 };

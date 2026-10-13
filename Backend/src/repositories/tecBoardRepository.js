@@ -413,4 +413,57 @@ async countActiveMembers() {
   async deleteSpecialization(id) {
     await db.query(`DELETE FROM specializations WHERE id = $1`, [id]);
   },
+
+  async listSpecializationGroups() {
+    const result = await db.query(
+      `SELECT g.id, g.group_key, g.label, g.tone, g.created_at,
+              (SELECT COUNT(*)::int FROM specializations s WHERE s.group_key = g.group_key) AS item_count
+         FROM specialization_groups g
+        ORDER BY g.id ASC`
+    );
+    return result.rows;
+  },
+
+  async findSpecializationGroupById(id) {
+    const result = await db.query(`SELECT id, group_key, label, tone FROM specialization_groups WHERE id = $1`, [id]);
+    return result.rows[0] || null;
+  },
+
+  async findSpecializationGroupByKey(key) {
+    const result = await db.query(`SELECT id, group_key, label, tone FROM specialization_groups WHERE group_key = $1`, [key]);
+    return result.rows[0] || null;
+  },
+
+  async findSpecializationGroupByLabel(label) {
+    const result = await db.query(
+      `SELECT id, group_key, label, tone FROM specialization_groups WHERE LOWER(label) = LOWER($1) LIMIT 1`,
+      [label]
+    );
+    return result.rows[0] || null;
+  },
+
+  async createSpecializationGroup(key, label, tone) {
+    const result = await db.query(
+      `INSERT INTO specialization_groups (group_key, label, tone) VALUES ($1, $2, $3) RETURNING id, group_key, label, tone, created_at`,
+      [key, label, tone]
+    );
+    return result.rows[0];
+  },
+
+  async renameSpecializationGroup(id, label) {
+    const result = await db.query(
+      `UPDATE specialization_groups SET label = $2 WHERE id = $1 RETURNING id, group_key, label, tone, created_at`,
+      [id, label]
+    );
+    return result.rows[0] || null;
+  },
+
+  async countSpecializationsInGroup(key) {
+    const result = await db.query(`SELECT COUNT(*)::int AS n FROM specializations WHERE group_key = $1`, [key]);
+    return result.rows[0].n;
+  },
+
+  async deleteSpecializationGroup(id) {
+    await db.query(`DELETE FROM specialization_groups WHERE id = $1`, [id]);
+  },
 };

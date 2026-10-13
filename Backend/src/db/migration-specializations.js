@@ -13,7 +13,36 @@ const DEFAULTS = {
   admin: ["General Procurement", "Finance & Accounts", "Legal & Contracts", "Consultancy Services", "Training & Education Services"],
 };
 
+const DEFAULT_GROUPS = [
+  ["ict", "ICT & Electronics", "blue"],
+  ["eng", "Engineering & Works", "amber"],
+  ["sci", "Science & Laboratory", "teal"],
+  ["med", "Health & Medical", "red"],
+  ["office", "Office & Facilities", "violet"],
+  ["admin", "Finance & Administration", "green"],
+];
+
 export const migrateSpecializations = async () => {
+  await query(`
+    CREATE TABLE IF NOT EXISTS specialization_groups (
+      id BIGSERIAL PRIMARY KEY,
+      group_key TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL,
+      tone TEXT NOT NULL DEFAULT 'blue',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  const groupsSeeded = await query(`SELECT 1 FROM specialization_groups LIMIT 1`);
+  if (groupsSeeded.rowCount === 0) {
+    for (const [key, label, tone] of DEFAULT_GROUPS) {
+      await query(
+        `INSERT INTO specialization_groups (group_key, label, tone) VALUES ($1, $2, $3) ON CONFLICT (group_key) DO NOTHING`,
+        [key, label, tone],
+      );
+    }
+  }
+
   await query(`
     CREATE TABLE IF NOT EXISTS specializations (
       id BIGSERIAL PRIMARY KEY,

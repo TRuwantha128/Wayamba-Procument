@@ -75,25 +75,56 @@ export default function MemberDirectory({
   onReactivate,
   onDelete,
   specializationGroups = SPECIALIZATION_GROUPS,
+  specializationGroupDefs = SPECIALIZATION_GROUPS,
   specializationList = [],
+  specializationError = "",
   onAddSpecialization,
   onUpdateSpecialization,
   onDeleteSpecialization,
+  onAddSpecializationGroup,
+  onRenameSpecializationGroup,
+  onDeleteSpecializationGroup,
 }) {
   const [specOpen, setSpecOpen] = useState(false);
   const [specName, setSpecName] = useState("");
-  const [specGroup, setSpecGroup] = useState(SPECIALIZATION_GROUPS[0].key);
+  const [specGroup, setSpecGroup] = useState("");
+  const [newGroup, setNewGroup] = useState("");
+  const [groupEditId, setGroupEditId] = useState(null);
+  const [groupEditLabel, setGroupEditLabel] = useState("");
   const [specEditId, setSpecEditId] = useState(null);
   const [specEdit, setSpecEdit] = useState({ name: "", group: "" });
   const [specBusy, setSpecBusy] = useState(false);
-  const groupChoices = [...SPECIALIZATION_GROUPS, OTHER_GROUP];
-  const groupKeyOf = (s) => (SPECIALIZATION_GROUPS.some((g) => g.key === s.group_key) ? s.group_key : "other");
+  const groupChoices = [...specializationGroupDefs, OTHER_GROUP];
+  const groupKeyOf = (s) => (specializationGroupDefs.some((g) => g.key === s.group_key) ? s.group_key : "other");
+
+  const addGroup = async (e) => {
+    e.preventDefault();
+    if (!newGroup.trim()) return;
+    setSpecBusy(true);
+    const ok = await onAddSpecializationGroup(newGroup.trim());
+    setSpecBusy(false);
+    if (ok) setNewGroup("");
+  };
+
+  const saveGroup = async (g) => {
+    if (!groupEditLabel.trim()) return;
+    setSpecBusy(true);
+    const ok = await onRenameSpecializationGroup(g, groupEditLabel.trim());
+    setSpecBusy(false);
+    if (ok) setGroupEditId(null);
+  };
+
+  const removeGroup = async (g) => {
+    setSpecBusy(true);
+    await onDeleteSpecializationGroup(g);
+    setSpecBusy(false);
+  };
 
   const addSpec = async (e) => {
     e.preventDefault();
     if (!specName.trim()) return;
     setSpecBusy(true);
-    const ok = await onAddSpecialization(specName.trim(), specGroup);
+    const ok = await onAddSpecialization(specName.trim(), specGroup || groupChoices[0]?.key || "other");
     setSpecBusy(false);
     if (ok) setSpecName("");
   };
@@ -225,7 +256,54 @@ export default function MemberDirectory({
             <button type="button" className="md-close" onClick={() => { setSpecOpen(false); setSpecEditId(null); }} aria-label="Close"><X size={16} /></button>
           </div>
           <div className="md-form">
-            <form onSubmit={addSpec} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {specializationError && <Alert type="error">{specializationError}</Alert>}
+            {onAddSpecializationGroup && (
+              <div>
+                <div className="md-section-title"><Layers size={13} /> Groups</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                  {specializationGroupDefs.filter((g) => g.id).map((g) => (
+                    <span key={g.id} className={`md-spec md-t-${g.tone || "slate"}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 6px 4px 10px" }}>
+                      {groupEditId === g.id ? (
+                        <>
+                          <input
+                            className="md-input no-icon"
+                            style={{ height: 30, width: 190 }}
+                            value={groupEditLabel}
+                            onChange={(e) => setGroupEditLabel(e.target.value)}
+                            autoFocus
+                          />
+                          <button type="button" className="md-icon-btn ok" style={{ width: 28, height: 28 }} title="Save" disabled={specBusy} onClick={() => saveGroup(g)}><Check size={13} /></button>
+                          <button type="button" className="md-icon-btn" style={{ width: 28, height: 28 }} title="Cancel" onClick={() => setGroupEditId(null)}><X size={13} /></button>
+                        </>
+                      ) : (
+                        <>
+                          {g.label} <small style={{ opacity: 0.7 }}>({g.itemCount ?? 0})</small>
+                          <button type="button" className="md-icon-btn edit" style={{ width: 28, height: 28 }} title="Rename group" onClick={() => { setGroupEditId(g.id); setGroupEditLabel(g.label); }}><Pencil size={13} /></button>
+                          <button type="button" className="md-icon-btn danger" style={{ width: 28, height: 28 }} title="Delete group" disabled={specBusy} onClick={() => removeGroup(g)}><Trash2 size={13} /></button>
+                        </>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                <form onSubmit={addGroup} style={{ display: "flex", gap: 8 }}>
+                  <div className="md-input-wrap" style={{ flex: 1 }}>
+                    <Layers size={15} className="md-input-icon" />
+                    <input
+                      className="md-input"
+                      placeholder="New group e.g. Agriculture & Plantation"
+                      value={newGroup}
+                      onChange={(e) => setNewGroup(e.target.value)}
+                    />
+                  </div>
+                  <button type="submit" className="md-btn md-btn-primary" disabled={specBusy || !newGroup.trim()}>
+                    <Plus size={15} /> Add group
+                  </button>
+                </form>
+              </div>
+            )}
+            <div>
+              <div className="md-section-title"><Tag size={13} /> Specializations</div>
+            <form onSubmit={addSpec} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
               <div className="md-input-wrap" style={{ flex: "2 1 240px" }}>
                 <Tag size={15} className="md-input-icon" />
                 <input
@@ -235,7 +313,7 @@ export default function MemberDirectory({
                   onChange={(e) => setSpecName(e.target.value)}
                 />
               </div>
-              <select className="md-select" style={{ flex: "1 1 180px" }} value={specGroup} onChange={(e) => setSpecGroup(e.target.value)}>
+              <select className="md-select" style={{ flex: "1 1 180px" }} value={specGroup || groupChoices[0]?.key} onChange={(e) => setSpecGroup(e.target.value)}>
                 {groupChoices.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
               </select>
               <button type="submit" className="md-btn md-btn-primary" disabled={specBusy || !specName.trim()}>
@@ -297,6 +375,7 @@ export default function MemberDirectory({
                   ))}
                 </tbody>
               </table>
+            </div>
             </div>
           </div>
         </div>
