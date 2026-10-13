@@ -1,4 +1,4 @@
-import { query } from "../config/db.js";
+import { query, pool } from "../config/db.js";
 
 export const supplierRepository = {
   // ── existing methods (unchanged) ──────────────────────────────────────────
@@ -153,5 +153,94 @@ export const supplierRepository = {
       [supplierId],
     );
     return rows[0] || null;
+  },
+
+  async countHistory(supplierId) {
+    const { rows: refs } = await query(
+      `SELECT c.conrelid::regclass::text AS table_name, a.attname AS column_name
+         FROM pg_constraint c
+         JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+        WHERE c.contype = 'f' AND c.confrelid = 'suppliers'::regclass`,
+    );
+    let total = 0;
+    for (const r of refs) {
+      const { rows } = await query(
+        `SELECT COUNT(*)::int AS n FROM ${r.table_name} WHERE "${r.column_name}" = $1`,
+        [supplierId],
+      );
+      total += rows[0].n;
+    }
+    return total;
+  },
+
+  async remove(supplierId) {
+    const { rows } = await query(`DELETE FROM suppliers WHERE id = $1 RETURNING id, name`, [supplierId]);
+    return rows[0] || null;
+  },
+
+  // ── supplier categories ───────────────────────────────────────────────────
+
+  async listCategories() {
+    const { rows } = await query(
+      `SELECT c.id, c.name, c.is_active, c.created_at,
+              (SELECT COUNT(*)::int FROM suppliers s WHERE s.category = c.name) AS supplier_count
+         FROM supplier_categories c
+        ORDER BY c.name ASC`,
+    );
+    return rows;
+  },
+
+  async findCategoryById(id) {
+    const { rows } = await query(`SELECT id, name, is_active FROM supplier_categories WHERE id = $1`, [id]);
+    return rows[0] || null;
+  },
+
+  async findCategoryByName(name) {
+    const { rows } = await query(
+      `SELECT id, name, is_active FROM supplier_categories WHERE LOWER(name) = LOWER($1) LIMIT 1`,
+      [String(name || "").trim()],
+    );
+    return rows[0] || null;
+  },
+
+  async createCategory(name) {
+    const { rows } = await query(
+      `INSERT INTO supplier_categories (name) VALUES ($1) RETURNING id, name, is_active, created_at`,
+      [name],
+    );
+    return rows[0];
+  },
+
+  async renameCategory(id, oldName, newName) {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const { rows } = await client.query(
+        `UPDATE supplier_categories SET name = $2 WHERE id = $1 RETURNING id, name, is_active, created_at`,
+        [id, newName],
+      );
+      const suppliers = await client.query(`UPDATE suppliers SET category = $2, updated_at = NOW() WHERE category = $1`, [oldName, newName]);
+      const jobs = await client.query(`UPDATE jobs SET supplier_category = $2 WHERE supplier_category = $1`, [oldName, newName]);
+      await client.query("COMMIT");
+      return { category: rows[0], suppliersUpdated: suppliers.rowCount, jobsUpdated: jobs.rowCount };
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
+  },
+
+  async countCategoryUsage(name) {
+    const { rows } = await query(
+      `SELECT (SELECT COUNT(*)::int FROM suppliers WHERE category = $1)     AS suppliers,
+              (SELECT COUNT(*)::int FROM jobs WHERE supplier_category = $1) AS jobs`,
+      [name],
+    );
+    return rows[0];
+  },
+
+  async deleteCategory(id) {
+    await query(`DELETE FROM supplier_categories WHERE id = $1`, [id]);
   },
 };

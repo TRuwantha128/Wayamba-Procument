@@ -206,7 +206,7 @@ export const urgentProcurementService = {
     const email = clean(body.email);
     const category = clean(body.category);
     if (!name || !email || !category) throw new ApiError(400, "Name, email and category are required");
-    if (!SUPPLIER_CATEGORIES.includes(category)) throw new ApiError(400, "Invalid supplier category");
+    if (!(await supplierRepository.findCategoryByName(category))) throw new ApiError(400, "Invalid supplier category");
 
     const existing = await supplierRepository.findByEmail(email);
     if (existing) {

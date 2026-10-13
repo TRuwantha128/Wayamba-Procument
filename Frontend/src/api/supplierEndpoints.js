@@ -17,3 +17,18 @@ export const deactivateSupplier = (supplierId) =>
 
 export const reactivateSupplier = (supplierId) =>
   api.patch(`/suppliers/${supplierId}/reactivate`);
+
+export const deleteSupplier = (supplierId) =>
+  api.delete(`/suppliers/${supplierId}`);
+
+export const listSupplierCategories = () =>
+  api.get("/suppliers/categories");
+
+export const createSupplierCategory = (name) =>
+  api.post("/suppliers/categories", { name });
+
+export const renameSupplierCategory = (categoryId, name) =>
+  api.patch(`/suppliers/categories/${categoryId}`, { name });
+
+export const deleteSupplierCategory = (categoryId) =>
+  api.delete(`/suppliers/categories/${categoryId}`);

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Building2, Plus, X, Search, Pencil, Ban, RotateCcw, Mail, Phone,
-  MessageCircle, MapPin, StickyNote, Loader2, Tag, Layers, CheckCircle2, CircleSlash,
+  MessageCircle, MapPin, StickyNote, Loader2, Tag, Layers, CheckCircle2, CircleSlash, Trash2, Check,
 } from "lucide-react";
 import Alert from "./Alert";
 import "./MemberDirectory.css";
@@ -47,7 +47,12 @@ export default function SupplierDirectory({
   onUpdate,
   onDeactivate,
   onReactivate,
+  onDelete,
   onFilterCategory,
+  categoryList = [],
+  onAddCategory,
+  onRenameCategory,
+  onDeleteCategory,
 }) {
   const [panel, setPanel] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -57,6 +62,38 @@ export default function SupplierDirectory({
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("");
+  const [catOpen, setCatOpen] = useState(false);
+  const [newCat, setNewCat] = useState("");
+  const [catEditId, setCatEditId] = useState(null);
+  const [catEditName, setCatEditName] = useState("");
+  const [catBusy, setCatBusy] = useState(false);
+
+  const addCategory = async (e) => {
+    e.preventDefault();
+    if (!newCat.trim()) return;
+    setCatBusy(true);
+    const ok = await onAddCategory(newCat.trim());
+    setCatBusy(false);
+    if (ok) setNewCat("");
+  };
+
+  const saveCategory = async (c) => {
+    if (!catEditName.trim()) return;
+    setCatBusy(true);
+    const ok = await onRenameCategory(c, catEditName.trim());
+    setCatBusy(false);
+    if (ok) {
+      if (category === c.name) setCategory(catEditName.trim());
+      setCatEditId(null);
+    }
+  };
+
+  const removeCategory = async (c) => {
+    setCatBusy(true);
+    const ok = await onDeleteCategory(c);
+    setCatBusy(false);
+    if (ok && category === c.name) pickCategory("");
+  };
 
   const isActive = (s) => s.is_active !== false;
 
@@ -141,9 +178,16 @@ export default function SupplierDirectory({
           </div>
         </div>
         {!panel && (
-          <button type="button" className="md-btn md-btn-primary" onClick={openCreate}>
-            <Plus size={16} /> Register supplier
-          </button>
+          <div style={{ display: "flex", gap: 8 }}>
+            {onAddCategory && (
+              <button type="button" className="md-btn md-btn-ghost" onClick={() => setCatOpen((v) => !v)}>
+                <Layers size={16} /> Categories
+              </button>
+            )}
+            <button type="button" className="md-btn md-btn-primary" onClick={openCreate}>
+              <Plus size={16} /> Register supplier
+            </button>
+          </div>
         )}
       </div>
 
@@ -165,6 +209,79 @@ export default function SupplierDirectory({
           <span><strong>{stats.categories}</strong><small>Categories covered</small></span>
         </div>
       </div>
+
+      {catOpen && !panel && (
+        <div className="md-panel">
+          <div className="md-panel-head">
+            <div>
+              <h3>Supplier categories</h3>
+              <p>New categories appear in every supplier and job category list</p>
+            </div>
+            <button type="button" className="md-close" onClick={() => { setCatOpen(false); setCatEditId(null); }} aria-label="Close"><X size={16} /></button>
+          </div>
+          <div className="md-form">
+            <form onSubmit={addCategory} style={{ display: "flex", gap: 8 }}>
+              <div className="md-input-wrap" style={{ flex: 1 }}>
+                <Tag size={15} className="md-input-icon" />
+                <input
+                  className="md-input"
+                  placeholder="New category name e.g. Medical Equipment"
+                  value={newCat}
+                  onChange={(e) => setNewCat(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="md-btn md-btn-primary" disabled={catBusy || !newCat.trim()}>
+                <Plus size={15} /> Add
+              </button>
+            </form>
+            <div className="md-table-wrap">
+              <table className="md-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Suppliers</th>
+                    <th style={{ textAlign: "right" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categoryList.map((c) => (
+                    <tr key={c.id} className="md-row is-active">
+                      <td>
+                        {catEditId === c.id ? (
+                          <input
+                            className="md-input no-icon"
+                            value={catEditName}
+                            onChange={(e) => setCatEditName(e.target.value)}
+                            autoFocus
+                          />
+                        ) : (
+                          <span className={`md-tag md-t-${CATEGORY_TONES[c.name] || "slate"}`}><Tag size={12} /> {c.name}</span>
+                        )}
+                      </td>
+                      <td>{c.supplier_count ?? 0}</td>
+                      <td>
+                        <div className="md-actions">
+                          {catEditId === c.id ? (
+                            <>
+                              <button type="button" className="md-icon-btn ok" title="Save" disabled={catBusy} onClick={() => saveCategory(c)}><Check size={15} /></button>
+                              <button type="button" className="md-icon-btn" title="Cancel" onClick={() => setCatEditId(null)}><X size={15} /></button>
+                            </>
+                          ) : (
+                            <>
+                              <button type="button" className="md-icon-btn edit" title="Rename" onClick={() => { setCatEditId(c.id); setCatEditName(c.name); }}><Pencil size={15} /></button>
+                              <button type="button" className="md-icon-btn danger" title="Delete" disabled={catBusy} onClick={() => removeCategory(c)}><Trash2 size={15} /></button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
 
       {panel && (
         <form className="md-panel" onSubmit={submit} noValidate>
@@ -357,6 +474,11 @@ export default function SupplierDirectory({
                         ) : (
                           <button type="button" className="md-icon-btn ok" title="Reactivate" onClick={() => onReactivate(s)}>
                             <RotateCcw size={15} />
+                          </button>
+                        )}
+                        {onDelete && (
+                          <button type="button" className="md-icon-btn danger" title="Delete" onClick={() => onDelete(s)}>
+                            <Trash2 size={15} />
                           </button>
                         )}
                       </div>

@@ -22,7 +22,12 @@ import {
   updateSupplier,
   deactivateSupplier,
   reactivateSupplier,
+  deleteSupplier,
+  createSupplierCategory,
+  renameSupplierCategory,
+  deleteSupplierCategory,
 } from "../api/supplierEndpoints";
+import useSupplierCategories from "../hooks/useSupplierCategories";
 import "./SupplyBranchDashboard.css";
 import UrgentBadge, { UrgentReason } from "../components/UrgentBadge";
 import UrgentQueue from "../components/UrgentQueue";
@@ -44,14 +49,6 @@ const PROCUREMENT_METHODS = [
   { label: "LNB - Limited National Bidding", value: "LNB" },
   { label: "NCB - National Competitive Bidding", value: "NCB" },
   { label: "National Shopping", value: "NATIONAL_SHOPPING" },
-];
-
-const SUPPLIER_CATEGORIES = [
-  "IT Equipment",
-  "Electrical Equipment",
-  "Laboratory Equipment",
-  "Furniture",
-  "Office Equipment",
 ];
 
 // ── TEC Board tab only uses TEC_BOARD ──
@@ -121,6 +118,7 @@ export default function SupplyBranchDashboard({ user }) {
 
   // ── Suppliers ──
   const [suppliers, setSuppliers] = useState([]);
+  const supplierCategories = useSupplierCategories();
   const [supplierLoading, setSupplierLoading] = useState(false);
   const [supplierError, setSupplierError] = useState("");
   const [supplierSuccess, setSupplierSuccess] = useState("");
@@ -520,6 +518,63 @@ export default function SupplyBranchDashboard({ user }) {
       loadSuppliers(filterCategory);
     } catch (err) {
       setSupplierError(err.response?.data?.message || "Failed to reactivate supplier");
+    }
+  };
+
+  const handleDeleteSupplier = async (supplier) => {
+    if (!(await dialog.confirm(`${supplier.name} will be permanently removed from the supplier directory. This cannot be undone.`, { title: "Delete supplier?", tone: "danger", confirmText: "Delete" }))) return;
+    setSupplierError("");
+    try {
+      await deleteSupplier(supplier.id);
+      showSupplierSuccess("Supplier deleted");
+      loadSuppliers(filterCategory);
+      supplierCategories.reload();
+    } catch (err) {
+      setSupplierError(err.response?.data?.message || "Failed to delete supplier");
+    }
+  };
+
+  const handleAddSupplierCategory = async (name) => {
+    setSupplierError("");
+    try {
+      await createSupplierCategory(name);
+      showSupplierSuccess(`Category "${name}" added`);
+      supplierCategories.reload();
+      return true;
+    } catch (err) {
+      setSupplierError(err.response?.data?.message || "Failed to add category");
+      return false;
+    }
+  };
+
+  const handleRenameSupplierCategory = async (cat, name) => {
+    setSupplierError("");
+    try {
+      const res = await renameSupplierCategory(cat.id, name);
+      const moved = res.data?.suppliersUpdated || 0;
+      showSupplierSuccess(`Category renamed to "${name}"${moved ? ` — ${moved} supplier${moved === 1 ? "" : "s"} updated` : ""}`);
+      supplierCategories.reload();
+      const nextFilter = filterCategory === cat.name ? name : filterCategory;
+      if (nextFilter !== filterCategory) setFilterCategory(nextFilter);
+      loadSuppliers(nextFilter);
+      return true;
+    } catch (err) {
+      setSupplierError(err.response?.data?.message || "Failed to rename category");
+      return false;
+    }
+  };
+
+  const handleDeleteSupplierCategory = async (cat) => {
+    if (!(await dialog.confirm(`"${cat.name}" will be removed from the category list.`, { title: "Delete category?", tone: "danger", confirmText: "Delete" }))) return false;
+    setSupplierError("");
+    try {
+      await deleteSupplierCategory(cat.id);
+      showSupplierSuccess(`Category "${cat.name}" deleted`);
+      supplierCategories.reload();
+      return true;
+    } catch (err) {
+      setSupplierError(err.response?.data?.message || "Failed to delete category");
+      return false;
     }
   };
 
@@ -1071,7 +1126,11 @@ export default function SupplyBranchDashboard({ user }) {
       {activeTab === "suppliers" && (
         <SupplierDirectory
           suppliers={suppliers}
-          categories={SUPPLIER_CATEGORIES}
+          categories={supplierCategories.names}
+          categoryList={supplierCategories.categories}
+          onAddCategory={handleAddSupplierCategory}
+          onRenameCategory={handleRenameSupplierCategory}
+          onDeleteCategory={handleDeleteSupplierCategory}
           loading={supplierLoading}
           error={supplierError}
           success={supplierSuccess}
@@ -1081,6 +1140,7 @@ export default function SupplyBranchDashboard({ user }) {
           onUpdate={handleUpdateSupplier}
           onDeactivate={handleDeactivateSupplier}
           onReactivate={handleReactivateSupplier}
+          onDelete={handleDeleteSupplier}
           onFilterCategory={handleFilterCategory}
         />
       )}

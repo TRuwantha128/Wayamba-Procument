@@ -36,6 +36,31 @@ export const supplierController = {
     res.json(result);
   }),
 
+  deleteSupplier: asyncHandler(async (req, res) => {
+    const result = await supplierService.deleteSupplier(req.user, Number(req.params.supplierId));
+    res.json(result);
+  }),
+
+  listCategories: asyncHandler(async (req, res) => {
+    const result = await supplierService.listCategories();
+    res.json(result);
+  }),
+
+  createCategory: asyncHandler(async (req, res) => {
+    const result = await supplierService.createCategory(req.user, req.body.name);
+    res.status(201).json(result);
+  }),
+
+  renameCategory: asyncHandler(async (req, res) => {
+    const result = await supplierService.renameCategory(req.user, Number(req.params.categoryId), req.body.name);
+    res.json(result);
+  }),
+
+  deleteCategory: asyncHandler(async (req, res) => {
+    const result = await supplierService.deleteCategory(req.user, Number(req.params.categoryId));
+    res.json(result);
+  }),
+
   deactivateSupplier: asyncHandler(async (req, res) => {
     const result = await supplierService.deactivateSupplier(
       req.user,

@@ -16,8 +16,8 @@ import QuotationLetterStage from "../components/QuotationLetterStage";
 import QuotationRegister from "../components/QuotationRegister";
 import { JobDocuments } from "../components/RequestDocuments";
 import ProcurementSchedule from "./Procurementschedule";
+import useSupplierCategories from "../hooks/useSupplierCategories";
 import {
-  SUPPLIER_CATEGORIES,
   JOB_STEPS,
   getJobStatusMeta,
   getJobDepartments,
@@ -27,6 +27,7 @@ import "./ClerkjobDashboard.css";
 import "./ClerkJobWorkspace.css";
 
 export default function ClerkJobWorkspace() {
+  const { names: supplierCategories } = useSupplierCategories();
   const { jobId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -260,7 +261,7 @@ export default function ClerkJobWorkspace() {
           </div>
           <div className="cjw-panel-body">
             <div className="cjw-category-grid" role="radiogroup">
-              {SUPPLIER_CATEGORIES.map((cat) => (
+              {supplierCategories.map((cat) => (
                 <button
                   key={cat}
                   type="button"

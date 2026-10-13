@@ -7,7 +7,7 @@ import TextArea from "./TextArea";
 import Alert from "./Alert";
 import { urgentEndpoints as ep } from "../api/urgentEndpoints";
 import { listSuppliers } from "../api/supplierEndpoints";
-import { SUPPLIER_CATEGORIES } from "../utils/clerkJobs";
+import useSupplierCategories from "../hooks/useSupplierCategories";
 import VoucherModal from "./VoucherModal";
 import "./UrgentProcurementPanel.css";
 import { dialog } from "../utils/dialog";
@@ -99,6 +99,7 @@ function FilePicker({ label, files, setFiles }) {
 }
 
 function SupplierPicker({ value, onChange, suppliers, onAdd, busy }) {
+  const { names: supplierCategories } = useSupplierCategories();
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(EMPTY_SUPPLIER);
@@ -159,7 +160,7 @@ function SupplierPicker({ value, onChange, suppliers, onAdd, busy }) {
               <label>Category *</label>
               <select value={form.category} onChange={set("category")}>
                 <option value="">Select…</option>
-                {SUPPLIER_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                {supplierCategories.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
           </div>
