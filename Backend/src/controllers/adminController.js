@@ -140,6 +140,11 @@
     }),
 
     deleteLocation: asyncHandler(async (req, res) => {
+      const usedBy = await adminRepository.getRolesUsingLocation(req.params.id);
+      if (usedBy.length > 0) {
+        const names = usedBy.map((r) => (r.deleted_at ? `${r.display_name} (in Trash)` : r.display_name)).join(", ");
+        throw new ApiError(400, `This location is used by these roles: ${names}. Change their location or delete them permanently first, or set this location to Inactive instead.`);
+      }
       await adminRepository.deleteLocation(req.params.id);
       await adminRepository.logAction(req.user.id, "DELETE_LOCATION", "location", req.params.id, {});
       res.json({ message: "Location deleted" });

@@ -30,6 +30,9 @@ export const migrateAdmin = async () => {
       ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active',
       ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE;
 
+    ALTER TABLE purchase_requests
+      ADD COLUMN IF NOT EXISTS faculty TEXT;
+
     CREATE TABLE IF NOT EXISTS faculties (
       id BIGSERIAL PRIMARY KEY,
       name TEXT NOT NULL UNIQUE,

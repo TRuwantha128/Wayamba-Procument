@@ -210,6 +210,14 @@ export const adminRepository = {
     return rows[0];
   },
 
+  async getRolesUsingLocation(id) {
+    const { rows } = await query(
+      `SELECT display_name, deleted_at FROM system_roles WHERE location_id = $1 ORDER BY display_name`,
+      [id]
+    );
+    return rows;
+  },
+
   async deleteLocation(id) {
     await query(`DELETE FROM locations WHERE id = $1`, [id]);
   },
