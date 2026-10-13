@@ -435,6 +435,27 @@
     res.json({ type });
   }),
 
+  deleteItemType: asyncHandler(async (req, res) => {
+    const type = await adminRepository.getItemTypeById(req.params.id);
+    if (!type) return res.status(404).json({ message: "Item type not found" });
+    if (["IT", "NON_IT"].includes(type.type_key)) {
+      throw new ApiError(400, `"${type.display_name}" is a built-in type and cannot be deleted.`);
+    }
+    const u = await adminRepository.getItemTypeUsage(type.type_key);
+    const uses = [
+      u.categories    && `${u.categories} categor${u.categories === 1 ? "y" : "ies"}`,
+      (u.requests || u.request_items) && "purchase requests",
+      u.workflows     && `${u.workflows} workflow route${u.workflows === 1 ? "" : "s"}`,
+      u.approvers     && "item type approvers",
+    ].filter(Boolean);
+    if (uses.length > 0) {
+      throw new ApiError(400, `"${type.display_name}" is used by ${uses.join(", ")}. Delete or move those first, or deactivate this type instead.`);
+    }
+    await adminRepository.deleteItemType(type.id);
+    await adminRepository.logAction(req.user.id, "DELETE_ITEM_TYPE", "item_type", type.id, { type_key: type.type_key });
+    res.json({ message: "Item type deleted" });
+  }),
+
     // ── Request Number Configs ─────────────────────────────────────────
 
     getRequestNumberConfigs: asyncHandler(async (req, res) => {

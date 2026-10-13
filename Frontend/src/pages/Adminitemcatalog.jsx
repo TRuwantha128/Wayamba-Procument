@@ -13,6 +13,7 @@ export default function AdminItemCatalog() {
 
   // Item types (dynamic, admin-managed)
   const [itemTypeOptions, setItemTypeOptions] = useState([]);
+  const [itemTypes, setItemTypes]             = useState([]);
 
   // Category modal
   const [catModal, setCatModal]           = useState(false);
@@ -31,7 +32,7 @@ export default function AdminItemCatalog() {
   const [typeModal, setTypeModal]         = useState(false);
   const [newTypeForm, setNewTypeForm]     = useState({ type_key: "", display_name: "" });
 
-  const [confirmDelete, setConfirmDelete] = useState(null); // { type: 'category'|'item', id, catId? }
+  const [confirmDelete, setConfirmDelete] = useState(null); // { type: 'category'|'item'|'itemType', id, catId?, name? }
   const [toast, setToast]                 = useState("");
 
   const showToast = (msg) => {
@@ -54,6 +55,7 @@ export default function AdminItemCatalog() {
   const loadItemTypes = async () => {
     try {
       const res = await adminEndpoints.getItemTypes();
+      setItemTypes(res.data.types || []);
       const types = (res.data.types || []).filter((t) => t.is_active);
       setItemTypeOptions([
         ...types.map((t) => ({ value: t.type_key, label: t.display_name })),
@@ -222,6 +224,18 @@ export default function AdminItemCatalog() {
     }
   };
 
+  const deleteType = async (id) => {
+    try {
+      await adminEndpoints.deleteItemType(id);
+      showToast("Item type deleted");
+      if (filterType && !itemTypes.some((t) => t.id !== id && t.type_key === filterType)) setFilterType("");
+      loadItemTypes();
+    } catch (e) {
+      showToast(e.response?.data?.message || "Delete failed");
+    }
+    setConfirmDelete(null);
+  };
+
   // ── Render ──────────────────────────────────────────────────────────────────
   const totalItems = categories.reduce((s, c) => s + (c.items?.length || 0), 0);
   const activeItems = categories.reduce(
@@ -251,7 +265,7 @@ export default function AdminItemCatalog() {
           <h3>📦 Item Categories & Catalog</h3>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="adm-btn adm-btn-gray" onClick={() => setTypeModal(true)}>
-              + New Item Type
+              Item Types
             </button>
             <button className="adm-btn adm-btn-primary" onClick={openNewCat}>
               + New Category
@@ -507,8 +521,35 @@ export default function AdminItemCatalog() {
       {/* ── New Item Type Modal ── */}
       {typeModal && (
         <div className="adm-overlay">
-          <div className="adm-modal" style={{ maxWidth: 380 }}>
-            <h4>New Item Type</h4>
+          <div className="adm-modal" style={{ maxWidth: 420 }}>
+            <h4>Item Types</h4>
+            {itemTypes.length > 0 && (
+              <table className="adm-table" style={{ marginBottom: 16 }}>
+                <tbody>
+                  {itemTypes.map((t) => (
+                    <tr key={t.id}>
+                      <td style={{ fontWeight: 600, fontSize: 13 }}>{t.display_name}</td>
+                      <td style={{ fontSize: 12, color: "var(--gray-400)" }}>{t.type_key}</td>
+                      <td style={{ textAlign: "right" }}>
+                        {["IT", "NON_IT"].includes(t.type_key) ? (
+                          <span style={{ fontSize: 11, color: "var(--gray-400)" }}>Built-in</span>
+                        ) : (
+                          <button
+                            className="adm-btn adm-btn-danger adm-btn-sm"
+                            onClick={() => setConfirmDelete({ type: "itemType", id: t.id, name: t.display_name })}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--gray-600)", letterSpacing: 1, marginBottom: 8 }}>
+              ADD NEW TYPE
+            </div>
             <div className="adm-row">
               <label>TYPE KEY * (e.g. LAB_EQUIPMENT)</label>
               <input
@@ -528,7 +569,7 @@ export default function AdminItemCatalog() {
               />
             </div>
             <div className="adm-modal-actions">
-              <button className="adm-btn adm-btn-gray" onClick={() => setTypeModal(false)}>Cancel</button>
+              <button className="adm-btn adm-btn-gray" onClick={() => setTypeModal(false)}>Close</button>
               <button
                 className="adm-btn adm-btn-primary"
                 onClick={saveNewType}
@@ -549,6 +590,8 @@ export default function AdminItemCatalog() {
             <p style={{ fontSize: 13, color: "var(--gray-600)", marginBottom: 20 }}>
               {confirmDelete.type === "category"
                 ? "Deleting a category will also delete ALL its items. This cannot be undone."
+                : confirmDelete.type === "itemType"
+                ? `Delete the item type "${confirmDelete.name}"? This cannot be undone.`
                 : "Are you sure you want to permanently delete this item?"}
             </p>
             <div className="adm-modal-actions">
@@ -558,6 +601,8 @@ export default function AdminItemCatalog() {
                 onClick={() =>
                   confirmDelete.type === "category"
                     ? deleteCat(confirmDelete.id)
+                    : confirmDelete.type === "itemType"
+                    ? deleteType(confirmDelete.id)
                     : deleteItem(confirmDelete.catId, confirmDelete.id)
                 }
               >

@@ -134,6 +134,7 @@ router.delete("/roles/:id/permanent",       adminController.permanentlyDeleteRol
 router.get("/item-types",                   adminController.getItemTypes);
 router.post("/item-types",                  adminController.createItemType);
 router.put("/item-types/:id",               adminController.updateItemType);
+router.delete("/item-types/:id",            adminController.deleteItemType);
 
 // Workflow routing
 router.get("/workflows",                    adminController.getWorkflows);

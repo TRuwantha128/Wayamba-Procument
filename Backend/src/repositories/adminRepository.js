@@ -833,6 +833,33 @@ async updateItemType(id, display_name, is_active) {
   return rows[0];
 },
 
+async getItemTypeById(id) {
+  const { rows } = await query(`SELECT * FROM item_types WHERE id = $1`, [id]);
+  return rows[0];
+},
+
+async getItemTypeUsage(typeKey) {
+  const tables = {
+    categories: "item_categories",
+    requests: "purchase_requests",
+    request_items: "request_items",
+    workflows: "custom_workflows",
+    approvers: "item_type_approvers",
+  };
+  const usage = {};
+  for (const [key, table] of Object.entries(tables)) {
+    const { rows } = await query(`SELECT to_regclass($1) AS t`, [`public.${table}`]);
+    if (!rows[0].t) { usage[key] = 0; continue; }
+    const r = await query(`SELECT COUNT(*)::int AS n FROM ${table} WHERE item_type = $1`, [typeKey]);
+    usage[key] = r.rows[0].n;
+  }
+  return usage;
+},
+
+async deleteItemType(id) {
+  await query(`DELETE FROM item_types WHERE id = $1`, [id]);
+},
+
   // ── Request Number Configs ─────────────────────────────────────────
 
   async getRequestNumberConfigs() {

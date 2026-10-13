@@ -96,6 +96,7 @@ updateItemTypeApprover:  (id, data) => adminApi.put(`/admin/item-type-approvers/
 getItemTypes:       ()          => adminApi.get("/admin/item-types"),
 createItemType:     (data)      => adminApi.post("/admin/item-types", data),
 updateItemType:     (id, data)  => adminApi.put(`/admin/item-types/${id}`, data),
+deleteItemType:     (id)        => adminApi.delete(`/admin/item-types/${id}`),
 getPublicItemTypes: ()          => api.get("/admin/item-types/public"),
 
 getRequestNumberConfigs:    ()          => adminApi.get("/admin/request-number-configs"),
