@@ -33,8 +33,26 @@ export const getJobStatusMeta = (status) =>
 export const isProcurementStage = (status) =>
   status === "IN_PROCUREMENT" || status === "QUOTATION_EVALUATED";
 
-export const getJobDepartments = (job) =>
-  [...new Set((job?.items || []).map((i) => i.department).filter(Boolean))].join(", ");
+const OFFICE_LABELS = {
+  VICE_CHANCELLOR: "Vice Chancellor",
+  REGISTRAR: "Registrar",
+  BURSAR: "Bursar",
+  DIRECTOR_ICT_KULIYAPITIYA: "Director ICT (Kuliyapitiya)",
+  DIRECTOR_ICT_MAKANDURA: "Director ICT (Makandura)",
+};
+
+const itemUnit = (item) => {
+  if (item?.department) return item.department;
+  const role = item?.requester_role;
+  if (role && OFFICE_LABELS[role]) return OFFICE_LABELS[role];
+  if (role === "DEAN") return item.faculty ? `Dean · ${item.faculty}` : "Dean";
+  return item?.faculty || "";
+};
+
+export const getJobDepartmentList = (job) =>
+  [...new Set((job?.items || []).map(itemUnit).filter(Boolean))];
+
+export const getJobDepartments = (job) => getJobDepartmentList(job).join(", ");
 
 export const formatDisplayDate = (value) => {
   if (!value) return "—";

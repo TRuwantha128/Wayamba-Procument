@@ -21,6 +21,7 @@ import {
   JOB_STEPS,
   getJobStatusMeta,
   getJobDepartments,
+  getJobDepartmentList,
   isProcurementStage,
 } from "../utils/clerkJobs";
 import "./ClerkjobDashboard.css";
@@ -191,6 +192,7 @@ export default function ClerkJobWorkspace() {
 
   const itemCount = job.items?.length || 0;
   const departments = getJobDepartments(job);
+  const departmentCount = getJobDepartmentList(job).length;
 
   return (
     <div className="cjw-page">
@@ -210,7 +212,7 @@ export default function ClerkJobWorkspace() {
           </div>
           <div className="cjw-header-meta">
             <span><strong>Method</strong> {job.procurement_method || "—"}</span>
-            <span><strong>Department</strong> {departments || "No Department"}</span>
+            <span><strong>{departmentCount > 1 ? "Departments" : "Department"}</strong> {departments || "No Department"}</span>
             <span><strong>Items</strong> {itemCount}</span>
             {(job.supplier_category || loadedCategory) && (
               <span><strong>Category</strong> {job.supplier_category || loadedCategory}</span>

@@ -102,6 +102,8 @@ export const jobRepository = {
                'request_item_id', ri.id,
                'item_name', ri.item_name,
                'department', pr.department,
+               'faculty', pr.faculty,
+               'requester_role', ru.role,
                'estimated_cost', ri.estimated_cost,
                'quantity', ri.quantity
              ) ORDER BY pr.id, ri.id
@@ -112,6 +114,7 @@ export const jobRepository = {
        LEFT JOIN users u ON u.id = j.assigned_clerk_id
        LEFT JOIN job_items ji ON ji.job_id = j.id
        LEFT JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
+       LEFT JOIN users ru ON ru.id = pr.requester_id
        LEFT JOIN request_items ri ON ri.id = ji.request_item_id
        GROUP BY j.id, u.full_name
        ORDER BY j.created_at DESC`,
@@ -139,6 +142,8 @@ export const jobRepository = {
                'request_item_id', ri.id,
                'item_name', ri.item_name,
                'department', pr.department,
+               'faculty', pr.faculty,
+               'requester_role', ru.role,
                'estimated_cost', ri.estimated_cost,
                'quantity', ri.quantity,
                'technical_specifications', ri.technical_specifications,
@@ -150,6 +155,7 @@ export const jobRepository = {
        FROM jobs j
        LEFT JOIN job_items ji ON ji.job_id = j.id
        LEFT JOIN purchase_requests pr ON pr.id = ji.purchase_request_id
+       LEFT JOIN users ru ON ru.id = pr.requester_id
        LEFT JOIN request_items ri ON ri.id = ji.request_item_id
        WHERE j.assigned_clerk_id = $1
          AND j.status = ANY($2::text[])
