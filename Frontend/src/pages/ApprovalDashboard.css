@@ -676,7 +676,8 @@
 .ap-confirm-head { padding: 1rem 1.5rem; }
 .ap-confirm-head.approve   { background: var(--success-solid); }
 .ap-confirm-head.reject    { background: var(--danger-solid); }
-.ap-confirm-head.clarify   { background: var(--warning); }
+.ap-confirm-head.clarify,
+.ap-confirm-head.clarification { background: var(--warning); }
 .ap-confirm-head h3 {
   margin: 0;
   color: var(--white);
@@ -719,10 +720,12 @@
 .ap-confirm-yes { color: var(--white); border: 1px solid transparent; }
 .ap-confirm-yes.approve { background: var(--success-solid); }
 .ap-confirm-yes.reject  { background: var(--danger-solid); }
-.ap-confirm-yes.clarify { background: var(--warning); }
+.ap-confirm-yes.clarify,
+.ap-confirm-yes.clarification { background: var(--warning); }
 .ap-confirm-yes.approve:hover:not(:disabled) { background: var(--success); }
 .ap-confirm-yes.reject:hover:not(:disabled)  { background: var(--danger); }
-.ap-confirm-yes.clarify:hover:not(:disabled) { background: #92400e; }
+.ap-confirm-yes.clarify:hover:not(:disabled),
+.ap-confirm-yes.clarification:hover:not(:disabled) { background: #92400e; }
 
 .ap-confirm-no {
   background: var(--white);
