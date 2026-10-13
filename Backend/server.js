@@ -17,6 +17,7 @@ import { migrateItemLevelJobs } from "./src/db/migration-item-level-jobs.js";
 import { migrateRepeatOrders } from "./src/db/migration-repeat-orders.js";
 import { migrateQuotationItemDetails } from "./src/db/migration-quotation-item-details.js";
 import { migrateTecEvaluation } from "./src/db/migration-tec-evaluation.js";
+import { migrateMissingSchema } from "./src/db/migration-missing-schema.js";
 import { migrateCommitteeDecisions } from "./src/db/migration-committee-decisions.js";
 import { migratePurchaseOrderFields } from "./src/db/migration-purchase-order-fields.js";
 import { migrateDeliveryLines } from "./src/db/migration-delivery-lines.js";
@@ -107,6 +108,7 @@ const start = async () => {
   await migrateRepeatOrders();
   await migrateQuotationItemDetails();
   await migrateTecEvaluation();
+  await migrateMissingSchema();
   await migrateCommitteeDecisions();
   await migratePurchaseOrderFields();
   await migrateDeliveryLines();
