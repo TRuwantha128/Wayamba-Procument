@@ -54,7 +54,7 @@ export const promptInstall = async () => {
 // ── Page setup: manifest, icons, service worker ───────────────────────────────
 let setupDone = false;
 const addHead = (tag, attrs) => {
-  const sel = Object.entries(attrs).filter(([k]) => k === "rel" || k === "name").map(([k, v]) => `[${k}="${v}"]`).join("");
+  const sel = Object.entries(attrs).filter(([k]) => k === "rel" || k === "name" || k === "href").map(([k, v]) => `[${k}="${v}"]`).join("");
   if (sel && document.head.querySelector(`${tag}${sel}`)) return;
   const el = document.createElement(tag);
   Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
@@ -64,13 +64,15 @@ const addHead = (tag, attrs) => {
 export const setupSupplierApp = () => {
   if (setupDone || typeof document === "undefined") return;
   setupDone = true;
+  addHead("link", { rel: "preconnect", href: "https://fonts.googleapis.com" });
+  addHead("link", { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" });
   if (isNativeApp()) {
     listenNativePush();
     return;
   }
   addHead("link", { rel: "manifest", href: "/supplier-app/manifest.webmanifest" });
   addHead("link", { rel: "apple-touch-icon", href: "/supplier-app/apple-touch-icon.png" });
-  addHead("meta", { name: "theme-color", content: "#14213d" });
+  addHead("meta", { name: "theme-color", content: "#1e3a8a" });
   addHead("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
   addHead("meta", { name: "mobile-web-app-capable", content: "yes" });
   addHead("meta", { name: "apple-mobile-web-app-title", content: "WU Supplier" });
