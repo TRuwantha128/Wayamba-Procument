@@ -19,7 +19,7 @@ const text = (v, max) => {
   const s = String(v ?? "").trim();
   return s ? s.slice(0, max) : null;
 };
-const portalUrl = (origin, path = "") => `${String(process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier${path}`;
+const portalUrl = (origin, path = "") => `${String(process.env.SUPPLIER_PORTAL_URL || process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier${path}`;
 const discard = (files = []) => files.forEach((f) => removeStoredFile(f.path));
 
 // What the supplier can do with one quotation request right now.

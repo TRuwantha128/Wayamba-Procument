@@ -17,7 +17,7 @@ const assertSupplyBranch = (user) => {
 
 const discard = (files = []) => files.forEach((f) => removeStoredFile(f.path));
 const text = (v, max) => String(v ?? "").trim().slice(0, max);
-const portalUrl = (origin, path = "") => `${String(process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier${path}`;
+const portalUrl = (origin, path = "") => `${String(process.env.SUPPLIER_PORTAL_URL || process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier${path}`;
 
 const audienceLabel = (m) =>
   m.audience_type === "all" ? "All active suppliers"

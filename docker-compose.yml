@@ -48,6 +48,7 @@ services:
       TZ: ${TZ:-Asia/Colombo}
       TRUST_PROXY: ${TRUST_PROXY:-1}
       PUBLIC_URL: ${PUBLIC_URL:-}
+      SUPPLIER_PORTAL_URL: ${SUPPLIER_PORTAL_URL:-}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       UPLOAD_DIR: /data/uploads
       S3_ENDPOINT: ${S3_ENDPOINT:-}

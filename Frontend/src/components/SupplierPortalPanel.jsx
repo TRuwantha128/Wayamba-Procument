@@ -38,8 +38,9 @@ export default function SupplierPortalPanel({ categories = [] }) {
     if (credentials) credsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [credentials]);
 
-  const portalUrl = `${window.location.origin}/supplier/login`;
-  const registerUrl = `${window.location.origin}/supplier/register`;
+  const supplierSite = String(import.meta.env.VITE_SUPPLIER_SITE_URL || window.location.origin).replace(/\/+$/, "");
+  const portalUrl = `${supplierSite}/supplier/login`;
+  const registerUrl = `${supplierSite}/supplier/register`;
 
   const load = async () => {
     try {

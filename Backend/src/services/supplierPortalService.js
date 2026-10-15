@@ -24,7 +24,7 @@ const clean = (v, max = 300) => {
   return s ? s.slice(0, max) : null;
 };
 
-const portalLink = (origin) => `${String(process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier/login`;
+const portalLink = (origin) => `${String(process.env.SUPPLIER_PORTAL_URL || process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier/login`;
 
 const publicAccount = (a) => ({
   id: a.id,

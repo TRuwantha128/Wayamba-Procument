@@ -149,6 +149,11 @@ Suppliers open `https://<your address>/supplier` on their phone and choose **Ins
 **Share → Add to Home Screen** (iPhone). Phone notifications for the installed web app work with no extra setup.
 To build the Android app file (APK) or the iPhone app, see `SupplierApp/README.md`.
 
+**Separate address for suppliers (optional).** Build the website a second time with `VITE_SUPPLIER_APP=1`
+(same `VITE_API_BASE_URL`) and host it on its own address, e.g. `https://supplier.your-university.ac.lk`.
+That site shows only the supplier portal. Then set `VITE_SUPPLIER_SITE_URL=<that address>` on the staff website
+and `SUPPLIER_PORTAL_URL=<that address>` on the backend, so links and emails send suppliers there.
+
 ---
 
 ## 7. Using an outside database (for example Supabase)

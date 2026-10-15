@@ -22,7 +22,7 @@ const text = (v, max) => {
   return s ? s.slice(0, max) : null;
 };
 const nice = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—");
-const portalUrl = (origin, path = "") => `${String(process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier${path}`;
+const portalUrl = (origin, path = "") => `${String(process.env.SUPPLIER_PORTAL_URL || process.env.PUBLIC_URL || origin || "").replace(/\/+$/, "")}/supplier${path}`;
 const addDays = (iso, n) => {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
