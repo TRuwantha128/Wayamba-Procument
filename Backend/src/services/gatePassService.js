@@ -6,6 +6,7 @@ import { userRepository } from "../repositories/userRepository.js";
 import { adminRepository } from "../repositories/adminRepository.js";
 import { notificationService } from "./notificationService.js";
 import { mailService } from "./mailService.js";
+import { supplierPushService } from "./supplierPushService.js";
 import { todayColombo } from "./supplierQuotationService.js";
 
 const hasPerm = (user, p) => (user?.permissions || []).map((x) => x.toUpperCase()).includes(p);
@@ -81,6 +82,9 @@ const readDetails = (body = {}) => {
 };
 
 const notifySupplier = async (pass, origin, { cancelled = false } = {}) => {
+  supplierPushService.notifySuppliers([pass.supplier_id], cancelled
+    ? { title: "Gate pass cancelled", body: `${pass.pass_number} for ${pass.po_number}. Contact the supply branch before delivering.`, url: `/supplier/deliveries/${pass.id}`, tag: `gatepass-${pass.id}` }
+    : { title: "Gate pass ready", body: `${pass.pass_number}: delivery on ${nice(pass.delivery_date)}. Show the QR code at the gate.`, url: `/supplier/deliveries/${pass.id}`, tag: `gatepass-${pass.id}` });
   if (!pass.supplier_email) return;
   await mailService.send({
     to: pass.supplier_email,

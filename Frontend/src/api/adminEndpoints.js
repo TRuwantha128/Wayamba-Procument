@@ -120,6 +120,9 @@ getRequestNumberConfigs:    ()          => adminApi.get("/admin/request-number-c
   sendTestMail:       (to)          => adminApi.post("/admin/mail-settings/test", { to }),
   getSystemInfo:      ()            => adminApi.get("/admin/system-info"),
   testStorage:        ()            => adminApi.post("/admin/system-info/test-storage"),
+  getPushSettings:    ()            => adminApi.get("/admin/push-settings"),
+  savePushSettings:   (data)        => adminApi.put("/admin/push-settings", data),
+  testPushSettings:   ()            => adminApi.post("/admin/push-settings/test"),
 
   // ── First-run setup ───────────────────────────────────────────
   getSetupStatus:     ()            => api.get("/setup/status"),

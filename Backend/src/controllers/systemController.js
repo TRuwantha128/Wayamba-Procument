@@ -1,6 +1,7 @@
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apiError.js";
 import { mailService } from "../services/mailService.js";
+import { supplierPushService } from "../services/supplierPushService.js";
 import { storageInfo, testStorage } from "../utils/storage.js";
 import { adminRepository } from "../repositories/adminRepository.js";
 
@@ -15,6 +16,18 @@ export const systemController = {
 
   sendTestMail: asyncHandler(async (req, res) => {
     res.json(await mailService.sendTest(req.user, req.body?.to));
+  }),
+
+  getPushSettings: asyncHandler(async (_req, res) => {
+    res.json({ settings: await supplierPushService.getSettings() });
+  }),
+
+  savePushSettings: asyncHandler(async (req, res) => {
+    res.json({ settings: await supplierPushService.saveSettings(req.user, req.body) });
+  }),
+
+  testPushSettings: asyncHandler(async (req, res) => {
+    res.json(await supplierPushService.testFirebase(req.user));
   }),
 
   getSystemInfo: asyncHandler(async (_req, res) => {

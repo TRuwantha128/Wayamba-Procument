@@ -5,6 +5,7 @@ import { adminRepository } from "../repositories/adminRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
 import { notificationService } from "./notificationService.js";
 import { mailService } from "./mailService.js";
+import { supplierPushService } from "./supplierPushService.js";
 import { removeStoredFile } from "../utils/storage.js";
 
 const hasPerm = (user, p) => (user?.permissions || []).map((x) => x.toUpperCase()).includes(p);
@@ -80,6 +81,12 @@ export const supplierMessageService = {
       });
 
       const sender = { email: user.email, full_name: (await userRepository.findById(user.id))?.full_name };
+      supplierPushService.notifySuppliers(recipients.map((r) => r.id), {
+        title: "New message from the supply branch",
+        body: subject,
+        url: `/supplier/messages/${created.id}`,
+        tag: `message-${created.id}`,
+      });
       emailRecipients(created.id, recipients, { subject, body: message, sender, origin, fileCount: files.length })
         .catch((err) => console.error("Supplier message emails failed:", err.message));
 

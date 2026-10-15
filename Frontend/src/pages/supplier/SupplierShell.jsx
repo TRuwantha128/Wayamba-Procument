@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { LogOut, Home, FileText, Truck, MessageSquare } from "lucide-react";
 import logo from "../../assets/1.jpeg";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
+import { setupSupplierApp, forgetThisDevice } from "./supplierApp";
 import "./SupplierPortal.css";
 
 function SignedInNav({ minimal }) {
@@ -31,7 +32,8 @@ function SignedInNav({ minimal }) {
     };
   }, [minimal]);
 
-  const signOut = () => {
+  const signOut = async () => {
+    await forgetThisDevice();
     supplierSession.clear();
     navigate("/supplier/login", { replace: true });
   };
@@ -58,6 +60,7 @@ function SignedInNav({ minimal }) {
 }
 
 export default function SupplierShell({ children, signedIn = false, minimal = false, narrow = false }) {
+  useEffect(() => { setupSupplierApp(); }, []);
   return (
     <div className="spl-page">
       <header className="spl-letterhead">

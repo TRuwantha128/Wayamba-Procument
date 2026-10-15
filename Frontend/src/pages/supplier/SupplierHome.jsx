@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Truck, Loader2, KeyRound, Check, Paperclip, ChevronRight } from "lucide-react";
 import { closesText, stateTone, longDate } from "./SupplierQuotations";
 import SupplierShell from "./SupplierShell";
+import SupplierAppCard from "./SupplierAppCard";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 
 const UPCOMING = [
@@ -245,6 +246,8 @@ export default function SupplierHome() {
         </div>
 
         <div className="spl-stack">
+        <SupplierAppCard />
+
         <section className="spl-card">
           <h2 className="spl-h2">Your company</h2>
           <dl className="spl-facts">

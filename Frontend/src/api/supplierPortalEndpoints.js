@@ -16,7 +16,7 @@ export const supplierSession = {
 
 // Separate client for the supplier portal: its own token, and an expired
 // session sends the supplier back to the supplier sign-in page.
-const supplierApi = axios.create({ baseURL: API_BASE_URL, headers: { "Content-Type": "application/json" } });
+export const supplierApi = axios.create({ baseURL: API_BASE_URL, headers: { "Content-Type": "application/json" } });
 
 supplierApi.interceptors.request.use((config) => {
   const token = supplierSession.token();
@@ -77,6 +77,10 @@ export const supplierPortalAdmin = {
 // Opens a downloaded file (blob response) in a new tab, or saves it.
 export const openBlobFile = async (request, name, download) => {
   const res = await request;
+  if (window.Capacitor?.isNativePlatform?.()) {
+    const { openFileInApp } = await import("../pages/supplier/supplierApp");
+    return openFileInApp(res.data, name);
+  }
   const url = URL.createObjectURL(res.data);
   if (download) {
     const a = document.createElement("a");

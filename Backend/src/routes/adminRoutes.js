@@ -92,6 +92,9 @@ router.put("/settings/:key",                adminController.updateSetting);
 router.get("/mail-settings",                systemController.getMailSettings);
 router.put("/mail-settings",                systemController.saveMailSettings);
 router.post("/mail-settings/test",          systemController.sendTestMail);
+router.get("/push-settings",                systemController.getPushSettings);
+router.put("/push-settings",                systemController.savePushSettings);
+router.post("/push-settings/test",          systemController.testPushSettings);
 router.get("/system-info",                  systemController.getSystemInfo);
 router.post("/system-info/test-storage",    systemController.testStorage);
 

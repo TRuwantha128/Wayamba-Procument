@@ -9,6 +9,7 @@ import { supplierPortalService as service } from "../services/supplierPortalServ
 import { supplierMessageService as messages } from "../services/supplierMessageService.js";
 import { supplierQuotationService as quotations } from "../services/supplierQuotationService.js";
 import { gatePassService as gatePasses } from "../services/gatePassService.js";
+import { supplierPushService as push } from "../services/supplierPushService.js";
 import { uploadDir, persistUploads, sendFromStorage } from "../utils/storage.js";
 
 const router = Router();
@@ -117,6 +118,19 @@ router.get("/gate-passes/:id/qr.svg", authenticateSupplier, asyncHandler(async (
 router.get("/message-files/:fileId", authenticateSupplier, asyncHandler(async (req, res) => {
   const file = await messages.supplierFile(req.supplierAccount, Number(req.params.fileId));
   await sendFromStorage(res, file.file_path, file.original_name, req.query.download === "1");
+}));
+
+router.get("/push/config", authenticateSupplier, asyncHandler(async (_req, res) => {
+  res.json(await push.config());
+}));
+router.post("/push/devices", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.status(201).json(await push.register(req.supplierAccount, req.body, req.get("user-agent")));
+}));
+router.post("/push/devices/remove", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await push.unregister(req.supplierAccount, req.body));
+}));
+router.post("/push/test", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await push.test(req.supplierAccount, req.body));
 }));
 
 // ── Supply branch (staff) ──────────────────────────────────────────────────

@@ -140,6 +140,15 @@ TRUST_PROXY=2
 docker compose up -d
 ```
 
+Also set `PUBLIC_URL=https://procurement.your-university.ac.lk` in `.env`, so links in emails and phone
+notifications point to the right address.
+
+### Supplier app
+
+Suppliers open `https://<your address>/supplier` on their phone and choose **Install app** (Android) or
+**Share → Add to Home Screen** (iPhone). Phone notifications for the installed web app work with no extra setup.
+To build the Android app file (APK) or the iPhone app, see `SupplierApp/README.md`.
+
 ---
 
 ## 7. Using an outside database (for example Supabase)

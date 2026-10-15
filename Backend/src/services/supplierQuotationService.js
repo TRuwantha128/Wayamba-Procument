@@ -7,6 +7,7 @@ import { userRepository } from "../repositories/userRepository.js";
 import { adminRepository } from "../repositories/adminRepository.js";
 import { notificationService } from "./notificationService.js";
 import { mailService } from "./mailService.js";
+import { supplierPushService } from "./supplierPushService.js";
 import { removeStoredFile } from "../utils/storage.js";
 
 const hasPerm = (user, p) => (user?.permissions || []).map((x) => x.toUpperCase()).includes(p);
@@ -58,6 +59,14 @@ export const supplierQuotationService = {
   async afterLettersSent(jobId, payload = {}, origin) {
     await repo.saveLetterDetails(jobId, payload);
     const letters = await repo.lettersForJob(jobId);
+    for (const l of letters.filter((x) => x.has_login)) {
+      supplierPushService.notifySuppliers([l.supplier_id], {
+        title: "New quotation request",
+        body: `${l.job_number}: closes ${nice(l.submission_deadline)}. Tap to see the items.`,
+        url: `/supplier/quotations/${jobId}`,
+        tag: `quotation-${jobId}`,
+      });
+    }
     for (const l of letters) {
       const to = [...new Set([l.email, l.login_email].filter(Boolean).map((e) => e.toLowerCase()))];
       if (!to.length) continue;
@@ -276,6 +285,14 @@ export const supplierQuotationService = {
 
     const letters = await repo.lettersForJob(jobId);
     const l = letters.find((x) => String(x.supplier_id) === String(supplierId));
+    if (l?.has_login) {
+      supplierPushService.notifySuppliers([l.supplier_id], {
+        title: "More time to quote",
+        body: `${l.job_number}: you can send your quotation until ${nice(until)}.`,
+        url: `/supplier/quotations/${jobId}`,
+        tag: `quotation-${jobId}`,
+      });
+    }
     if (l) {
       const to = [...new Set([l.email, l.login_email].filter(Boolean).map((e) => e.toLowerCase()))];
       if (to.length) {

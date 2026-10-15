@@ -26,6 +26,125 @@ const presetFor = (s) => {
   return "custom";
 };
 
+function PushSettingsCard() {
+  const [s, setS] = useState(null);
+  const [file, setFile] = useState(null);
+  const [enabled, setEnabled] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState(null);
+
+  const apply = (x) => {
+    setS(x);
+    setEnabled(!!x.fcm_enabled);
+    setFile(null);
+  };
+
+  useEffect(() => {
+    adminEndpoints.getPushSettings()
+      .then((r) => apply(r.data.settings))
+      .catch((err) => setMsg({ type: "error", text: err.response?.data?.message || "Could not load the notification settings." }));
+  }, []);
+
+  const pickFile = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      setFile({ name: f.name, text: String(reader.result || "") });
+      setEnabled(true);
+    };
+    reader.readAsText(f);
+  };
+
+  const save = async (extra = {}) => {
+    setBusy("save");
+    setMsg(null);
+    try {
+      const res = await adminEndpoints.savePushSettings({ fcm_enabled: enabled, ...(file ? { service_account: file.text } : {}), ...extra });
+      apply(res.data.settings);
+      setMsg({ type: "success", text: extra.remove_service_account ? "Firebase account removed." : "Notification settings saved." });
+    } catch (err) {
+      setMsg({ type: "error", text: err.response?.data?.message || "Could not save the notification settings." });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const test = async () => {
+    setBusy("test");
+    setMsg(null);
+    try {
+      const res = await adminEndpoints.testPushSettings();
+      setMsg({ type: "success", text: res.data.message });
+    } catch (err) {
+      setMsg({ type: "error", text: err.response?.data?.message || "Firebase test failed." });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  if (!s) return <div className="adm-card">{msg ? <div className={`adm-setting-msg ${msg.type}`}>{msg.text}</div> : "Loading…"}</div>;
+
+  return (
+    <div className="adm-card">
+      <div className="adm-panel-header">
+        <h3>Supplier App Notifications</h3>
+        <span className={`sys-chip ${s.web_ready ? "on" : "off"}`}>{s.web_ready ? "Browser alerts on" : "Not ready"}</span>
+      </div>
+      <p className="adm-setting-intro">
+        Suppliers get a phone alert for quotation requests, messages and gate passes. In the browser and the installed web app
+        (Android and iPhone) this works by itself, with nothing to set up. Only the Android / iPhone app needs a free Firebase
+        account, added here.
+      </p>
+
+      {msg && <div className={`adm-setting-msg ${msg.type}`}>{msg.text}</div>}
+      {s.has_fcm_key && !s.fcm_key_readable && (
+        <div className="adm-setting-msg error">The saved Firebase key can no longer be read because the server secret changed. Add the file again.</div>
+      )}
+
+      <dl className="sys-info">
+        <dt>Phones with alerts on</dt>
+        <dd>Browser / web app: {s.devices.web} · Android app: {s.devices.android} · iPhone app: {s.devices.ios}</dd>
+        <dt>Firebase project</dt>
+        <dd>{s.fcm_project_id ? <><span className="sys-mono">{s.fcm_project_id}</span> ({s.fcm_client_email})</> : "Not added"}</dd>
+      </dl>
+
+      <div className="sys-form">
+        <label className="sys-file">
+          Firebase service account file (.json)
+          <input type="file" accept=".json,application/json" onChange={pickFile} />
+          <span className="sys-hint">
+            {file ? `Selected: ${file.name}. Press Save.` : "Firebase console → Project settings → Service accounts → Generate new private key."}
+          </span>
+        </label>
+
+        <label className="sys-enable">
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} disabled={!s.has_fcm_key && !file} />
+          Send alerts to the Android / iPhone app
+        </label>
+
+        <div className="sys-actions">
+          <button type="button" className="adm-btn adm-btn-primary" onClick={() => save()} disabled={!!busy}>
+            {busy === "save" ? "Saving…" : "Save"}
+          </button>
+          {s.has_fcm_key && (
+            <>
+              <button type="button" className="adm-btn adm-btn-gray" onClick={test} disabled={!!busy}>
+                {busy === "test" ? "Checking…" : "Test Firebase"}
+              </button>
+              <button type="button" className="adm-btn adm-btn-gray" onClick={() => save({ remove_service_account: true, fcm_enabled: false })} disabled={!!busy}>
+                Remove
+              </button>
+            </>
+          )}
+        </div>
+        <p className="sys-hint">The steps to build the Android app are in SupplierApp/README.md.</p>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminSystemSetup() {
   const [form, setForm] = useState(EMPTY);
   const [meta, setMeta] = useState({ has_password: false, password_readable: true, updated_at: null });
@@ -271,6 +390,8 @@ export default function AdminSystemSetup() {
           {storageBusy ? "Checking…" : "Test storage"}
         </button>
       </div>
+
+      <PushSettingsCard />
     </div>
   );
 }

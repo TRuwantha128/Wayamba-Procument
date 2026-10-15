@@ -5,6 +5,7 @@ import SupplierShell from "./SupplierShell";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 import { longDate } from "./SupplierQuotations";
 import { PASS_STATE } from "./SupplierDeliveries";
+import { isNativeApp } from "./supplierApp";
 
 export default function SupplierDelivery() {
   const { id } = useParams();
@@ -109,7 +110,7 @@ export default function SupplierDelivery() {
             <div className="spl-pass-help spl-noprint">
               <p>Show the QR code to the security officer at the main gate. If it cannot be scanned, give the pass number and the gate code.</p>
               <p>Only the vehicles listed can enter, and only until {longDate(pass.valid_until)}. To change a vehicle or driver, contact the supply branch.</p>
-              <button type="button" className="spl-btn ghost" onClick={() => window.print()}><Printer size={16} /> Print the pass</button>
+              {!isNativeApp() && <button type="button" className="spl-btn ghost" onClick={() => window.print()}><Printer size={16} /> Print the pass</button>}
             </div>
           )}
         </div>
