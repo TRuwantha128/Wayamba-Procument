@@ -77,8 +77,26 @@ function SignedInNav({ minimal }) {
   );
 }
 
-export default function SupplierShell({ children, signedIn = false, minimal = false, narrow = false, hero = null }) {
+export default function SupplierShell({ children, signedIn = false, minimal = false, narrow = false, hero = null, auth = false }) {
   useEffect(() => { setupSupplierApp(); }, []);
+
+  // Sign-in and registration: a full blue welcome panel with the crest, the form card rises over it.
+  if (auth) {
+    return (
+      <div className="spl-page spl-auth">
+        <section className="spl-auth-hero">
+          <img src={logo} alt="Wayamba University of Sri Lanka crest" className="spl-auth-crest" />
+          <p className="spl-auth-org">Wayamba University of Sri Lanka</p>
+          <h1>Supplier Portal</h1>
+          {hero && <p className="spl-auth-tag">{hero}</p>}
+        </section>
+        <main className="spl-main narrow spl-auth-main">{children}</main>
+        <footer className="spl-footer">Supply Branch, Wayamba University of Sri Lanka</footer>
+        <ConfirmHost />
+      </div>
+    );
+  }
+
   return (
     <div className="spl-page">
       <header className="spl-appbar">

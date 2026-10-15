@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { Building2, CheckCircle2, KeyRound, Loader2, User } from "lucide-react";
 import SupplierShell from "./SupplierShell";
 import { supplierPortal } from "../../api/supplierPortalEndpoints";
 
@@ -53,15 +53,15 @@ export default function SupplierRegister() {
   };
 
   if (status.loading) {
-    return <SupplierShell narrow><section className="spl-card"><p className="spl-lead">Loading…</p></section></SupplierShell>;
+    return <SupplierShell auth><section className="spl-card"><p className="spl-loading"><Loader2 size={18} className="spl-spin" /> Loading…</p></section></SupplierShell>;
   }
 
   if (done) {
     return (
-      <SupplierShell narrow>
+      <SupplierShell auth>
         <section className="spl-card spl-done">
-          <CheckCircle2 size={40} className="spl-done-icon" />
-          <h1 className="spl-title">Registration sent</h1>
+          <CheckCircle2 size={44} className="spl-done-icon" />
+          <h2 className="spl-auth-title">Registration sent</h2>
           <p className="spl-lead">
             The supply branch will check your details. You will get an email at <strong>{form.email}</strong> when your
             account is approved, then you can sign in with the password you chose.
@@ -74,9 +74,9 @@ export default function SupplierRegister() {
 
   if (!status.open) {
     return (
-      <SupplierShell narrow>
+      <SupplierShell auth>
         <section className="spl-card">
-          <h1 className="spl-title">Registration is closed</h1>
+          <h2 className="spl-auth-title">Registration is closed</h2>
           <p className="spl-lead">
             {status.failed
               ? "The server could not be reached. Check your internet connection and try again."
@@ -89,16 +89,16 @@ export default function SupplierRegister() {
   }
 
   return (
-    <SupplierShell narrow>
+    <SupplierShell auth hero="Register your company to get quotation requests from the university.">
       <section className="spl-card">
-        <h1 className="spl-title">Register your company</h1>
-        <p className="spl-lead">The supply branch approves every registration before you can sign in.</p>
+        <h2 className="spl-auth-title">Register your company</h2>
+        <p className="spl-auth-sub">The supply branch checks every registration before you can sign in.</p>
 
         {error && <div className="spl-alert error" role="alert">{error}</div>}
 
         <form className="spl-form" onSubmit={submit}>
           <fieldset className="spl-group">
-            <legend>Company</legend>
+            <legend><span className="spl-section-icon"><Building2 size={18} /></span> Company</legend>
             <label className="spl-field">
               <span>Company name</span>
               <input value={form.company_name} onChange={set("company_name")} autoComplete="organization" required />
@@ -121,7 +121,7 @@ export default function SupplierRegister() {
           </fieldset>
 
           <fieldset className="spl-group">
-            <legend>Contact</legend>
+            <legend><span className="spl-section-icon"><User size={18} /></span> Contact</legend>
             <label className="spl-field">
               <span>Contact person</span>
               <input value={form.contact_person} onChange={set("contact_person")} autoComplete="name" required />
@@ -137,7 +137,7 @@ export default function SupplierRegister() {
           </fieldset>
 
           <fieldset className="spl-group">
-            <legend>Password</legend>
+            <legend><span className="spl-section-icon"><KeyRound size={18} /></span> Password</legend>
             <label className="spl-field">
               <span>Password</span>
               <input type="password" value={form.password} onChange={set("password")} autoComplete="new-password" required />
@@ -154,8 +154,9 @@ export default function SupplierRegister() {
           </button>
         </form>
 
-        <div className="spl-after">
-          <p>Already registered? <Link to="/supplier/login">Sign in</Link></p>
+        <div className="spl-auth-alt">
+          <span>Already registered?</span>
+          <Link to="/supplier/login" className="spl-btn ghost block">Sign in</Link>
         </div>
       </section>
     </SupplierShell>

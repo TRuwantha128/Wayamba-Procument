@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Bell, Eye, EyeOff, FileText, Loader2, Lock, Mail, QrCode, UserPlus } from "lucide-react";
 import SupplierShell from "./SupplierShell";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 
@@ -54,21 +54,25 @@ export default function SupplierLogin() {
   };
 
   return (
-    <SupplierShell narrow>
+    <SupplierShell auth hero="Quotation requests, messages and gate passes from the university supply branch.">
       <section className="spl-card">
-        <h1 className="spl-title">Sign in</h1>
-        <p className="spl-lead">Quotation requests, messages and delivery details from the university supply branch.</p>
+        <h2 className="spl-auth-title">Welcome back</h2>
+        <p className="spl-auth-sub">Sign in with the email the supply branch has for your company.</p>
 
         {error && <div className={`spl-alert ${errorTone}`} role="alert">{error}</div>}
 
         <form className="spl-form" onSubmit={submit}>
           <label className="spl-field">
             <span>Email</span>
-            <input type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <div className="spl-input-icon">
+              <Mail size={18} aria-hidden="true" />
+              <input type="email" inputMode="email" autoComplete="username" placeholder="you@company.lk" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
           </label>
           <label className="spl-field">
             <span>Password</span>
-            <div className="spl-pass">
+            <div className="spl-pass spl-input-icon">
+              <Lock size={18} aria-hidden="true" />
               <input type={show ? "text" : "password"} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
               <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}>
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -83,15 +87,25 @@ export default function SupplierLogin() {
           </button>
         </form>
 
-        <div className="spl-after">
+        <p className="spl-auth-help">Forgot your password? Ask the supply branch to reset it.</p>
+
+        <div className="spl-auth-alt">
           {registrationOpen ? (
-            <p>New supplier? <Link to="/supplier/register">Register your company</Link></p>
+            <>
+              <span>New supplier?</span>
+              <Link to="/supplier/register" className="spl-btn ghost block"><UserPlus size={18} /> Register your company</Link>
+            </>
           ) : (
-            <p>Need a login? Contact the university supply branch.</p>
+            <span>Need a login? Contact the university supply branch.</span>
           )}
-          <p className="spl-muted">Forgot your password? Ask the supply branch to reset it.</p>
         </div>
       </section>
+
+      <ul className="spl-features" aria-label="What you can do here">
+        <li><span className="spl-feature-icon"><FileText size={20} /></span>Send quotations online</li>
+        <li><span className="spl-feature-icon"><QrCode size={20} /></span>Gate pass QR code</li>
+        <li><span className="spl-feature-icon"><Bell size={20} /></span>Alerts on your phone</li>
+      </ul>
     </SupplierShell>
   );
 }
