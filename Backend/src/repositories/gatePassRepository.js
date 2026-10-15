@@ -20,7 +20,8 @@ const PASS_JOINS = `
 const withVehicles = async (passes) => {
   if (!passes.length) return passes;
   const { rows } = await query(
-    `SELECT id, gate_pass_id, vehicle_number, vehicle_type, driver_name, driver_nic, driver_mobile, entered_at, exited_at
+    `SELECT id, gate_pass_id, vehicle_number, vehicle_type, driver_name, driver_nic, driver_mobile, entered_at, exited_at,
+            entered_gate, entered_guard, exited_gate, exited_guard
        FROM gate_pass_vehicles WHERE gate_pass_id = ANY($1::bigint[]) ORDER BY id`,
     [passes.map((p) => p.id)],
   );

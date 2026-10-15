@@ -29,6 +29,7 @@ const ALL_PERMISSIONS = [
   { key: "SUPPLIER_PORTAL", label: "Supplier Portal — supplier logins, messages, late quotations" },
   { key: "GATE_PASS_CREATE", label: "Gate Pass — create (waits for approval)" },
   { key: "GATE_PASS_APPROVE", label: "Gate Pass — approve and send to supplier" },
+  { key: "SECURITY_ACCOUNTS", label: "Security Gates — create gate logins for the security app" },
 ];
 
 

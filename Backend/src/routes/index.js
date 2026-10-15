@@ -20,6 +20,7 @@ import deliveryRoutes from "./deliveryRoutes.js";
 import setupRoutes from "./setupRoutes.js";
 import supplierPortalRoutes from "./supplierPortalRoutes.js";
 import gatePassRoutes from "./gatePassRoutes.js";
+import securityRoutes from "./securityRoutes.js";
   
 
 const router = Router();
@@ -54,5 +55,6 @@ router.use("/deliveries", deliveryRoutes);
 router.use("/setup", setupRoutes);
 router.use("/supplier-portal", supplierPortalRoutes);
 router.use("/gate-passes", gatePassRoutes);
+router.use("/security", securityRoutes);
 
 export default router;

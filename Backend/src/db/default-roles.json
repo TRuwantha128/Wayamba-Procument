@@ -32,7 +32,8 @@
       "MANAGE_BUDGETS",
       "SUPPLIER_PORTAL",
       "GATE_PASS_CREATE",
-      "GATE_PASS_APPROVE"
+      "GATE_PASS_APPROVE",
+      "SECURITY_ACCOUNTS"
     ],
     "is_active": true,
     "work_queue_type": "PROCUREMENT",

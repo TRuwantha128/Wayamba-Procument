@@ -1,0 +1,60 @@
+# Builds the gate security Android app (APK). Run it from GitHub: Actions → "Security gate app (Android)" → Run workflow.
+# The APK appears under the finished run, in "Artifacts". Setup steps: SecurityApp/README.md
+name: Security gate app (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "University server address, e.g. https://procurement.wyb.ac.lk (blank = repository variable SECURITY_APP_SERVER_URL or SUPPLIER_APP_SERVER_URL)"
+        required: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install packages
+        run: |
+          npm ci --prefix Frontend
+          npm ci --prefix SecurityApp
+
+      - name: Signing key (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > SecurityApp/android/release.jks
+            printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > SecurityApp/android/keystore.properties
+          fi
+
+      - name: Build the app
+        working-directory: SecurityApp
+        env:
+          SERVER_URL: ${{ inputs.server_url || vars.SECURITY_APP_SERVER_URL || vars.SUPPLIER_APP_SERVER_URL }}
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          npm run build:web
+          npx cap sync android
+          chmod +x android/gradlew
+          node scripts/build-apk.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wu-gate-security-android
+          path: SecurityApp/dist/*.apk
+          retention-days: 30

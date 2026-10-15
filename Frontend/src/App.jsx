@@ -59,6 +59,9 @@ import SupplierDelivery from "./pages/supplier/SupplierDelivery";
 import SupplierWork from "./pages/SupplierWork";
 import SupplierAccount from "./pages/supplier/SupplierAccount";
 import SupplierNotifications from "./pages/supplier/SupplierNotifications";
+import SecurityLogin from "./pages/security/SecurityLogin";
+import SecurityScan from "./pages/security/SecurityScan";
+import SecurityToday from "./pages/security/SecurityToday";
 
 
 function App() {
@@ -142,6 +145,11 @@ useEffect(() => {
         <Route path="/supplier/deliveries/:id" element={<SupplierDelivery />} />
         <Route path="/supplier/account" element={<SupplierAccount />} />
         <Route path="/supplier/notifications" element={<SupplierNotifications />} />
+
+        {/* ── Gate security app ── */}
+        <Route path="/security"       element={<SecurityScan />} />
+        <Route path="/security/login" element={<SecurityLogin />} />
+        <Route path="/security/today" element={<SecurityToday />} />
 
         {/* ── Authenticated user routes ── */}
         {user && user.must_change_password ? (

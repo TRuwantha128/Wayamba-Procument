@@ -17,6 +17,7 @@ import { migrateSupplierQuotations } from "./src/db/migration-supplier-quotation
 import { migrateGatePasses } from "./src/db/migration-gate-passes.js";
 import { migrateSupplierPush } from "./src/db/migration-supplier-push.js";
 import { migrateSupplierPermissions } from "./src/db/migration-supplier-permissions.js";
+import { migrateSecurityGates, migrateSecurityPermission } from "./src/db/migration-security-gates.js";
 import { supplierPushService } from "./src/services/supplierPushService.js";
 import { storageInfo } from "./src/utils/storage.js";
 import { migrateProcurementTrack } from "./src/db/migration-procurement-track.js";
@@ -130,6 +131,7 @@ const start = async () => {
   await migrateSupplierQuotations();
   await migrateGatePasses();
   await migrateSupplierPush();
+  await migrateSecurityGates();
   await supplierPushService.init();
   await migrateSpecializations();
   await migrateCommitteeDecisions();
@@ -139,6 +141,7 @@ const start = async () => {
   await migrateVoucherForms();
   await migrateDefaultRoles();
   await migrateSupplierPermissions();
+  await migrateSecurityPermission();
   await migrateDefaultItemCatalog();
 
   const runBudgetAutoReset = () =>
