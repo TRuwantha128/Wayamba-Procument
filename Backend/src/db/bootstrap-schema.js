@@ -13,6 +13,7 @@ const cleanDump = (sql) =>
     .split(/\r?\n/)
     .filter((line) => !line.startsWith("\\"))
     .filter((line) => !/^ALTER\s.+\sOWNER TO\s/i.test(line))
+    .filter((line) => !/^SET transaction_timeout\b/i.test(line))
     .join("\n");
 
 export const bootstrapSchema = async () => {
