@@ -43,6 +43,7 @@ import { Eye, ShieldCheck, Users, UserCog, Scale } from "lucide-react";
 import MemberDirectory from "../components/MemberDirectory";
 import SupplierDirectory from "../components/SupplierDirectory";
 import SupplierPortalPanel from "../components/SupplierPortalPanel";
+import SupplierMessagesPanel from "../components/SupplierMessagesPanel";
 import { confirmDeleteAccount } from "../utils/confirmDanger";
 import { RepeatOrderPanel, RepeatOrdersBoard } from "../components/RepeatOrder";
 import "../components/ProcurementPanels.css";
@@ -899,6 +900,12 @@ export default function SupplyBranchDashboard({ user }) {
           🔐 Supplier Portal
         </button>
         <button
+          className={`sb-tab ${activeTab === "supplier-messages" ? "sb-tab-active" : ""}`}
+          onClick={() => setActiveTab("supplier-messages")}
+        >
+          ✉️ Supplier Messages
+        </button>
+        <button
           className={`sb-tab ${activeTab === "assistants" ? "sb-tab-active" : ""}`}
           onClick={() => setActiveTab("assistants")}
         >
@@ -1304,6 +1311,10 @@ export default function SupplyBranchDashboard({ user }) {
 
       {activeTab === "supplier-portal" && (
         <SupplierPortalPanel categories={supplierCategories.names} />
+      )}
+
+      {activeTab === "supplier-messages" && (
+        <SupplierMessagesPanel categories={supplierCategories.names} />
       )}
 
       {/* ════════════════════ MANAGE ASSISTANTS TAB ════════════════════ */}

@@ -161,7 +161,7 @@ export const supplierRepository = {
          FROM pg_constraint c
          JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
         WHERE c.contype = 'f' AND c.confrelid = 'suppliers'::regclass
-          AND c.conrelid::regclass::text <> 'supplier_accounts'`,
+          AND c.conrelid::regclass::text NOT IN ('supplier_accounts', 'supplier_message_recipients', 'supplier_message_replies')`,
     );
     let total = 0;
     for (const r of refs) {

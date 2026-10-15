@@ -43,6 +43,11 @@ export const supplierPortal = {
   me: () => supplierApi.get("/supplier-portal/me"),
   updateContact: (data) => supplierApi.put("/supplier-portal/me", data),
   changePassword: (data) => supplierApi.post("/supplier-portal/change-password", data),
+  messages: () => supplierApi.get("/supplier-portal/messages"),
+  messageSummary: () => supplierApi.get("/supplier-portal/messages/summary"),
+  message: (id) => supplierApi.get(`/supplier-portal/messages/${id}`),
+  reply: (id, formData) => supplierApi.post(`/supplier-portal/messages/${id}/replies`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  file: (fileId, download) => supplierApi.get(`/supplier-portal/message-files/${fileId}${download ? "?download=1" : ""}`, { responseType: "blob" }),
 };
 
 export const supplierPortalAdmin = {
@@ -54,4 +59,34 @@ export const supplierPortalAdmin = {
   enable: (accountId) => api.post(`/supplier-portal/manage/logins/${accountId}/enable`),
   approve: (accountId, data) => api.post(`/supplier-portal/manage/registrations/${accountId}/approve`, data),
   reject: (accountId, reason) => api.post(`/supplier-portal/manage/registrations/${accountId}/reject`, { reason }),
+  messages: () => api.get("/supplier-portal/manage/messages"),
+  message: (id) => api.get(`/supplier-portal/manage/messages/${id}`),
+  sendMessage: (formData) => api.post("/supplier-portal/manage/messages", formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  file: (fileId, download) => api.get(`/supplier-portal/manage/message-files/${fileId}${download ? "?download=1" : ""}`, { responseType: "blob" }),
+  suppliers: () => api.get("/suppliers"),
+};
+
+// Opens a downloaded file (blob response) in a new tab, or saves it.
+export const openBlobFile = async (request, name, download) => {
+  const res = await request;
+  const url = URL.createObjectURL(res.data);
+  if (download) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name || "file";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } else {
+    window.open(url, "_blank", "noopener");
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+
+export const blobErrorMessage = async (err, fallback) => {
+  const data = err?.response?.data;
+  if (data instanceof Blob) {
+    try { return JSON.parse(await data.text()).message || fallback; } catch { return fallback; }
+  }
+  return data?.message || fallback;
 };

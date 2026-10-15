@@ -50,6 +50,8 @@ import FirstRunSetup from "./pages/FirstRunSetup";
 import SupplierLogin from "./pages/supplier/SupplierLogin";
 import SupplierRegister from "./pages/supplier/SupplierRegister";
 import SupplierHome from "./pages/supplier/SupplierHome";
+import SupplierMessages from "./pages/supplier/SupplierMessages";
+import SupplierMessage from "./pages/supplier/SupplierMessage";
 
 
 function App() {
@@ -125,6 +127,8 @@ useEffect(() => {
         <Route path="/supplier"          element={<SupplierHome />} />
         <Route path="/supplier/login"    element={<SupplierLogin />} />
         <Route path="/supplier/register" element={<SupplierRegister />} />
+        <Route path="/supplier/messages" element={<SupplierMessages />} />
+        <Route path="/supplier/messages/:id" element={<SupplierMessage />} />
 
         {/* ── Authenticated user routes ── */}
         {user && user.must_change_password ? (

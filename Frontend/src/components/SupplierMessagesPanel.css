@@ -1,0 +1,102 @@
+.smg-wrap .md-card { overflow: visible; }
+
+.smg-list-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.95rem 1.25rem; border-bottom: 1px solid var(--line); }
+.smg-list-head h3 { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 15px; color: var(--ink); }
+.smg-unread { font-size: 12px; font-weight: 700; color: var(--a-tx); background: var(--a-bg); border: 1px solid var(--a-bd); padding: 2px 10px; border-radius: 999px; }
+
+.smg-row { cursor: pointer; }
+.smg-row:hover td, .smg-row:focus-visible td { background: var(--b-bg); }
+.smg-row:focus-visible { outline: 2px solid var(--b); outline-offset: -2px; }
+.smg-row.has-new .smg-subject { color: var(--b-tx); }
+.smg-subject { color: var(--ink); }
+.smg-clip { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-size: 12px; color: var(--s); }
+.smg-read { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.smg-bar { width: 70px; height: 6px; border-radius: 999px; background: var(--s-bd); overflow: hidden; }
+.smg-bar span { display: block; height: 100%; background: var(--g); border-radius: 999px; }
+
+.smg-compose .smg-body { padding: 1.1rem 1.25rem; display: flex; flex-direction: column; gap: 1.1rem; }
+.smg-step { display: flex; flex-direction: column; gap: 0.5rem; }
+.smg-label { font-size: 13px; font-weight: 700; color: var(--ink); }
+.smg-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.smg-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-height: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--s-tx);
+  text-align: left;
+  cursor: pointer;
+}
+.smg-choice:hover { background: var(--soft); border-color: #cbd5e1; }
+.smg-choice strong { display: block; font-size: 14px; color: var(--ink); }
+.smg-choice small { display: block; font-size: 12px; color: var(--s); font-weight: 500; margin-top: 2px; }
+.smg-choice.on { border-color: var(--b); background: var(--b-bg); color: var(--b-tx); }
+.smg-choice.on:hover { background: var(--b-bg); border-color: var(--b); }
+.smg-cat { max-width: 360px; }
+
+.smg-picker { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.smg-picker-bar { display: flex; gap: 0.5rem; align-items: center; padding: 0.6rem; background: var(--soft); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.smg-picker-bar .md-search { flex: 1; min-width: 200px; }
+.smg-mini { padding: 0.4rem 0.75rem; font-size: 13px; min-height: 0; }
+.smg-pick-list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.smg-pick-list li + li { border-top: 1px solid var(--line); }
+.smg-pick-list label { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.8rem; cursor: pointer; }
+.smg-pick-list label.on { background: var(--b-bg); }
+.smg-pick-list input { width: 16px; height: 16px; accent-color: var(--b); flex-shrink: 0; }
+.smg-pick-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.smg-pick-name strong { font-size: 14px; color: var(--ink); }
+.smg-pick-name small { font-size: 12px; color: var(--s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smg-login { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--g-tx); background: var(--g-bg); border: 1px solid var(--g-bd); padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.smg-none { padding: 0.8rem; }
+.smg-reach { margin: 0; font-size: 13px; color: var(--s-tx); }
+
+.smg-text { height: auto !important; min-height: 150px; padding: 0.7rem 0.85rem !important; resize: vertical; font-family: inherit; line-height: 1.5; }
+
+.smg-drop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--s-tx);
+  font-size: 13px;
+}
+.smg-drop small { color: var(--s); margin-left: auto; }
+.smg-files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.smg-files li { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.4rem 0.35rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.smg-files li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.smg-files li small { color: var(--s); }
+
+.smg-detail { display: flex; flex-direction: column; gap: 1rem; }
+.smg-back { align-self: flex-start; }
+.smg-letter { padding: 1.25rem 1.4rem; }
+.smg-letter h3 { margin: 0; font-size: 19px; color: var(--ink); }
+.smg-letter > .md-muted { margin: 0.3rem 0 1rem; }
+.smg-letter-body { white-space: pre-wrap; line-height: 1.6; color: var(--ink-2); font-size: 14.5px; max-width: 75ch; }
+.smg-file-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.smg-file { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.35rem 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 13px; max-width: 100%; }
+.smg-file-name { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.smg-file small { color: var(--s); }
+
+.smg-replies { list-style: none; margin: 0; padding: 0; }
+.smg-replies li { padding: 1rem 1.25rem; border-top: 1px solid var(--line); }
+.smg-replies li:first-child { border-top: none; }
+.smg-reply-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.smg-reply-head strong { color: var(--ink); }
+.smg-reply-body { margin-top: 0.35rem; white-space: pre-wrap; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+.smg-replies .smg-file-list { margin-top: 0.6rem; }
+
+.smg-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--g-tx); font-size: 13px; }
+.smg-bad { color: var(--r-tx); font-weight: 600; font-size: 13px; cursor: help; }
+
+@media (max-width: 760px) {
+  .smg-choices { grid-template-columns: 1fr; }
+  .smg-drop small { margin-left: 0; width: 100%; }
+}

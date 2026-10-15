@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { FileText, MessageSquare, Truck, LogOut, Loader2, KeyRound, Check } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { FileText, Truck, Loader2, KeyRound, Check, Paperclip, ChevronRight } from "lucide-react";
 import SupplierShell from "./SupplierShell";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 
 const UPCOMING = [
   { icon: FileText, title: "Quotation requests", text: "Read the university's quotation letters and send your prices before the deadline." },
-  { icon: MessageSquare, title: "Messages and documents", text: "Notices and documents from the supply branch, in one place." },
   { icon: Truck, title: "Gate passes and deliveries", text: "Your gate pass QR for the security gate, then upload the invoice and delivery photos." },
 ];
+
+const shortDate = (d) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 function PasswordForm({ forced, onDone }) {
   const [current, setCurrent] = useState("");
@@ -69,6 +70,7 @@ export default function SupplierHome() {
   const [contactMsg, setContactMsg] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordSaved, setPasswordSaved] = useState(false);
+  const [inbox, setInbox] = useState(null);
 
   const apply = (d) => {
     setData(d);
@@ -93,10 +95,11 @@ export default function SupplierHome() {
     load();
   }, []);
 
-  const signOut = () => {
-    supplierSession.clear();
-    navigate("/supplier/login", { replace: true });
-  };
+  useEffect(() => {
+    if (data && !data.account.must_change_password) {
+      supplierPortal.messages().then((r) => setInbox(r.data)).catch(() => setInbox([]));
+    }
+  }, [data]);
 
   const saveContact = async (e) => {
     e.preventDefault();
@@ -113,15 +116,9 @@ export default function SupplierHome() {
     }
   };
 
-  const actions = (
-    <button type="button" className="spl-signout" onClick={signOut}>
-      <LogOut size={16} /> <span>Sign out</span>
-    </button>
-  );
-
   if (!data) {
     return (
-      <SupplierShell actions={actions}>
+      <SupplierShell signedIn minimal>
         {error ? <div className="spl-alert error">{error}</div> : <p className="spl-loading"><Loader2 size={18} className="spl-spin" /> Loading…</p>}
       </SupplierShell>
     );
@@ -131,7 +128,7 @@ export default function SupplierHome() {
 
   if (account.must_change_password) {
     return (
-      <SupplierShell actions={actions} narrow>
+      <SupplierShell signedIn minimal narrow>
         <section className="spl-card">
           <h1 className="spl-title">Choose your password</h1>
           <p className="spl-lead">You signed in with a temporary password. Choose your own password to continue.</p>
@@ -142,15 +139,42 @@ export default function SupplierHome() {
   }
 
   return (
-    <SupplierShell actions={actions}>
+    <SupplierShell signedIn>
       <section className="spl-welcome">
         <h1>{supplier?.name || account.company_name}</h1>
         <p>Signed in as {account.email}</p>
       </section>
 
       <div className="spl-grid">
+        <div className="spl-stack">
         <section className="spl-card">
-          <h2 className="spl-h2">What you will do here</h2>
+          <div className="spl-card-head">
+            <h2 className="spl-h2">Messages</h2>
+            <Link to="/supplier/messages" className="spl-link">See all <ChevronRight size={16} /></Link>
+          </div>
+          {!inbox ? (
+            <p className="spl-loading"><Loader2 size={16} className="spl-spin" /> Loading…</p>
+          ) : inbox.length === 0 ? (
+            <p className="spl-muted">No messages yet. Notices and documents from the supply branch will appear here.</p>
+          ) : (
+            <ul className="spl-inbox compact">
+              {inbox.slice(0, 3).map((m) => (
+                <li key={m.id}>
+                  <Link to={`/supplier/messages/${m.id}`} className={m.read_at ? "" : "unread"}>
+                    <span className="spl-inbox-top">
+                      <strong>{m.subject}</strong>
+                      <time>{shortDate(m.created_at)}</time>
+                    </span>
+                    <span className="spl-inbox-preview">{m.files > 0 && <Paperclip size={13} />} {m.preview}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="spl-card">
+          <h2 className="spl-h2">Coming to this portal</h2>
           <ul className="spl-upcoming">
             {UPCOMING.map(({ icon: Icon, title, text }) => (
               <li key={title}>
@@ -164,7 +188,9 @@ export default function SupplierHome() {
             ))}
           </ul>
         </section>
+        </div>
 
+        <div className="spl-stack">
         <section className="spl-card">
           <h2 className="spl-h2">Your company</h2>
           <dl className="spl-facts">
@@ -211,6 +237,7 @@ export default function SupplierHome() {
             </button>
           )}
         </section>
+        </div>
       </div>
     </SupplierShell>
   );

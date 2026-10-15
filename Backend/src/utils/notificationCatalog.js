@@ -32,6 +32,7 @@ export const NOTIFICATION_EVENTS = {
   REQUEST_COMPLETED:               { category: C.DELIVERY,      entity: "REQUEST", areas: ["myRequest"] },
 
   SUPPLIER_REGISTRATION_SUBMITTED: { category: C.PROCUREMENT,   entity: null,      areas: ["supplyBranch"], priority: "high" },
+  SUPPLIER_MESSAGE_REPLY:          { category: C.PROCUREMENT,   entity: null,      areas: ["supplyBranch"], priority: "high" },
   JOB_NUMBER_GENERATED:            { category: C.PROCUREMENT,   entity: "JOB",     areas: ["myRequestsInJob", "supplyBranch"] },
   PROCUREMENT_SCHEDULE_SENT_TO_TEC:{ category: C.TEC,           entity: "JOB",     areas: ["tec"], priority: "high" },
   TEC_SCHEDULE_RECEIVED:           { category: C.TEC,           entity: "JOB",     areas: ["tec"], priority: "high" },
