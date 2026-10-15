@@ -239,6 +239,8 @@ if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
       .filter((l) => path.startsWith(`${l.to}/`))
       .sort((a, b) => b.to.length - a.to.length)[0];
     if (parent) return parent.to;
+    const from = location.state?.from;
+    if (from && links.some((l) => l.to === from)) return from;
     const alias = SECTION_ALIASES.find(([re]) => re.test(path));
     if (!alias) return null;
     const owner = alias[1].find((to) => links.some((l) => l.to === to));

@@ -440,7 +440,7 @@ export default function Dashboard({ user, forceEndpoint }) {
                             : `Rs. ${req.estimated_cost}`}
                         </td>
                         <td>
-                          <Link to={`/request/${req.id}`} className="btn btn-sm btn-secondary">
+                          <Link to={`/request/${req.id}`} state={{ from: isMyRequestsView ? "/my-requests" : "/dashboard" }} className="btn btn-sm btn-secondary">
                             <Eye size={15} />
                           </Link>
                         </td>
