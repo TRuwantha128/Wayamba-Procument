@@ -7,8 +7,8 @@ const has = (user, ...perms) => {
 
 const isSupply = (user) => has(user, "VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS");
 
-// Supplier work tabs: inside the supply branch page for supply branch, otherwise the "Supplier Work" page.
-const supplierWorkBase = (user) => (isSupply(user) ? "/supply-branch" : "/supplier-work");
+// Supplier portal, supplier messages and gate pass approvals live on the "Supplier Work" page.
+const supplierWorkBase = () => "/supplier-work";
 
 const hasWorkQueue = (user) =>
   has(user, "APPROVE_REQUESTS", "MANAGE_SPECIFICATIONS", "MANAGE_DELIVERY") || isSupply(user);
