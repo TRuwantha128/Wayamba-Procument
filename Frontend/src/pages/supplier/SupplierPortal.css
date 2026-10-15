@@ -519,7 +519,7 @@
     bottom: 0;
     z-index: 50;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 0;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     background: #fff;
@@ -538,6 +538,7 @@
   }
   .spl-nav a.active { box-shadow: none; background: #f1f4f9; }
   .spl-nav-icon { display: block; }
+  .spl-nav ~ .spl-signout { display: none; }
   .spl-nav .spl-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; height: 18px; font-size: 11px; }
 }
 
@@ -559,3 +560,32 @@
 .spl-app-icon.on { background: var(--spl-ok-bg); color: var(--spl-ok); border-color: #a7f3d0; }
 .spl-app-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .spl-inline-icon { vertical-align: -2px; }
+
+/* Quotation letter on the request page */
+.spl-q-letter {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px;
+  border: 1px solid var(--spl-line); border-radius: 10px; background: #fff; color: var(--spl-ink); font-weight: 600;
+}
+.spl-q-letter span { flex: 1; }
+
+/* Home reminder: install the app / turn on alerts */
+.spl-app-prompt {
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start;
+  margin: 0 0 16px; padding: 14px 14px 14px 16px; background: #fff; border: 1px solid var(--spl-line);
+  border-left: 4px solid var(--spl-gold); border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 33, 61, 0.04);
+}
+.spl-app-prompt-body strong { color: var(--spl-ink); }
+.spl-app-prompt-body p { margin: 2px 0 10px; font-size: 14px; color: var(--spl-muted); line-height: 1.5; }
+.spl-app-prompt-body p:last-child { margin-bottom: 0; }
+.spl-app-prompt-body b { color: var(--spl-text); font-weight: 600; }
+.spl-app-prompt-error { color: var(--spl-err) !important; }
+button.spl-app-prompt-close {
+  min-height: 0; width: 32px; height: 32px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--spl-muted); cursor: pointer;
+}
+button.spl-app-prompt-close:hover { background: #f1f4f9; color: var(--spl-ink); }
+
+.spl-account-signout { margin-top: 0; }
+@media (max-width: 360px) {
+  .spl-nav a { font-size: 11px; }
+}

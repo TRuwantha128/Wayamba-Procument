@@ -52,6 +52,7 @@ export const supplierPortal = {
   quotation: (jobId) => supplierApi.get(`/supplier-portal/quotations/${jobId}`),
   submitQuotation: (jobId, formData) => supplierApi.post(`/supplier-portal/quotations/${jobId}`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
   deleteQuotationDocument: (jobId, docId) => supplierApi.delete(`/supplier-portal/quotations/${jobId}/documents/${docId}`),
+  quotationLetter: (jobId, download) => supplierApi.get(`/supplier-portal/quotations/${jobId}/letter${download ? "?download=1" : ""}`, { responseType: "blob" }),
   quotationFile: (docId, download) => supplierApi.get(`/supplier-portal/quotation-files/${docId}${download ? "?download=1" : ""}`, { responseType: "blob" }),
   gatePasses: () => supplierApi.get("/supplier-portal/gate-passes"),
   gatePass: (id) => supplierApi.get(`/supplier-portal/gate-passes/${id}`),
@@ -71,6 +72,7 @@ export const supplierPortalAdmin = {
   message: (id) => api.get(`/supplier-portal/manage/messages/${id}`),
   sendMessage: (formData) => api.post("/supplier-portal/manage/messages", formData, { headers: { "Content-Type": "multipart/form-data" } }),
   file: (fileId, download) => api.get(`/supplier-portal/manage/message-files/${fileId}${download ? "?download=1" : ""}`, { responseType: "blob" }),
+  quotationLetter: (jobId, supplierId) => api.get(`/supplier-portal/manage/quotations/${jobId}/suppliers/${supplierId}/letter`, { responseType: "blob" }),
   suppliers: () => api.get("/suppliers"),
 };
 

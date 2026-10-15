@@ -20,6 +20,68 @@ const TERMS_HTML = [
   "University of Wayamba VAT No. 4091-57602-2525. <em><u>Please indicate your VAT Number in your quotation</u></em>. <strong>Declaration of VAT registration number is a mandatory requirement for determination of tenders and any tendered who do not declare his/her VAT registration number will be liable for rejection of the tender. If any Tender is not registered for VAT he/she should indicate the net value of the tender. Under these category tenderers should obtain a letter from the Commissioner of Inland Revenue Department, certifying that the Company has not been registered for VAT should be attached to the tender.</strong>",
 ];
 
+// A letter as a PDF file: each page of the letter is drawn to an image and put on an A4 page.
+const CAPTURE_CSS = `
+  html, body { background: #fff !important; }
+  body { padding: 0 !important; }
+  .page { margin: 0 !important; box-shadow: none !important; }
+`;
+
+const fileSafe = (s) => String(s || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 80);
+
+const saveBlob = (blob, name) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+
+const loadLogoDataUrl = () =>
+  new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext("2d").drawImage(img, 0, 0);
+      resolve(canvas.toDataURL("image/jpeg"));
+    };
+    img.onerror = () => resolve(null);
+    img.src = universityLogo;
+  });
+
+const htmlToPdf = async (html) => {
+  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;left:-10000px;top:0;width:900px;height:1300px;border:0;";
+  document.body.appendChild(frame);
+  try {
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    await new Promise((r) => setTimeout(r, 60));
+    if (doc.fonts?.ready) await doc.fonts.ready;
+    await Promise.all([...doc.images].map((img) => (img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; }))));
+    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+    const pages = [...doc.querySelectorAll(".page")];
+    for (let i = 0; i < pages.length; i++) {
+      const canvas = await html2canvas(pages[i], { scale: 2, backgroundColor: "#ffffff", logging: false, windowWidth: 900 });
+      if (i > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 210, 297);
+    }
+    return pdf.output("blob");
+  } finally {
+    frame.remove();
+  }
+};
+
 export default function QuotationLetterStage({ selectedJob, selectedSupplierIds, suppliers, onSent }) {
   const [showPreview, setShowPreview] = useState(false);
   const [letterData, setLetterData] = useState({
@@ -32,6 +94,8 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
   );
   const [sendingEmail, setSendingEmail] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [previewId, setPreviewId] = useState(null);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -170,11 +234,11 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     }
   `;
 
-  const buildLetterHTML = (logoSrc) => {
+  const buildLetterHTML = (logoSrc, onlySupplier) => {
     const items = selectedJob.items || [];
     const itemNames = items.map(i => i.item_name).join(", ") || "ITEMS";
     const selectedSuppliersList = getSelectedSuppliers();
-    const recipients = selectedSuppliersList.length ? selectedSuppliersList : [null];
+    const recipients = onlySupplier ? [onlySupplier] : selectedSuppliersList.length ? selectedSuppliersList : [null];
     const termsHtml = TERMS_HTML.map((t, i) => `<tr><td class="n">${i + 1})</td><td>${t}</td></tr>`).join("");
     const dots = "……………………………….";
 
@@ -246,37 +310,107 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     return recipients.map(letter).join("");
   };
 
-  const buildLetterDocument = (logoSrc) => `<!DOCTYPE html><html><head><meta charset="utf-8"/>
-      <title>Quotation Request — ${selectedJob.job_number}</title>
-      <style>${getPrintStyles()}</style>
-    </head><body>${buildLetterHTML(logoSrc)}</body></html>`;
+  const letterFileName = (s) => `Quotation request ${fileSafe(selectedJob.job_number)}${s ? ` - ${fileSafe(s.name)}` : ""}.pdf`;
+
+  const buildLetterDocument = (logoSrc, onlySupplier, extraCss = "") => `<!DOCTYPE html><html><head><meta charset="utf-8"/>
+      <title>${onlySupplier ? letterFileName(onlySupplier).replace(/\.pdf$/, "") : `Quotation Request — ${selectedJob.job_number}`}</title>
+      <style>${getPrintStyles()}${extraCss}</style>
+    </head><body>${buildLetterHTML(logoSrc, onlySupplier)}</body></html>`;
+
+  // One PDF per supplier, each with that supplier's name and address.
+  const makeLetterPdfs = async () => {
+    const logo = await loadLogoDataUrl();
+    const list = getSelectedSuppliers();
+    const used = new Set();
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      setProgress(`Preparing letter ${i + 1} of ${list.length}…`);
+      let name = letterFileName(list[i]);
+      if (used.has(name)) name = name.replace(/\.pdf$/, ` (${list[i].id}).pdf`);
+      used.add(name);
+      out.push({ supplier: list[i], name, blob: await htmlToPdf(buildLetterDocument(logo, list[i], CAPTURE_CSS)) });
+    }
+    setProgress("");
+    return out;
+  };
+
+  const downloadLetters = async (pdfs) => {
+    if (pdfs.length === 1) {
+      saveBlob(pdfs[0].blob, pdfs[0].name);
+      return;
+    }
+    const { default: JSZip } = await import("jszip");
+    const zip = new JSZip();
+    pdfs.forEach((p) => zip.file(p.name, p.blob));
+    saveBlob(await zip.generateAsync({ type: "blob" }), `Quotation letters ${fileSafe(selectedJob.job_number)}.zip`);
+  };
+
+  const handleDownloadAll = async () => {
+    setGenerating(true);
+    setError("");
+    try {
+      await downloadLetters(await makeLetterPdfs());
+    } catch {
+      setError("The letters could not be made as PDF files. Use Print / Save PDF instead.");
+    } finally {
+      setProgress("");
+      setGenerating(false);
+    }
+  };
+
+  const previewSupplier = () => {
+    const list = getSelectedSuppliers();
+    return list.find((s) => s.id === previewId) || list[0] || null;
+  };
 
   const handlePrintPDF = () => {
     setGenerating(true);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      canvas.getContext("2d").drawImage(img, 0, 0);
-      openPrint(canvas.toDataURL("image/jpeg"));
-    };
-    img.onerror = () => openPrint(null);
-    img.src = universityLogo;
+    loadLogoDataUrl().then((logo) => openPrint(logo, previewSupplier()));
   };
 
-  const openPrint = (logoDataUrl) => {
+  const openPrint = (logoDataUrl, onlySupplier) => {
     const printWindow = window.open("", "_blank", "width=960,height=800");
     if (!printWindow) {
       dialog.alert("Pop-up blocked. Please allow pop-ups for this site and try again.");
       setGenerating(false);
       return;
     }
-    printWindow.document.write(buildLetterDocument(logoDataUrl));
+    printWindow.document.write(buildLetterDocument(logoDataUrl, onlySupplier));
     printWindow.document.close();
     printWindow.focus();
     setTimeout(() => { printWindow.print(); setGenerating(false); }, 600);
+  };
+
+  // Sends the request with each supplier's own letter PDF (emailed to that supplier
+  // and shown in their supplier portal). Returns the PDFs, or [] if they could not be made.
+  const sendLetters = async () => {
+    await api.post(`/procurement/jobs/${selectedJob.id}/select-suppliers`, {
+      supplierIds: selectedSupplierIds,
+    });
+
+    let pdfs = [];
+    try {
+      pdfs = await makeLetterPdfs();
+    } catch {
+      pdfs = [];
+      setProgress("");
+    }
+
+    setProgress("Sending…");
+    const form = new FormData();
+    form.append("submissionDeadline", letterData.quotationDeadline);
+    form.append("requestedDeliveryDate", letterData.requestedDeliveryDate || "");
+    form.append("additionalNotes", letterData.additionalNotes || "");
+    form.append("supplierIds", JSON.stringify(emailRecipients.map(s => s.id)));
+    pdfs.forEach((p) => form.append(`letter_${p.supplier.id}`, p.blob, p.name));
+    try {
+      await api.post(`/procurement/jobs/${selectedJob.id}/generate-letters`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+    } finally {
+      setProgress("");
+    }
+    return pdfs;
   };
 
   const handleSendEmails = async () => {
@@ -288,16 +422,7 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     setSendingEmail(true);
     setError("");
     try {
-      await api.post(`/procurement/jobs/${selectedJob.id}/select-suppliers`, {
-        supplierIds: selectedSupplierIds,
-      });
-
-      await api.post(`/procurement/jobs/${selectedJob.id}/generate-letters`, {
-        submissionDeadline: letterData.quotationDeadline,
-        requestedDeliveryDate: letterData.requestedDeliveryDate,
-        additionalNotes: letterData.additionalNotes,
-        supplierIds: emailRecipients.map(s => s.id),
-      });
+      await sendLetters();
 
       setSuccess(`Quotation letters sent to ${emailRecipients.length} supplier(s)`);
       setShowPreview(false);
@@ -328,28 +453,11 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
     setSendingEmail(true);
     setError("");
     try {
-      await api.post(`/procurement/jobs/${selectedJob.id}/select-suppliers`, {
-        supplierIds: selectedSupplierIds,
-      });
+      const pdfs = await sendLetters();
 
-      await api.post(`/procurement/jobs/${selectedJob.id}/generate-letters`, {
-        submissionDeadline: letterData.quotationDeadline,
-        requestedDeliveryDate: letterData.requestedDeliveryDate,
-        additionalNotes: letterData.additionalNotes,
-        supplierIds: emailRecipients.map(s => s.id),
-      });
-
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        canvas.getContext("2d").drawImage(img, 0, 0);
-        openPrint(canvas.toDataURL("image/jpeg"));
-      };
-      img.onerror = () => openPrint(null);
-      img.src = universityLogo;
+      // The officer gets a separate letter file for each supplier.
+      if (pdfs.length) await downloadLetters(pdfs).catch(() => {});
+      else openPrint(await loadLogoDataUrl());
 
       setTimeout(() => {
         if (onSent) onSent(emailRecipients.length);
@@ -414,7 +522,7 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
             onClick={handleSubmit}
             disabled={sendingEmail || !letterData.quotationDeadline}
           >
-            {sendingEmail ? "Submitting..." : "✉️ Submit & Send to Suppliers"}
+            {sendingEmail ? (progress || "Submitting...") : "✉️ Submit & Send to Suppliers"}
           </button>
         </div>
       </div>
@@ -429,24 +537,46 @@ export default function QuotationLetterStage({ selectedJob, selectedSupplierIds,
                 <span className="ql-modal-ref">{selectedJob.job_number}</span>
               </div>
               <div className="ql-modal-topbar-right">
-                <button className="ql-modal-print-btn" onClick={handlePrintPDF} disabled={generating}>
-                  {generating ? "⏳ Opening..." : "🖨️ Print / Save PDF"}
+                <button className="ql-modal-print-btn" onClick={handlePrintPDF} disabled={generating || sendingEmail}>
+                  {generating && !progress ? "⏳ Opening..." : "🖨️ Print / Save PDF"}
                 </button>
+                {emailRecipients.length > 1 && (
+                  <button className="ql-modal-print-btn" onClick={handleDownloadAll} disabled={generating || sendingEmail}>
+                    {generating && progress ? `⏳ ${progress}` : `⬇️ Download ${emailRecipients.length} letters`}
+                  </button>
+                )}
                 <button
                   className="ql-modal-send-btn"
                   onClick={handleSendEmails}
                   disabled={sendingEmail || emailRecipients.length === 0}
                 >
-                  {sendingEmail ? "Sending..." : `✉️ Send to ${emailRecipients.length} Supplier(s)`}
+                  {sendingEmail ? (progress || "Sending...") : `✉️ Send to ${emailRecipients.length} Supplier(s)`}
                 </button>
                 <button className="ql-modal-close-btn" onClick={() => setShowPreview(false)} title="Close (Esc)">✕</button>
               </div>
             </div>
 
+            {emailRecipients.length > 1 && (
+              <div className="ql-letter-tabs" role="tablist" aria-label="Letter for supplier">
+                {emailRecipients.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={previewSupplier()?.id === s.id}
+                    className={`ql-letter-tab ${previewSupplier()?.id === s.id ? "active" : ""}`}
+                    onClick={() => setPreviewId(s.id)}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="ql-modal-body" style={{ padding: 0 }}>
               <iframe
                 title="Quotation letter preview"
-                srcDoc={buildLetterDocument(universityLogo)}
+                srcDoc={buildLetterDocument(universityLogo, previewSupplier())}
                 style={{ width: "100%", height: "100%", border: 0, display: "block" }}
               />
             </div>

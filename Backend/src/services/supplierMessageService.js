@@ -10,8 +10,8 @@ import { removeStoredFile } from "../utils/storage.js";
 
 const hasPerm = (user, p) => (user?.permissions || []).map((x) => x.toUpperCase()).includes(p);
 const assertSupplyBranch = (user) => {
-  if (!(hasPerm(user, "VIEW_PROCUREMENT") || hasPerm(user, "MANAGE_QUOTATIONS") || hasPerm(user, "MANAGE_SUPPLIERS"))) {
-    throw new ApiError(403, "Only supply branch can send messages to suppliers");
+  if (!hasPerm(user, "SUPPLIER_PORTAL")) {
+    throw new ApiError(403, "You don't have the Supplier Portal permission");
   }
 };
 
@@ -170,7 +170,7 @@ export const supplierMessageService = {
       const original = await repo.findMessage(id);
       const supplierName = account.supplier_name || account.company_name || "A supplier";
       let notify = original?.sent_by ? [original.sent_by] : [];
-      if (!notify.length) notify = (await userRepository.findByPermission("MANAGE_SUPPLIERS")).map((u) => u.id);
+      if (!notify.length) notify = (await userRepository.findByPermission("SUPPLIER_PORTAL")).map((u) => u.id);
       await notificationService.notifyUsers(notify, {
         eventType: "SUPPLIER_MESSAGE_REPLY",
         subject: `${supplierName} replied: ${original?.subject || "message"}`,

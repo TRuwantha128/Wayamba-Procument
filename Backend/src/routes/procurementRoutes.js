@@ -10,6 +10,24 @@ import { uploadDir as storageUploadDir, persistUploads } from "../utils/storage.
 
 const uploadDir = storageUploadDir("quotations");
 
+// Each supplier's quotation letter (PDF made in the browser), field name letter_<supplierId>.
+const letterMulter = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, storageUploadDir("quotation-letters")),
+    filename: (_req, _file, cb) => cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}.pdf`),
+  }),
+  fileFilter: (_req, file, cb) =>
+    /^letter_\d+$/.test(file.fieldname) && file.mimetype === "application/pdf"
+      ? cb(null, true)
+      : cb(Object.assign(new Error("Quotation letters must be PDF files"), { status: 400 }), false),
+  limits: { fileSize: 15 * 1024 * 1024, files: 60 },
+});
+const letterUpload = (req, res, next) =>
+  letterMulter.any()(req, res, (err) => {
+    if (err) return res.status(400).json({ message: err.code === "LIMIT_FILE_SIZE" ? "A letter file is too large" : err.message || "Upload failed" });
+    return persistUploads(req, res, next);
+  });
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
   filename: (_req, file, cb) => {
@@ -50,7 +68,7 @@ router.post("/jobs/:jobId/assign-clerk", procurementController.assignClerk);
 router.post("/jobs/:jobId/set-method", procurementController.setMethod);
 router.post("/jobs/:jobId/select-category", procurementController.selectCategory);
 router.post("/jobs/:jobId/select-suppliers", procurementController.selectSuppliers);
-router.post("/jobs/:jobId/generate-letters", procurementController.generateLetters);
+router.post("/jobs/:jobId/generate-letters", letterUpload, procurementController.generateLetters);
 router.post("/generate-purchase-request", procurementController.generatePurchaseRequest);
 router.get("/clerks", procurementController.listClerks);
 

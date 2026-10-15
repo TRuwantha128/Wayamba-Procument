@@ -1,10 +1,82 @@
 import { useEffect, useState } from "react";
-import { Bell, BellOff, BellRing, Download, Loader2, Share, Smartphone } from "lucide-react";
+import { Bell, BellOff, BellRing, Download, Loader2, Share, Smartphone, X } from "lucide-react";
 import { supplierApi } from "../../api/supplierPortalEndpoints";
 import {
   isNativeApp, isIos, isStandalone, canPromptInstall, onInstallChange, promptInstall,
   pushStatus, turnOnPush, turnOffPush, testPush,
 } from "./supplierApp";
+
+const PROMPT_HIDDEN = "supplierAppPromptHidden";
+const isPhone = () => isIos() || /android/i.test(navigator.userAgent);
+
+// Small reminder on Home: install the app, then turn on alerts. "Not now" hides it on this device.
+export function SupplierAppPrompt() {
+  const native = isNativeApp();
+  const installed = native || isStandalone();
+  const [canInstall, setCanInstall] = useState(canPromptInstall());
+  const [status, setStatus] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [hidden, setHidden] = useState(() => {
+    try { return localStorage.getItem(PROMPT_HIDDEN) === "1"; } catch { return false; }
+  });
+
+  useEffect(() => {
+    if (!native && !window.isSecureContext) setStatus("needs-https");
+    else pushStatus().then(setStatus).catch(() => setStatus("unsupported"));
+    return onInstallChange(setCanInstall);
+  }, []);
+
+  const hide = () => {
+    try { localStorage.setItem(PROMPT_HIDDEN, "1"); } catch { /* storage blocked */ }
+    setHidden(true);
+  };
+
+  if (hidden || status === null || status === "needs-https") return null;
+  const needInstall = !installed && (canInstall || isPhone());
+  const needAlerts = installed && status === "off";
+  if (!needInstall && !needAlerts) return null;
+
+  const turnOn = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await turnOnPush();
+      setHidden(true);
+    } catch (err) {
+      setError(err.message || "Could not turn on alerts.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="spl-app-prompt" aria-label="Supplier app">
+      <span className="spl-app-icon">{needInstall ? <Smartphone size={20} /> : <Bell size={20} />}</span>
+      <div className="spl-app-prompt-body">
+        <strong>{needInstall ? "Use the portal as an app" : "Turn on alerts"}</strong>
+        <p>
+          {needInstall
+            ? canInstall
+              ? "Install it on this phone. It opens like an app, with the same login."
+              : isIos()
+                ? <>In Safari, tap <Share size={14} className="spl-inline-icon" aria-label="Share" /> Share, then <b>Add to Home Screen</b>.</>
+                : <>In Chrome, open the <b>⋮</b> menu and choose <b>Install app</b>.</>
+            : "Get an alert on this phone for new quotation requests, messages and gate passes."}
+        </p>
+        {error && <p className="spl-app-prompt-error">{error}</p>}
+        {(needAlerts || canInstall) && (
+          <button type="button" className="spl-btn primary" disabled={busy}
+            onClick={needAlerts ? turnOn : () => promptInstall().then((ok) => ok && setHidden(true))}>
+            {busy ? <Loader2 size={16} className="spl-spin" /> : needAlerts ? <Bell size={16} /> : <Download size={16} />}
+            {needAlerts ? "Turn on alerts" : "Install app"}
+          </button>
+        )}
+      </div>
+      <button type="button" className="spl-app-prompt-close" onClick={hide} aria-label="Not now"><X size={18} /></button>
+    </section>
+  );
+}
 
 const STATUS_TEXT = {
   off: "Get an alert on this phone when a quotation request, message or gate pass arrives.",

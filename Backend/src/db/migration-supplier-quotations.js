@@ -13,6 +13,12 @@ export const migrateSupplierQuotations = async () => {
       ADD COLUMN IF NOT EXISTS late_allowed_at TIMESTAMPTZ,
       ADD COLUMN IF NOT EXISTS late_reason TEXT
   `);
+  // Each supplier's own quotation letter (PDF), made when the letters are sent.
+  await query(`
+    ALTER TABLE quotation_requests
+      ADD COLUMN IF NOT EXISTS letter_file_path TEXT,
+      ADD COLUMN IF NOT EXISTS letter_file_name TEXT
+  `);
   await query(`
     CREATE TABLE IF NOT EXISTS supplier_quotation_submissions (
       job_id BIGINT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,

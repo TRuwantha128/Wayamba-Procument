@@ -157,6 +157,22 @@ export const pipeStoredFile = async (res, stored) => {
   });
 };
 
+// Whole file as a Buffer (for email attachments).
+export const readStoredFile = async (stored) => {
+  if (!stored) throw new ApiError(404, "File not found on server");
+  if (!isS3(stored)) {
+    const local = resolveLocalPath(stored);
+    if (!local) throw new ApiError(404, "File not found on server");
+    return fs.promises.readFile(local);
+  }
+  const { client, cmd } = await s3();
+  const { bucket, key } = parseS3(stored);
+  const out = await client.send(new cmd.GetObjectCommand({ Bucket: bucket, Key: key }));
+  const chunks = [];
+  for await (const chunk of out.Body) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks);
+};
+
 export const sendFromStorage = async (res, stored, originalName, forceDownload = false) => {
   if (!(await fileExists(stored))) throw new ApiError(404, "File not found on server");
   setStoredFileHeaders(res, stored, originalName, forceDownload);

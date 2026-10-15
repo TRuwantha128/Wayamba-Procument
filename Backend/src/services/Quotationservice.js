@@ -54,6 +54,7 @@ import path from "path";
             late_allowed_until: requestExtras.find((r) => Number(r.supplier_id) === Number(s.id))?.late_allowed_until || null,
             late_allowed_by_name: requestExtras.find((r) => Number(r.supplier_id) === Number(s.id))?.late_allowed_by_name || null,
             has_portal_login: !!requestExtras.find((r) => Number(r.supplier_id) === Number(s.id))?.has_portal_login,
+            has_letter: !!requestExtras.find((r) => Number(r.supplier_id) === Number(s.id))?.has_letter,
           };
         })
       );

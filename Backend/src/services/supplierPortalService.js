@@ -14,8 +14,8 @@ const SELF_REG_KEY = "supplier_self_registration";
 
 const hasPerm = (user, p) => (user?.permissions || []).map((x) => x.toUpperCase()).includes(p);
 const assertSupplyBranch = (user) => {
-  if (!(hasPerm(user, "VIEW_PROCUREMENT") || hasPerm(user, "MANAGE_QUOTATIONS") || hasPerm(user, "MANAGE_SUPPLIERS"))) {
-    throw new ApiError(403, "Only supply branch can manage supplier portal accounts");
+  if (!hasPerm(user, "SUPPLIER_PORTAL")) {
+    throw new ApiError(403, "You don't have the Supplier Portal permission");
   }
 };
 
@@ -101,7 +101,7 @@ export const supplierPortalService = {
       address: clean(body.address, 300),
     });
 
-    const staff = await userRepository.findByPermission("MANAGE_SUPPLIERS");
+    const staff = await userRepository.findByPermission("SUPPLIER_PORTAL");
     await notificationService.notifyUsers(staff.map((u) => u.id), {
       eventType: "SUPPLIER_REGISTRATION_SUBMITTED",
       subject: `New supplier registration: ${companyName}`,

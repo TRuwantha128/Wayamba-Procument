@@ -218,6 +218,42 @@
   background: rgba(255, 255, 255, 0.25);
 }
 
+/* ── One letter per supplier: choose which to see ── */
+.ql-letter-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 1.5rem;
+  background: var(--white);
+  border-bottom: 1px solid var(--gray-200);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.ql-letter-tab {
+  min-height: 0;
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--gray-700);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ql-letter-tab:hover {
+  background: var(--gray-50);
+  border-color: var(--gray-400);
+}
+
+.ql-letter-tab.active {
+  background: var(--brand-surface);
+  border-color: var(--brand-surface);
+  color: var(--white);
+}
+
 /* ── Scrollable Body ── */
 .ql-modal-body {
   flex: 1;

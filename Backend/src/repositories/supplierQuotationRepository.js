@@ -3,12 +3,33 @@ import { query } from "../config/db.js";
 const REQUEST_COLUMNS = `
   qr.job_id, qr.supplier_id, qr.submission_deadline::text AS submission_deadline, qr.sent_at,
   qr.requested_delivery_date::text AS requested_delivery_date, qr.additional_notes,
-  qr.late_allowed_until::text AS late_allowed_until, qr.late_reason`;
+  qr.late_allowed_until::text AS late_allowed_until, qr.late_reason,
+  qr.letter_file_path, qr.letter_file_name`;
 
 const TEC_LOCK = `
   EXISTS (SELECT 1 FROM tec_schedules ts WHERE ts.job_id = j.id AND ts.tec_decision_status IN ('PENDING', 'APPROVED'))`;
 
 export const supplierQuotationRepository = {
+  // Saves a supplier's letter file and returns the file it replaced (to delete).
+  async saveLetterFile(jobId, supplierId, filePath, fileName) {
+    const { rows } = await query(
+      `UPDATE quotation_requests qr SET letter_file_path = $3, letter_file_name = $4
+         FROM (SELECT letter_file_path AS old_path FROM quotation_requests WHERE job_id = $1 AND supplier_id = $2) old
+        WHERE qr.job_id = $1 AND qr.supplier_id = $2
+        RETURNING old.old_path`,
+      [jobId, supplierId, filePath, fileName],
+    );
+    return rows.length ? { saved: true, oldPath: rows[0].old_path } : { saved: false, oldPath: null };
+  },
+
+  async letterFile(jobId, supplierId) {
+    const { rows } = await query(
+      `SELECT letter_file_path, letter_file_name FROM quotation_requests WHERE job_id = $1 AND supplier_id = $2`,
+      [jobId, supplierId],
+    );
+    return rows[0] || null;
+  },
+
   async saveLetterDetails(jobId, { requestedDeliveryDate, additionalNotes }) {
     await query(
       `UPDATE quotation_requests SET requested_delivery_date = $2, additional_notes = $3 WHERE job_id = $1`,
@@ -19,7 +40,8 @@ export const supplierQuotationRepository = {
   async lettersForJob(jobId) {
     const { rows } = await query(
       `SELECT qr.supplier_id, s.name, s.email, a.email AS login_email, (a.id IS NOT NULL) AS has_login,
-              qr.submission_deadline::text AS submission_deadline, j.job_number
+              qr.submission_deadline::text AS submission_deadline, j.job_number,
+              qr.letter_file_path, qr.letter_file_name
          FROM quotation_requests qr
          JOIN suppliers s ON s.id = qr.supplier_id
          JOIN jobs j ON j.id = qr.job_id
@@ -122,7 +144,7 @@ export const supplierQuotationRepository = {
   async requestExtrasForJob(jobId) {
     const { rows } = await query(
       `SELECT qr.supplier_id, qr.late_allowed_until::text AS late_allowed_until, qr.late_reason, qr.late_allowed_at,
-              u.full_name AS late_allowed_by_name,
+              u.full_name AS late_allowed_by_name, (qr.letter_file_path IS NOT NULL) AS has_letter,
               EXISTS (SELECT 1 FROM supplier_accounts a WHERE a.supplier_id = qr.supplier_id AND a.status = 'active') AS has_portal_login
          FROM quotation_requests qr
          LEFT JOIN users u ON u.id = qr.late_allowed_by

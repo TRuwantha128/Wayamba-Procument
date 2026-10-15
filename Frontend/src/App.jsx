@@ -56,6 +56,8 @@ import SupplierQuotations from "./pages/supplier/SupplierQuotations";
 import SupplierQuotation from "./pages/supplier/SupplierQuotation";
 import SupplierDeliveries from "./pages/supplier/SupplierDeliveries";
 import SupplierDelivery from "./pages/supplier/SupplierDelivery";
+import SupplierWork from "./pages/SupplierWork";
+import SupplierAccount from "./pages/supplier/SupplierAccount";
 
 
 function App() {
@@ -137,6 +139,7 @@ useEffect(() => {
         <Route path="/supplier/quotations/:jobId" element={<SupplierQuotation />} />
         <Route path="/supplier/deliveries" element={<SupplierDeliveries />} />
         <Route path="/supplier/deliveries/:id" element={<SupplierDelivery />} />
+        <Route path="/supplier/account" element={<SupplierAccount />} />
 
         {/* ── Authenticated user routes ── */}
         {user && user.must_change_password ? (
@@ -153,6 +156,7 @@ useEffect(() => {
             <Route path="/specification-review"               element={<SpecificationReview user={user} />} />
             <Route path="/approvals"                          element={<ApprovalDashboard user={user} />} />
             <Route path="/supply-branch"                      element={<SupplyBranchDashboard user={user} />} />
+            <Route path="/supplier-work"                      element={<SupplierWork user={user} />} />
             <Route path="/clerk-jobs"                         element={<ClerkJobDashboard user={user} />} />
             <Route path="/clerk-jobs/:jobId"                  element={<InAppOnly><ClerkJobWorkspace user={user} /></InAppOnly>} />
             <Route path="/messages"                           element={<Messages user={user} />} />

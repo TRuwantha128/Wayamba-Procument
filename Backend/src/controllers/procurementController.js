@@ -74,6 +74,7 @@ export const procurementController = {
       Number(req.params.jobId),
       req.body,
       req.get("origin") || `${req.protocol}://${req.get("host")}`,
+      Array.isArray(req.files) ? req.files : [],
     );
     res.json(result);
   }),

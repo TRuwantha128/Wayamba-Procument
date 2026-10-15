@@ -35,6 +35,7 @@ import {
   deleteSupplierCategory,
 } from "../api/supplierEndpoints";
 import useSupplierCategories from "../hooks/useSupplierCategories";
+import { PERM, hasPerm } from "../utils/permissions";
 import "./SupplyBranchDashboard.css";
 import UrgentBadge, { UrgentReason } from "../components/UrgentBadge";
 import UrgentQueue from "../components/UrgentQueue";
@@ -88,7 +89,9 @@ const EMPTY_MEMBER_FORM = {
 };
 
 export default function SupplyBranchDashboard({ user }) {
-  const [activeTab, setActiveTab] = useState("jobs");
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") || "jobs");
+  const canSupplierPortal = hasPerm(user, PERM.SUPPLIER_PORTAL);
+  const canApproveGatePass = hasPerm(user, PERM.GATE_PASS_APPROVE);
 
   // ── Jobs ──
   const [pendingRequests, setPendingRequests] = useState([]);
@@ -894,24 +897,24 @@ export default function SupplyBranchDashboard({ user }) {
         >
           🏢 Suppliers
         </button>
-        <button
+        {canSupplierPortal && <button
           className={`sb-tab ${activeTab === "supplier-portal" ? "sb-tab-active" : ""}`}
           onClick={() => setActiveTab("supplier-portal")}
         >
           🔐 Supplier Portal
-        </button>
-        <button
+        </button>}
+        {canSupplierPortal && <button
           className={`sb-tab ${activeTab === "supplier-messages" ? "sb-tab-active" : ""}`}
           onClick={() => setActiveTab("supplier-messages")}
         >
           ✉️ Supplier Messages
-        </button>
-        <button
+        </button>}
+        {canApproveGatePass && <button
           className={`sb-tab ${activeTab === "gate-passes" ? "sb-tab-active" : ""}`}
           onClick={() => setActiveTab("gate-passes")}
         >
           🚚 Gate Passes
-        </button>
+        </button>}
         <button
           className={`sb-tab ${activeTab === "assistants" ? "sb-tab-active" : ""}`}
           onClick={() => setActiveTab("assistants")}
@@ -1316,15 +1319,15 @@ export default function SupplyBranchDashboard({ user }) {
         />
       )}
 
-      {activeTab === "supplier-portal" && (
+      {activeTab === "supplier-portal" && canSupplierPortal && (
         <SupplierPortalPanel categories={supplierCategories.names} />
       )}
 
-      {activeTab === "supplier-messages" && (
+      {activeTab === "supplier-messages" && canSupplierPortal && (
         <SupplierMessagesPanel categories={supplierCategories.names} />
       )}
 
-      {activeTab === "gate-passes" && <GatePassesPanel />}
+      {activeTab === "gate-passes" && canApproveGatePass && <GatePassesPanel />}
 
       {/* ════════════════════ MANAGE ASSISTANTS TAB ════════════════════ */}
       {activeTab === "assistants" && (

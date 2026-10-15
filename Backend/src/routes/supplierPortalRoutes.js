@@ -102,6 +102,10 @@ router.post("/quotations/:jobId", authenticateSupplier, withFiles(10, "quotation
 router.delete("/quotations/:jobId/documents/:docId", authenticateSupplier, asyncHandler(async (req, res) => {
   res.json(await quotations.deleteDocument(req.supplierAccount, Number(req.params.jobId), Number(req.params.docId)));
 }));
+router.get("/quotations/:jobId/letter", authenticateSupplier, asyncHandler(async (req, res) => {
+  const letter = await quotations.letterForSupplier(req.supplierAccount, Number(req.params.jobId));
+  await sendFromStorage(res, letter.path, letter.name, req.query.download === "1");
+}));
 router.get("/quotation-files/:docId", authenticateSupplier, asyncHandler(async (req, res) => {
   const doc = await quotations.documentForSupplier(req.supplierAccount, Number(req.params.docId));
   await sendFromStorage(res, doc.file_path, doc.original_name, req.query.download === "1");
@@ -175,6 +179,10 @@ staff.post("/messages", withFiles(10), asyncHandler(async (req, res) => {
 staff.get("/message-files/:fileId", asyncHandler(async (req, res) => {
   const file = await messages.staffFile(req.user, Number(req.params.fileId));
   await sendFromStorage(res, file.file_path, file.original_name, req.query.download === "1");
+}));
+staff.get("/quotations/:jobId/suppliers/:supplierId/letter", asyncHandler(async (req, res) => {
+  const letter = await quotations.letterForStaff(req.user, Number(req.params.jobId), Number(req.params.supplierId));
+  await sendFromStorage(res, letter.path, letter.name, req.query.download === "1");
 }));
 staff.put("/quotations/:jobId/suppliers/:supplierId/late", asyncHandler(async (req, res) => {
   res.json(await quotations.allowLate(req.user, Number(req.params.jobId), Number(req.params.supplierId), req.body, origin(req)));

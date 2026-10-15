@@ -20,6 +20,7 @@ import {
 import { getTecSchedule } from "../api/tecBoardEndpoints";
 import api from "../api/client";
 import { hasPerm } from "../utils/permissions";
+import { supplierPortalAdmin, openBlobFile, blobErrorMessage } from "../api/supplierPortalEndpoints";
 import { formatDisplayDate, toISODate, dayValue, todayISO as todayLocalISO } from "../utils/clerkJobs";
 import "./QuotationRegister.css";
 
@@ -68,7 +69,7 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
   const canAllowLate = useMemo(() => {
     try {
       const u = JSON.parse(sessionStorage.getItem("user") || "null");
-      return ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"].some((p) => hasPerm(u, p));
+      return hasPerm(u, "SUPPLIER_PORTAL");
     } catch {
       return false;
     }
@@ -374,6 +375,17 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
                       </td>
                       <td className="qr-right">
                         <div className="qr-actions">
+                          {s.has_letter && (
+                            <button
+                              type="button"
+                              className="qr-btn qr-btn-ghost"
+                              title="The quotation letter sent to this supplier"
+                              onClick={() => openBlobFile(supplierPortalAdmin.quotationLetter(jobId, s.id), `Quotation letter - ${s.name}.pdf`, false)
+                                .catch(async (err) => setError(await blobErrorMessage(err, "The letter could not be opened.")))}
+                            >
+                              <FileText size={13} /> Letter
+                            </button>
+                          )}
                           {!locked && !received && (
                             <button
                               type="button"

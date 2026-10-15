@@ -8,10 +8,10 @@ import { adminRepository } from "../repositories/adminRepository.js";
 import { notificationService } from "./notificationService.js";
 import { mailService } from "./mailService.js";
 import { supplierPushService } from "./supplierPushService.js";
-import { removeStoredFile } from "../utils/storage.js";
+import { removeStoredFile, readStoredFile } from "../utils/storage.js";
 
 const hasPerm = (user, p) => (user?.permissions || []).map((x) => x.toUpperCase()).includes(p);
-const isSupplyBranch = (user) => ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"].some((p) => hasPerm(user, p));
+const canManagePortal = (user) => hasPerm(user, "SUPPLIER_PORTAL");
 
 export const todayColombo = () => new Date().toLocaleDateString("en-CA", { timeZone: process.env.TZ || "Asia/Colombo" });
 const nice = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—");
@@ -54,7 +54,49 @@ export const quotationState = (row, today = todayColombo()) => {
   };
 };
 
+const safeName = (s) => String(s || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+const letterAttachment = async (l) => {
+  if (!l.letter_file_path) return [];
+  try {
+    return [{ filename: l.letter_file_name || "Quotation letter.pdf", content: await readStoredFile(l.letter_file_path), contentType: "application/pdf" }];
+  } catch {
+    return [];
+  }
+};
+
 export const supplierQuotationService = {
+  // Each supplier's own letter (PDF made in the browser), sent as letter_<supplierId>.
+  async saveLetterFiles(jobId, files = [], recipients = []) {
+    const job = await jobRepository.findById(jobId);
+    const byId = new Map(recipients.map((s) => [String(s.id), s]));
+    for (const f of files) {
+      const m = /^letter_(\d+)$/.exec(f.fieldname || "");
+      const supplier = m ? byId.get(m[1]) : null;
+      if (!supplier) {
+        removeStoredFile(f.path);
+        continue;
+      }
+      const name = `Quotation request ${safeName(String(job?.job_number || "").replace(/\//g, "-"))} - ${safeName(supplier.name)}.pdf`;
+      const { saved, oldPath } = await repo.saveLetterFile(jobId, supplier.id, f.path, name);
+      if (!saved) removeStoredFile(f.path);
+      else if (oldPath && oldPath !== f.path) removeStoredFile(oldPath);
+    }
+  },
+
+  async letterForSupplier(account, jobId) {
+    const row = await repo.findForSupplier(jobId, account.supplier_id);
+    if (!row?.letter_file_path) throw new ApiError(404, "The quotation letter is not available.");
+    return { path: row.letter_file_path, name: row.letter_file_name || "Quotation letter.pdf" };
+  },
+
+  async letterForStaff(user, jobId, supplierId) {
+    const allowed = ["MANAGE_QUOTATIONS", "VIEW_PROCUREMENT", "MANAGE_SUPPLIERS", "MANAGE_ASSISTANT", "MANAGE_DELIVERY", "SUPPLIER_PORTAL"];
+    if (!allowed.some((p) => hasPerm(user, p))) throw new ApiError(403, "Access denied");
+    const row = await repo.letterFile(jobId, supplierId);
+    if (!row?.letter_file_path) throw new ApiError(404, "No letter was saved for this supplier.");
+    return { path: row.letter_file_path, name: row.letter_file_name || "Quotation letter.pdf" };
+  },
+
   // Called after the Manage Assistant sends the quotation letters.
   async afterLettersSent(jobId, payload = {}, origin) {
     await repo.saveLetterDetails(jobId, payload);
@@ -72,13 +114,16 @@ export const supplierQuotationService = {
       if (!to.length) continue;
       await mailService.send({
         to: to.join(", "),
+        attachments: await letterAttachment(l),
         subject: `Request for quotation: ${l.job_number}`,
         text:
           `Dear ${l.name},\n\nWayamba University of Sri Lanka invites your quotation for job ${l.job_number}.\n` +
+          (l.letter_file_path ? "The quotation letter is attached.\n" : "") +
           `Closing date: ${nice(l.submission_deadline)}\n\n` +
           (l.has_login
             ? `See the items and send your prices on the supplier portal:\n${portalUrl(origin, `/quotations/${jobId}`)}\n\n`
-            : "The quotation letter will reach you from the supply branch. To quote online, ask the supply branch for a supplier portal login.\n\n") +
+            : (l.letter_file_path ? "" : "The quotation letter will reach you from the supply branch. ") +
+              "To quote online, ask the supply branch for a supplier portal login.\n\n") +
           "Supply Branch, Wayamba University of Sri Lanka",
       });
     }
@@ -117,6 +162,7 @@ export const supplierQuotationService = {
       requested_delivery_date: row.requested_delivery_date,
       additional_notes: row.additional_notes,
       late_allowed_until: row.late_allowed_until,
+      has_letter: !!row.letter_file_path,
       state: quotationState(row),
       items: items.map((it) => {
         const p = showPrices ? prices.find((x) => String(x.request_item_id) === String(it.request_item_id)) : null;
@@ -263,7 +309,7 @@ export const supplierQuotationService = {
 
   // ── Supply branch ────────────────────────────────────────────────────────
   async allowLate(user, jobId, supplierId, body = {}, origin) {
-    if (!isSupplyBranch(user)) throw new ApiError(403, "Only supply branch can allow a late quotation");
+    if (!canManagePortal(user)) throw new ApiError(403, "You don't have the Supplier Portal permission to allow a late quotation");
     const row = await repo.findForSupplier(jobId, supplierId);
     if (!row) throw new ApiError(404, "This supplier was not sent a quotation request for this job");
     if (row.tec_locked || row.job_status !== "IN_PROCUREMENT") {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
-import { LogOut, Home, FileText, Truck, MessageSquare } from "lucide-react";
+import { LogOut, Home, FileText, Truck, MessageSquare, User } from "lucide-react";
 import logo from "../../assets/1.jpeg";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 import { setupSupplierApp, forgetThisDevice } from "./supplierApp";
@@ -51,6 +51,7 @@ function SignedInNav({ minimal }) {
           <MessageSquare size={20} className="spl-nav-icon" /><span>Messages</span>
           {unread > 0 && <span className="spl-badge" aria-label={`${unread} unread`}>{unread}</span>}
         </NavLink>
+        <NavLink to="/supplier/account"><User size={20} className="spl-nav-icon" /><span>Account</span></NavLink>
       </nav>}
       <button type="button" className="spl-signout" onClick={signOut}>
         <LogOut size={16} /> <span>Sign out</span>

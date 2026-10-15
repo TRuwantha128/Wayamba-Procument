@@ -170,6 +170,22 @@ export default function SupplierQuotation() {
         </dl>
         {editable && <p className="spl-q-closes">{closesText(q.state.closes_on)}. You can change your quotation until then.</p>}
         {q.additional_notes && <p className="spl-q-notes">{q.additional_notes}</p>}
+        {q.has_letter && (
+          <div className="spl-q-letter">
+            <FileText size={18} />
+            <span>Quotation letter (PDF)</span>
+            <button type="button" className="spl-icon-btn" aria-label="View the quotation letter"
+              onClick={() => openBlobFile(supplierPortal.quotationLetter(q.job_id, false), `Quotation letter ${q.job_number}.pdf`, false)
+                .catch(async (err) => setError(await blobErrorMessage(err, "The letter could not be opened.")))}>
+              <Eye size={17} />
+            </button>
+            <button type="button" className="spl-icon-btn" aria-label="Download the quotation letter"
+              onClick={() => openBlobFile(supplierPortal.quotationLetter(q.job_id, true), `Quotation letter ${q.job_number}.pdf`, true)
+                .catch(async (err) => setError(await blobErrorMessage(err, "The letter could not be downloaded.")))}>
+              <Download size={17} />
+            </button>
+          </div>
+        )}
         {q.state.received_by_university && (
           <div className="spl-alert info">The university recorded your quotation. To change it, contact the supply branch.</div>
         )}

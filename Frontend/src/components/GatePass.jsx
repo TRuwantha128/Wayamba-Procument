@@ -5,11 +5,18 @@ import {
 import api from "../api/client";
 import Alert from "./Alert";
 import logo from "../assets/1.jpeg";
+import { PERM, hasPerm } from "../utils/permissions";
 import "./GatePass.css";
 
+const sessionUser = () => {
+  try { return JSON.parse(sessionStorage.getItem("user") || "null"); } catch { return null; }
+};
+export const canApproveGatePass = () => hasPerm(sessionUser(), PERM.GATE_PASS_APPROVE);
+export const canCreateGatePass = () => canApproveGatePass() || hasPerm(sessionUser(), PERM.GATE_PASS_CREATE);
+
 export const STATE_LABEL = {
-  PENDING: { label: "Waiting for supply branch", tone: "amber" },
-  CONFIRMED: { label: "Confirmed", tone: "green" },
+  PENDING: { label: "Waiting for approval", tone: "amber" },
+  CONFIRMED: { label: "Approved", tone: "green" },
   RETURNED: { label: "Sent back", tone: "red" },
   CANCELLED: { label: "Cancelled", tone: "gray" },
   EXPIRED: { label: "Expired", tone: "gray" },
@@ -210,7 +217,7 @@ export function GatePassCard({ pass, actions, showPo = false }) {
       <footer className="gp-card-foot">
         <span className="gp-muted">
           Created by {pass.created_by_name || "—"} {when(pass.created_at)}
-          {pass.confirmed_at && pass.status !== "PENDING" && pass.confirmed_by_name ? `, confirmed by ${pass.confirmed_by_name}` : ""}
+          {pass.confirmed_at && pass.status !== "PENDING" && pass.confirmed_by_name ? `, approved by ${pass.confirmed_by_name}` : ""}
         </span>
         {actions && <div className="gp-actions">{actions}</div>}
       </footer>
@@ -235,9 +242,12 @@ function ReasonBox({ label, button, onSubmit, onClose, busy }) {
 
 // Gate passes of one purchase order (Procurement Orders → Delivery page).
 export function GatePassSection({ po, finished }) {
+  const allowed = canCreateGatePass();
+  const approver = canApproveGatePass();
   const [passes, setPasses] = useState(null);
   const [editing, setEditing] = useState(null);
   const [cancelling, setCancelling] = useState(null);
+  const [returning, setReturning] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -247,7 +257,22 @@ export function GatePassSection({ po, finished }) {
       setMsg({ type: "error", text: err.response?.data?.message || "Could not load gate passes." });
     });
 
-  useEffect(() => { load(); }, [po.poId]);
+  useEffect(() => { if (allowed) load(); }, [po.poId]);
+
+  const decide = async (pass, path, body, text) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await api.post(`/gate-passes/${pass.id}/${path}`, body);
+      setMsg({ type: "success", text });
+      setReturning(null);
+      await load();
+    } catch (err) {
+      setMsg({ type: "error", text: err.response?.data?.message || "Something went wrong." });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const cancel = async (pass, reason) => {
     setBusy(true);
@@ -262,6 +287,8 @@ export function GatePassSection({ po, finished }) {
       setBusy(false);
     }
   };
+
+  if (!allowed) return null;
 
   return (
     <section className="pod-section gp-section">
@@ -284,8 +311,8 @@ export function GatePassSection({ po, finished }) {
             setMsg({
               type: "success",
               text: saved.status === "CONFIRMED"
-                ? `${saved.pass_number} ${created ? "created and confirmed" : "saved and confirmed"}. The supplier can see it now.`
-                : `${saved.pass_number} ${created ? "created" : "saved"}. Supply branch will confirm it before the supplier sees it.`,
+                ? `${saved.pass_number} ${created ? "created and approved" : "saved and approved"}. The supplier can see it now.`
+                : `${saved.pass_number} ${created ? "created" : "saved"}. It will be sent to the supplier after it is approved.`,
             });
             load();
           }}
@@ -296,7 +323,7 @@ export function GatePassSection({ po, finished }) {
       ) : passes.length === 0 ? (
         editing === null && (
           <p className="cmt-hint" style={{ margin: 0 }}>
-            No gate pass yet. Create one with the delivery date and the supplier's vehicles. Supply branch confirms it, then the supplier gets the QR code.
+            No gate pass yet. Create one with the delivery date and the supplier's vehicles. After it is approved, the supplier gets the QR code.
           </p>
         )
       ) : (
@@ -307,6 +334,17 @@ export function GatePassSection({ po, finished }) {
                 pass={p}
                 actions={
                   <>
+                    {approver && p.state === "PENDING" && (
+                      <>
+                        <button type="button" className="gp-btn primary" disabled={busy}
+                          onClick={() => decide(p, "confirm", {}, `${p.pass_number} approved. ${p.supplier_name} can now see the QR code.`)}>
+                          <CheckCircle2 size={14} /> Approve
+                        </button>
+                        <button type="button" className="gp-btn ghost" disabled={busy} onClick={() => setReturning(p.id)}>
+                          <Undo2 size={14} /> Send back
+                        </button>
+                      </>
+                    )}
                     {p.state === "CONFIRMED" && (
                       <button type="button" className="gp-btn ghost" onClick={() => printGatePass(p)}><Printer size={14} /> Print</button>
                     )}
@@ -323,6 +361,10 @@ export function GatePassSection({ po, finished }) {
               />
               {cancelling === p.id && (
                 <ReasonBox label="Why is this gate pass cancelled?" button="Cancel gate pass" busy={busy} onClose={() => setCancelling(null)} onSubmit={(r) => cancel(p, r)} />
+              )}
+              {returning === p.id && (
+                <ReasonBox label="What needs to change?" button="Send back" busy={busy} onClose={() => setReturning(null)}
+                  onSubmit={(r) => decide(p, "send-back", { reason: r }, `${p.pass_number} sent back.`)} />
               )}
             </div>
           ))}
@@ -363,7 +405,7 @@ export function GatePassesPanel() {
     }
   };
 
-  const filters = [["PENDING", "Waiting for you"], ["CONFIRMED", "Confirmed"], ["RETURNED", "Sent back"], ["CANCELLED", "Cancelled"], ["", "All"]];
+  const filters = [["PENDING", "Waiting for you"], ["CONFIRMED", "Approved"], ["RETURNED", "Sent back"], ["CANCELLED", "Cancelled"], ["", "All"]];
 
   return (
     <div className="md-wrap gp-panel">
@@ -372,7 +414,7 @@ export function GatePassesPanel() {
           <div className="md-title-icon"><Truck size={22} /></div>
           <div>
             <h2>Gate Passes</h2>
-            <p>Confirm delivery gate passes before suppliers receive the QR code</p>
+            <p>Approve delivery gate passes before suppliers receive the QR code</p>
           </div>
         </div>
       </div>
@@ -391,7 +433,7 @@ export function GatePassesPanel() {
           ) : passes.length === 0 ? (
             <div className="md-empty">
               <Truck size={28} color="var(--gray-400)" />
-              <strong>{filter === "PENDING" ? "Nothing waiting for confirmation" : "No gate passes"}</strong>
+              <strong>{filter === "PENDING" ? "Nothing waiting for approval" : "No gate passes"}</strong>
             </div>
           ) : (
             <div className="gp-list">
@@ -414,9 +456,9 @@ export function GatePassesPanel() {
                               type="button"
                               className="gp-btn primary"
                               disabled={busy === p.id}
-                              onClick={() => act(p, "confirm", {}, `${p.pass_number} confirmed. ${p.supplier_name} can now see the QR code.`)}
+                              onClick={() => act(p, "confirm", {}, `${p.pass_number} approved. ${p.supplier_name} can now see the QR code.`)}
                             >
-                              {busy === p.id ? <Loader2 size={14} className="gp-spin" /> : <CheckCircle2 size={14} />} Confirm
+                              {busy === p.id ? <Loader2 size={14} className="gp-spin" /> : <CheckCircle2 size={14} />} Approve
                             </button>
                           </>
                         )}

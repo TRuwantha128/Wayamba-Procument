@@ -11,6 +11,7 @@ import {
 } from "../utils/constants.js";
 import { notificationService } from "./notificationService.js";
 import { supplierQuotationService } from "./supplierQuotationService.js";
+import { removeStoredFile } from "../utils/storage.js";
 
 const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()).includes(p);
 const isSupplyBranch = (user) =>
@@ -250,17 +251,21 @@ export const procurementService = {
     return supplierRepository.attachSuppliers(jobId, supplierIds);
   },
 
-  async generateQuotationLetters(user, jobId, payload, origin) {
+  async generateQuotationLetters(user, jobId, payload, origin, letterFiles = []) {
+    const discardLetters = () => letterFiles.forEach((f) => removeStoredFile(f.path));
     const job = await jobRepository.findById(jobId);
     if (!job) {
+      discardLetters();
       throw new ApiError(404, "Job not found");
     }
 
     if (!isSubjectClerk(user) && !isSupplyBranch(user)) {
+      discardLetters();
       throw new ApiError(403, "Only subject clerk or supply branch can generate quotation letters");
     }
 
     if (isSubjectClerk(user) && !isSupplyBranch(user) && Number(job.assigned_clerk_id) !== Number(user.id)) {
+      discardLetters();
       throw new ApiError(403, "You are not assigned to this job");
     }
 
@@ -279,6 +284,11 @@ export const procurementService = {
     );
 
     await jobRepository.setStatus(jobId, "IN_PROCUREMENT");
+
+    await supplierQuotationService.saveLetterFiles(jobId, letterFiles, recipients).catch((err) => {
+      console.error("Saving quotation letter files failed:", err.message);
+      discardLetters();
+    });
 
     supplierQuotationService
       .afterLettersSent(jobId, payload, origin)

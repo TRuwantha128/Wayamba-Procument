@@ -7,6 +7,9 @@ const has = (user, ...perms) => {
 
 const isSupply = (user) => has(user, "VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS");
 
+// Supplier work tabs: inside the supply branch page for supply branch, otherwise the "Supplier Work" page.
+const supplierWorkBase = (user) => (isSupply(user) ? "/supply-branch" : "/supplier-work");
+
 const hasWorkQueue = (user) =>
   has(user, "APPROVE_REQUESTS", "MANAGE_SPECIFICATIONS", "MANAGE_DELIVERY") || isSupply(user);
 
@@ -32,6 +35,12 @@ export const AREAS = {
     has(ctx.user, "VIEW_APPROVAL_HISTORY", "APPROVE_REQUESTS") ? "/approval-history" : null,
 
   supplyBranch: (ctx) => (isSupply(ctx.user) ? "/supply-branch" : null),
+
+  supplierPortal: (ctx) => (has(ctx.user, "SUPPLIER_PORTAL") ? `${supplierWorkBase(ctx.user)}?tab=supplier-portal` : null),
+
+  supplierMessages: (ctx) => (has(ctx.user, "SUPPLIER_PORTAL") ? `${supplierWorkBase(ctx.user)}?tab=supplier-messages` : null),
+
+  gatePassApprovals: (ctx) => (has(ctx.user, "GATE_PASS_APPROVE") ? `${supplierWorkBase(ctx.user)}?tab=gate-passes` : null),
 
   requestPage: (ctx) => (ctx.entityType === "REQUEST" ? `/request/${ctx.entityId}` : null),
 

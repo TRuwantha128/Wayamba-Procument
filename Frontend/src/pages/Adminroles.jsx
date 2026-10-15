@@ -26,6 +26,9 @@ const ALL_PERMISSIONS = [
   { key: "VIEW_ALL_PURCHASE_ORDERS", label: "View All Purchase Orders (Supply Branch)" },
   { key: "MANAGE_BUDGETS", label: "Manage Budgets — MPP & other funds (Supply Branch)" },
   { key: "APPROVE_REPEAT_ORDERS", label: "Approve Repeat Orders (Head of Supply / Bursar)" },
+  { key: "SUPPLIER_PORTAL", label: "Supplier Portal — supplier logins, messages, late quotations" },
+  { key: "GATE_PASS_CREATE", label: "Gate Pass — create (waits for approval)" },
+  { key: "GATE_PASS_APPROVE", label: "Gate Pass — approve and send to supplier" },
 ];
 
 

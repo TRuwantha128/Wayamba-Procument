@@ -10,8 +10,9 @@ import { supplierPushService } from "./supplierPushService.js";
 import { todayColombo } from "./supplierQuotationService.js";
 
 const hasPerm = (user, p) => (user?.permissions || []).map((x) => x.toUpperCase()).includes(p);
-export const isSupplyBranch = (user) => ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"].some((p) => hasPerm(user, p));
-const canCreate = (user) => isSupplyBranch(user) || hasPerm(user, "MANAGE_PURCHASE_ORDERS") || hasPerm(user, "MANAGE_DELIVERY");
+// Permissions (Admin → Roles): GATE_PASS_CREATE makes passes, GATE_PASS_APPROVE approves them.
+const canApprove = (user) => hasPerm(user, "GATE_PASS_APPROVE");
+const canCreate = (user) => canApprove(user) || hasPerm(user, "GATE_PASS_CREATE");
 
 const QR_PREFIX = "WUGP1:";
 const NIC_RE = /^(\d{9}[VvXx]|\d{12})$/;
@@ -100,21 +101,16 @@ const notifySupplier = async (pass, origin, { cancelled = false } = {}) => {
   });
 };
 
-const supplyBranchUserIds = async () => {
-  const ids = new Set();
-  for (const p of ["MANAGE_SUPPLIERS", "VIEW_PROCUREMENT"]) {
-    (await userRepository.findByPermission(p)).forEach((u) => ids.add(u.id));
-  }
-  return [...ids];
-};
+const approverIds = async () => (await userRepository.findByPermission("GATE_PASS_APPROVE")).map((u) => u.id);
 
 const afterConfirmed = async (pass, user, origin) => {
   if (pass.created_by && String(pass.created_by) !== String(user.id)) {
+    const approver = (await userRepository.findById(user.id).catch(() => null))?.full_name;
     await notificationService.notifyUsers([pass.created_by], {
       eventType: "GATE_PASS_CONFIRMED",
       entityId: pass.po_id,
       subject: `Gate pass ${pass.pass_number} confirmed`,
-      message: `Supply branch confirmed gate pass ${pass.pass_number} for ${pass.supplier_name} (${pass.po_number}). The supplier can now see the QR code.`,
+      message: `${approver || "Supply branch"} approved gate pass ${pass.pass_number} for ${pass.supplier_name} (${pass.po_number}). The supplier can now see the QR code.`,
     });
   }
   notifySupplier(pass, origin).catch(() => {});
@@ -129,7 +125,7 @@ export const gatePassService = {
     if (po.short_closed) throw new ApiError(400, "This purchase order is closed, so it cannot have a new gate pass.");
     const { details, vehicles } = readDetails(body);
 
-    const confirmNow = isSupplyBranch(user);
+    const confirmNow = canApprove(user);
     const created = await repo.create(
       {
         ...details,
@@ -150,7 +146,7 @@ export const gatePassService = {
     if (confirmNow) {
       await afterConfirmed(pass, user, origin);
     } else {
-      await notificationService.notifyUsers(await supplyBranchUserIds(), {
+      await notificationService.notifyUsers(await approverIds(), {
         eventType: "GATE_PASS_PENDING",
         entityId: po.id,
         subject: `Gate pass to confirm: ${pass.pass_number}`,
@@ -167,13 +163,13 @@ export const gatePassService = {
     if (pass.status === "CANCELLED") throw new ApiError(400, "This gate pass is cancelled.");
     if (pass.vehicles.some((v) => v.entered_at)) throw new ApiError(400, "A vehicle has already entered with this pass, so it cannot be changed.");
     const { details, vehicles } = readDetails(body);
-    const confirmNow = isSupplyBranch(user);
+    const confirmNow = canApprove(user);
     await repo.replaceDetails(id, { ...details, status: confirmNow ? "CONFIRMED" : "PENDING", userId: user.id }, vehicles);
     await adminRepository.logAction(user.id, "GATE_PASS_UPDATED", "gate_pass", id, { pass_number: pass.pass_number });
     const updated = await repo.findById(id);
     if (confirmNow) await afterConfirmed(updated, user, origin);
     else {
-      await notificationService.notifyUsers(await supplyBranchUserIds(), {
+      await notificationService.notifyUsers(await approverIds(), {
         eventType: "GATE_PASS_PENDING",
         entityId: updated.po_id,
         subject: `Gate pass to confirm: ${updated.pass_number} (changed)`,
@@ -184,7 +180,7 @@ export const gatePassService = {
   },
 
   async confirm(user, id, origin) {
-    if (!isSupplyBranch(user)) throw new ApiError(403, "Only supply branch can confirm gate passes");
+    if (!canApprove(user)) throw new ApiError(403, "You don't have permission to approve gate passes");
     const pass = await repo.findById(id);
     if (!pass) throw new ApiError(404, "Gate pass not found");
     if (pass.status !== "PENDING") throw new ApiError(409, "Only a gate pass waiting for confirmation can be confirmed.");
@@ -196,7 +192,7 @@ export const gatePassService = {
   },
 
   async sendBack(user, id, reason) {
-    if (!isSupplyBranch(user)) throw new ApiError(403, "Only supply branch can send a gate pass back");
+    if (!canApprove(user)) throw new ApiError(403, "You don't have permission to send a gate pass back");
     const why = text(reason, 500);
     if (!why) throw new ApiError(400, "Say what needs to change.");
     const pass = await repo.findById(id);
@@ -236,7 +232,7 @@ export const gatePassService = {
   },
 
   async list(user, status) {
-    if (!isSupplyBranch(user)) throw new ApiError(403, "Only supply branch can see all gate passes");
+    if (!canApprove(user)) throw new ApiError(403, "You don't have permission to see all gate passes");
     const s = ["PENDING", "CONFIRMED", "RETURNED", "CANCELLED"].includes(status) ? status : null;
     return (await repo.list({ status: s })).map((p) => shape(p, { includeSecrets: true }));
   },

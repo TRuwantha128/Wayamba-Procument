@@ -2,7 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   Menu, LogOut, LayoutDashboard, FileText, CheckCircle,
   ClipboardList, Briefcase, X, PlusCircle, MessageSquare, BarChart2,
-  ChevronDown, KeyRound, Wallet, Truck,
+  ChevronDown, KeyRound, Wallet, Truck, Building2,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import NotificationBell from "./NotificationBell";
@@ -172,9 +172,13 @@ export default function Navigation({ user, onLogout }) {
       add("/deliveries", "Deliveries", Truck, openDeliveries);
     }
 
-    if (hasPerm(PERM.VIEW_PROCUREMENT) || hasPerm(PERM.MANAGE_QUOTATIONS) || hasPerm(PERM.MANAGE_SUPPLIERS)) {
+    const supplyBranchPage = hasPerm(PERM.VIEW_PROCUREMENT) || hasPerm(PERM.MANAGE_QUOTATIONS) || hasPerm(PERM.MANAGE_SUPPLIERS);
+    if (supplyBranchPage) {
   add("/supply-branch", "Procurement", LayoutDashboard);
 }
+    if (!supplyBranchPage && (hasPerm(PERM.SUPPLIER_PORTAL) || hasPerm(PERM.GATE_PASS_APPROVE))) {
+      add("/supplier-work", "Supplier Work", Building2);
+    }
     if (hasPerm(PERM.MANAGE_DELIVERY)) {
       add("/clerk-jobs", "Delivery Jobs", Briefcase);
     }

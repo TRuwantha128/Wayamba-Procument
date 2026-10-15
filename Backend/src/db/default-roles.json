@@ -29,7 +29,10 @@
       "MANAGE_ASSISTANT",
       "MANAGE_TEC_BOARD",
       "VIEW_PROCUREMENT",
-      "MANAGE_BUDGETS"
+      "MANAGE_BUDGETS",
+      "SUPPLIER_PORTAL",
+      "GATE_PASS_CREATE",
+      "GATE_PASS_APPROVE"
     ],
     "is_active": true,
     "work_queue_type": "PROCUREMENT",
@@ -237,7 +240,8 @@
     "permissions": [
       "MANAGE_ASSISTANT",
       "MANAGE_DELIVERY",
-      "MANAGE_PURCHASE_ORDERS"
+      "MANAGE_PURCHASE_ORDERS",
+      "GATE_PASS_CREATE"
     ],
     "is_active": true,
     "work_queue_type": "DELIVERY",
