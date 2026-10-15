@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bell, BellOff, BellRing, Download, Loader2, Share, Smartphone, X } from "lucide-react";
 import { supplierApi } from "../../api/supplierPortalEndpoints";
+import { confirmSheet } from "./SupplierConfirm";
 import {
   isNativeApp, isIos, isStandalone, canPromptInstall, onInstallChange, promptInstall,
   pushStatus, turnOnPush, turnOffPush, testPush,
@@ -166,7 +167,16 @@ export default function SupplierAppCard() {
                 <button type="button" className="spl-btn ghost" onClick={() => run("test", testPush, "Test sent. It should appear in a few seconds.")} disabled={!!busy}>
                   {busy === "test" ? <Loader2 size={16} className="spl-spin" /> : <BellRing size={16} />} Send a test
                 </button>
-                <button type="button" className="spl-btn ghost" onClick={() => run("off", turnOffPush, "Notifications turned off for this phone.")} disabled={!!busy}>
+                <button type="button" className="spl-btn ghost" onClick={async () => {
+                  const ok = await confirmSheet({
+                    title: "Turn off notifications?",
+                    text: "This phone will stop getting alerts for quotation requests, messages and gate passes. You can turn them on again here.",
+                    confirm: "Turn off",
+                    tone: "danger",
+                    icon: "warning",
+                  });
+                  if (ok) run("off", turnOffPush, "Notifications turned off for this phone.");
+                }} disabled={!!busy}>
                   {busy === "off" ? <Loader2 size={16} className="spl-spin" /> : <BellOff size={16} />} Turn off
                 </button>
               </div>

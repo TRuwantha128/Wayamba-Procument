@@ -37,4 +37,18 @@ export const migrateSupplierPush = async () => {
     )
   `);
   await query(`CREATE INDEX IF NOT EXISTS supplier_push_devices_account_idx ON supplier_push_devices (account_id)`);
+
+  // The same alerts, kept as a list the supplier can open in the portal (bell icon).
+  await query(`
+    CREATE TABLE IF NOT EXISTS supplier_notifications (
+      id BIGSERIAL PRIMARY KEY,
+      supplier_id BIGINT NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      body TEXT,
+      url TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      read_at TIMESTAMPTZ
+    )
+  `);
+  await query(`CREATE INDEX IF NOT EXISTS supplier_notifications_supplier_idx ON supplier_notifications (supplier_id, created_at DESC)`);
 };

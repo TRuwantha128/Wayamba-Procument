@@ -4,7 +4,7 @@ import { Check, KeyRound, Loader2, LogOut } from "lucide-react";
 import SupplierShell from "./SupplierShell";
 import SupplierAppCard from "./SupplierAppCard";
 import PasswordForm from "./SupplierPasswordForm";
-import { forgetThisDevice } from "./supplierApp";
+import { signOutSupplier } from "./SupplierShell";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 
 export default function SupplierAccount() {
@@ -54,11 +54,7 @@ export default function SupplierAccount() {
     }
   };
 
-  const signOut = async () => {
-    await forgetThisDevice();
-    supplierSession.clear();
-    navigate("/supplier/login", { replace: true });
-  };
+  const signOut = () => signOutSupplier(navigate);
 
   if (!data) {
     return (

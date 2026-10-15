@@ -58,6 +58,7 @@ import SupplierDeliveries from "./pages/supplier/SupplierDeliveries";
 import SupplierDelivery from "./pages/supplier/SupplierDelivery";
 import SupplierWork from "./pages/SupplierWork";
 import SupplierAccount from "./pages/supplier/SupplierAccount";
+import SupplierNotifications from "./pages/supplier/SupplierNotifications";
 
 
 function App() {
@@ -140,6 +141,7 @@ useEffect(() => {
         <Route path="/supplier/deliveries" element={<SupplierDeliveries />} />
         <Route path="/supplier/deliveries/:id" element={<SupplierDelivery />} />
         <Route path="/supplier/account" element={<SupplierAccount />} />
+        <Route path="/supplier/notifications" element={<SupplierNotifications />} />
 
         {/* ── Authenticated user routes ── */}
         {user && user.must_change_password ? (

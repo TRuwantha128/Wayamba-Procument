@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Download, Eye, FileText, Loader2, Pa
 import SupplierShell from "./SupplierShell";
 import { supplierPortal, supplierSession, openBlobFile, blobErrorMessage } from "../../api/supplierPortalEndpoints";
 import { longDate, closesText, stateTone, rs } from "./SupplierQuotations";
-import { dialog } from "../../utils/dialog";
+import { confirmSheet } from "./SupplierConfirm";
 
 const CONDITIONS = [
   "Show taxes separately if you charge them.",
@@ -104,7 +104,7 @@ export default function SupplierQuotation() {
       .catch(async (err) => setError(await blobErrorMessage(err, "The file could not be opened.")));
 
   const removeDoc = async (d) => {
-    const ok = await dialog.confirm(`Remove ${d.original_name} from your quotation?`, { title: "Remove document?", confirmText: "Remove", tone: "warning" });
+    const ok = await confirmSheet({ title: "Remove this document?", text: `${d.original_name} will be removed from your quotation.`, confirm: "Remove", tone: "danger", icon: "warning" });
     if (!ok) return;
     try {
       await supplierPortal.deleteQuotationDocument(jobId, d.id);
@@ -118,6 +118,14 @@ export default function SupplierQuotation() {
     e.preventDefault();
     setError("");
     setDone("");
+    const first = !q.state.submitted_online;
+    const ok = await confirmSheet({
+      title: first ? "Send your quotation?" : "Send the changes?",
+      text: `Total ${rs(totals.net + totals.vat)}. You can still change it until ${longDate(q.state.closes_on)}.`,
+      confirm: first ? "Send quotation" : "Send changes",
+      icon: "question",
+    });
+    if (!ok) return;
     const fd = new FormData();
     fd.append("items", JSON.stringify(lines));
     Object.entries(meta).forEach(([k, v]) => fd.append(k, v));
@@ -125,7 +133,6 @@ export default function SupplierQuotation() {
     setSending(true);
     try {
       const res = await supplierPortal.submitQuotation(jobId, fd);
-      const first = !q.state.submitted_online;
       apply(res.data);
       setFiles([]);
       setDone(first ? "Your quotation was sent to the university." : "Your quotation was updated.");

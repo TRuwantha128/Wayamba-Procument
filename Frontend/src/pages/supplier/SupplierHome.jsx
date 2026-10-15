@@ -7,6 +7,27 @@ import PasswordForm from "./SupplierPasswordForm";
 import { SupplierAppPrompt } from "./SupplierAppCard";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 
+const greeting = () => {
+  const h = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Colombo" }));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// One plain sentence about what needs the supplier's attention.
+const summaryOf = (requests, passes, inbox) => {
+  if (!requests || !passes || !inbox) return " ";
+  const toPrice = requests.filter((q) => q.state.can_submit && !q.state.submitted_online).length;
+  const unread = inbox.filter((m) => !m.read_at).length;
+  const parts = [];
+  if (toPrice) parts.push(`${plural(toPrice, "quotation request is", "quotation requests are")} waiting for your prices`);
+  if (passes.length) parts.push(`${plural(passes.length, "delivery has", "deliveries have")} a gate pass`);
+  if (unread) parts.push(`${plural(unread, "message is", "messages are")} unread`);
+  if (!parts.length) return "Nothing needs your attention right now.";
+  const text = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+};
+
 const shortDate = (d) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 
 export default function SupplierHome() {
@@ -63,12 +84,16 @@ export default function SupplierHome() {
   const open = requests ? requests.filter((q) => q.state.can_submit) : [];
 
   return (
-    <SupplierShell signedIn>
-      <section className="spl-welcome">
-        <h1>{supplier?.name || account.company_name}</h1>
-        <p>Signed in as {account.email}</p>
-      </section>
-
+    <SupplierShell
+      signedIn
+      hero={
+        <>
+          <p className="spl-hero-greet">{greeting()}</p>
+          <h1>{supplier?.name || account.company_name}</h1>
+          <p className="spl-hero-sum">{summaryOf(requests, passes, inbox)}</p>
+        </>
+      }
+    >
       <SupplierAppPrompt />
 
       <div className="spl-grid">

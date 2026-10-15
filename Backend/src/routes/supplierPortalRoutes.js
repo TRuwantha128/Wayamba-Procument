@@ -124,6 +124,12 @@ router.get("/message-files/:fileId", authenticateSupplier, asyncHandler(async (r
   await sendFromStorage(res, file.file_path, file.original_name, req.query.download === "1");
 }));
 
+router.get("/notifications", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await push.listForSupplier(req.supplierAccount));
+}));
+router.post("/notifications/read", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await push.markRead(req.supplierAccount, req.body));
+}));
 router.get("/push/config", authenticateSupplier, asyncHandler(async (_req, res) => {
   res.json(await push.config());
 }));

@@ -50,6 +50,8 @@ export const supplierPortal = {
   file: (fileId, download) => supplierApi.get(`/supplier-portal/message-files/${fileId}${download ? "?download=1" : ""}`, { responseType: "blob" }),
   quotations: () => supplierApi.get("/supplier-portal/quotations"),
   quotation: (jobId) => supplierApi.get(`/supplier-portal/quotations/${jobId}`),
+  notifications: () => supplierApi.get("/supplier-portal/notifications"),
+  readNotifications: (body) => supplierApi.post("/supplier-portal/notifications/read", body),
   submitQuotation: (jobId, formData) => supplierApi.post(`/supplier-portal/quotations/${jobId}`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
   deleteQuotationDocument: (jobId, docId) => supplierApi.delete(`/supplier-portal/quotations/${jobId}/documents/${docId}`),
   quotationLetter: (jobId, download) => supplierApi.get(`/supplier-portal/quotations/${jobId}/letter${download ? "?download=1" : ""}`, { responseType: "blob" }),

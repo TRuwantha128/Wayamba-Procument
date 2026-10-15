@@ -245,6 +245,11 @@ export const supplierPushService = {
     try {
       const ids = [...new Set((supplierIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
       if (!ids.length) return;
+      await query(
+        `INSERT INTO supplier_notifications (supplier_id, title, body, url)
+         SELECT unnest($1::bigint[]), $2, $3, $4`,
+        [ids, String(msg.title || "").slice(0, 200), msg.body ? String(msg.body).slice(0, 500) : null, msg.url || null],
+      );
       const { rows } = await query(
         `SELECT d.* FROM supplier_push_devices d
            JOIN supplier_accounts a ON a.id = d.account_id
@@ -255,6 +260,31 @@ export const supplierPushService = {
     } catch (err) {
       console.error("Supplier notification failed:", err.message);
     }
+  },
+
+  // ── In-portal list (bell) ────────────────────────────────────────────────
+  async listForSupplier(account) {
+    const { rows } = await query(
+      `SELECT id, title, body, url, created_at, read_at FROM supplier_notifications
+        WHERE supplier_id = $1 ORDER BY created_at DESC, id DESC LIMIT 60`,
+      [account.supplier_id],
+    );
+    const unread = await query(
+      `SELECT COUNT(*)::int AS n FROM supplier_notifications WHERE supplier_id = $1 AND read_at IS NULL`,
+      [account.supplier_id],
+    );
+    return { items: rows, unread: unread.rows[0].n };
+  },
+
+  async markRead(account, body = {}) {
+    const ids = Array.isArray(body.ids) ? body.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+    if (!body.all && !ids.length) return { updated: 0 };
+    const { rowCount } = await query(
+      `UPDATE supplier_notifications SET read_at = NOW()
+        WHERE supplier_id = $1 AND read_at IS NULL AND ($2::boolean OR id = ANY($3::bigint[]))`,
+      [account.supplier_id, !!body.all, ids],
+    );
+    return { updated: rowCount };
   },
 
   // ── Admin ────────────────────────────────────────────────────────────────
