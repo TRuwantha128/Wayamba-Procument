@@ -957,3 +957,15 @@
   border: 1px solid rgba(74, 222, 128, 0.45);
 }
 .item-type-chip.on-dark.non-it::before { background: #4ade80; }
+
+/* Password field: eye button to show / hide what was typed */
+.form-group .input-password { position: relative; width: 100%; }
+.form-group .input-password input { width: 100%; padding-right: 44px; }
+.form-group .input-password button.input-eye {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  width: 34px; height: 34px; min-height: 0; padding: 0 !important;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none;
+  color: var(--gray-500); text-transform: none; letter-spacing: 0; overflow: visible; cursor: pointer;
+}
+.form-group .input-password button.input-eye:hover { background: var(--gray-100); color: var(--gray-700); }
