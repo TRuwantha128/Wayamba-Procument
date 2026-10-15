@@ -17,6 +17,7 @@ import adminRoutes from "./adminRoutes.js";
 import urgentRoutes from "./urgentRoutes.js";
 import budgetRoutes from "./budgetRoutes.js";
 import deliveryRoutes from "./deliveryRoutes.js";
+import setupRoutes from "./setupRoutes.js";
   
 
 const router = Router();
@@ -48,5 +49,6 @@ router.use("/admin", adminRoutes);
 router.use("/urgent", urgentRoutes);  
 router.use("/budgets", budgetRoutes);
 router.use("/deliveries", deliveryRoutes);
+router.use("/setup", setupRoutes);
 
 export default router;

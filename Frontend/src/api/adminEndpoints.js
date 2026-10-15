@@ -113,4 +113,15 @@ getRequestNumberConfigs:    ()          => adminApi.get("/admin/request-number-c
   requestBackup:      ()            => adminApi.post("/admin/backups/request"),
   cancelBackupRequest:(id)          => adminApi.post(`/admin/backups/request/${id}/cancel`),
   updateBackupSchedule:(data)       => adminApi.put("/admin/backups/schedule", data),
+
+  // ── Email account & file storage ──────────────────────────────
+  getMailSettings:    ()            => adminApi.get("/admin/mail-settings"),
+  saveMailSettings:   (data)        => adminApi.put("/admin/mail-settings", data),
+  sendTestMail:       (to)          => adminApi.post("/admin/mail-settings/test", { to }),
+  getSystemInfo:      ()            => adminApi.get("/admin/system-info"),
+  testStorage:        ()            => adminApi.post("/admin/system-info/test-storage"),
+
+  // ── First-run setup ───────────────────────────────────────────
+  getSetupStatus:     ()            => api.get("/setup/status"),
+  createFirstAdmin:   (data)        => api.post("/setup/admin", data),
 };

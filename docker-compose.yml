@@ -1,0 +1,89 @@
+# Procurement System - one-command install.
+#   1. cp .env.example .env   and fill in the values
+#   2. docker compose up -d --build
+#   3. open http://<server>/setup   to create the first administrator
+# Full guide: INSTALL.md
+
+name: procurement
+
+services:
+  db:
+    image: postgres:16-alpine
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-procurement}
+      POSTGRES_USER: ${DB_USER:-procurement}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-}
+      TZ: Asia/Colombo
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ${DB_NAME:-procurement}
+      PGUSER: ${DB_USER:-procurement}
+      PGPASSWORD: ${DB_PASSWORD:-}
+      SKIP_DB_CREATE: ${SKIP_DB_CREATE:-false}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      TZ: ${TZ:-Asia/Colombo}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      UPLOAD_DIR: /data/uploads
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+    volumes:
+      - ${UPLOADS_PATH:-./data/uploads}:/data/uploads
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${HTTP_PORT:-80}:80"
+
+  # Optional automatic HTTPS (Let's Encrypt). Needs a public domain name that
+  # points to this server and ports 80/443 open. Turn on with
+  # COMPOSE_PROFILES=local-db,https and set DOMAIN, HTTP_PORT=8080, TRUST_PROXY=2.
+  https:
+    image: caddy:2.8-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to frontend:80
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  db-data:
+  caddy-data:

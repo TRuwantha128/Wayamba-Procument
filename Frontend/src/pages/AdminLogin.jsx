@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminEndpoints } from "../api/adminEndpoints";
 import Input from "../components/Input";
@@ -13,6 +13,13 @@ export default function AdminLogin() {
   const [error, setError]       = useState("");
   const [loading, setLoading]   = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    adminEndpoints
+      .getSetupStatus()
+      .then((res) => { if (res.data.needsSetup) navigate("/setup", { replace: true }); })
+      .catch(() => {});
+  }, [navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

@@ -4,9 +4,11 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "roles:export": "node scripts/export-default-roles.js",
-    "catalog:export": "node scripts/export-item-catalog.js"
+    "catalog:export": "node scripts/export-item-catalog.js",
+    "schema:export": "node scripts/export-schema.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1142.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.3.1",
@@ -14,7 +16,11 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.1.1",
+    "nodemailer": "^10.0.11",
     "pdfkit": "^0.18.0",
     "pg": "^8.20.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

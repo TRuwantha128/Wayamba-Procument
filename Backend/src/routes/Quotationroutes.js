@@ -1,15 +1,12 @@
 import { Router } from "express";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
-import { fileURLToPath } from "url";
 import { authenticate } from "../middleware/auth.js";
+import { uploadDir as storageUploadDir, persistUploads } from "../utils/storage.js";
 import { quotationController } from "../controllers/Quotationcontroller.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const uploadDir = path.join(__dirname, "../../uploads/quotations");
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+const uploadDir = storageUploadDir("quotations");
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
@@ -40,7 +37,7 @@ router.use(authenticate);
 router.get("/documents/:docId", quotationController.serveDocument);
 
 router.get("/jobs/:jobId/schedule", quotationController.getSchedule);
-router.post("/jobs/:jobId/suppliers/:supplierId/quotation", upload.array("documents", 10), quotationController.saveQuotationEntry);
+router.post("/jobs/:jobId/suppliers/:supplierId/quotation", upload.array("documents", 10), persistUploads, quotationController.saveQuotationEntry);
 router.delete("/jobs/:jobId/documents/:docId", quotationController.deleteDocument);
 router.post("/jobs/:jobId/add-winner", quotationController.addWinner);
 router.delete("/jobs/:jobId/winners/:supplierId", quotationController.removeWinner);

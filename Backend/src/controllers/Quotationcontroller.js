@@ -1,6 +1,7 @@
 import { quotationService } from "../services/Quotationservice.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import fs from "fs";
+import { removeStoredFile } from "../utils/storage.js";
 
 export const quotationController = {
   getSchedule: asyncHandler(async (req, res) => {
@@ -14,7 +15,7 @@ export const quotationController = {
     try {
       await quotationService.assertJobAccess(req.user, Number(jobId), true);
     } catch (err) {
-      (req.files || []).forEach((f) => fs.unlink(f.path, () => {}));
+      (req.files || []).forEach((f) => removeStoredFile(f.path));
       throw err;
     }
     const { quotationReceived, quotedPrice, submissionDate, evaluationResult, itemPrices } = req.body;

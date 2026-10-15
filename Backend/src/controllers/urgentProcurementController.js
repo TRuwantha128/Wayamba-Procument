@@ -1,11 +1,10 @@
-import fs from "fs";
 import path from "path";
 import ExcelJS from "exceljs";
 import { addPurchaseOrderSheet } from "../utils/purchaseOrderExcel.js";
 import { getLogoBase64 } from "./committeeReportController.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apiError.js";
-import { sendStoredFile } from "../utils/sendStoredFile.js";
+import { sendFromStorage } from "../utils/storage.js";
 import { urgentProcurementService as service } from "../services/urgentProcurementService.js";
 
 const id = (req) => Number(req.params.requestId);
@@ -70,8 +69,7 @@ export const urgentProcurementController = {
   }),
   download: asyncHandler(async (req, res) => {
     const file = await service.fileForDownload(req.user, Number(req.params.fileId));
-    if (!fs.existsSync(file.file_path)) throw new ApiError(404, "File not found on server");
-    sendStoredFile(res, file.file_path, file.original_name, req.query.download === "1");
+    await sendFromStorage(res, file.file_path, file.original_name, req.query.download === "1");
   }),
   removeFile: asyncHandler(async (req, res) => {
     res.json({ data: await service.removeFile(req.user, Number(req.params.fileId)) });

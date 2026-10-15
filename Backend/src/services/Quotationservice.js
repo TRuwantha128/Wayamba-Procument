@@ -5,6 +5,7 @@ import path from "path";
   import { quotationRepository } from "../repositories/Quotationrepository.js";
   import { jobRepository } from "../repositories/jobRepository.js";
   import { ApiError } from "../utils/apiError.js";
+  import { fileExists, pipeStoredFile, removeStoredFile } from "../utils/storage.js";
 
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -127,7 +128,7 @@ import path from "path";
       const doc = await quotationRepository.getDocumentById(docId);
       if (!doc) throw { status: 404, message: "Document not found" };
       await this.assertJobAccess(user, doc.job_id);
-      if (!fs.existsSync(doc.file_path)) throw { status: 404, message: "File not found on disk" };
+      if (!(await fileExists(doc.file_path))) throw { status: 404, message: "File not found on disk" };
       const inlineTypes = ["application/pdf", "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];
       const safeName = String(doc.original_name || "document").replace(/[^\x20-\x7E]|["\\]/g, "_");
       res.setHeader("X-Content-Type-Options", "nosniff");
@@ -136,15 +137,13 @@ import path from "path";
         `${inlineTypes.includes(doc.file_type) ? "inline" : "attachment"}; filename="${safeName}"`
       );
       if (doc.file_type) res.type(inlineTypes.includes(doc.file_type) ? doc.file_type : "application/octet-stream");
-      res.sendFile(path.resolve(doc.file_path));
+      await pipeStoredFile(res, doc.file_path);
     },
 
     async deleteDocument(jobId, docId) {
       const doc = await quotationRepository.deleteDocument(jobId, docId);
       if (!doc) throw { status: 404, message: "Document not found" };
-      if (doc.file_path && fs.existsSync(doc.file_path)) {
-        fs.unlink(doc.file_path, () => {});
-      }
+      if (doc.file_path) await removeStoredFile(doc.file_path);
       return { success: true };
     },
 

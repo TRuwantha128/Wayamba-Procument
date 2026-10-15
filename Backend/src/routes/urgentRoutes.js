@@ -1,14 +1,11 @@
 import { Router } from "express";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
-import { fileURLToPath } from "url";
 import { urgentProcurementController as c } from "../controllers/urgentProcurementController.js";
 import { authenticate } from "../middleware/auth.js";
+import { uploadDir as storageUploadDir, persistUploads } from "../utils/storage.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadDir = path.join(__dirname, "../../uploads/urgent");
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+const uploadDir = storageUploadDir("urgent");
 
 const ALLOWED_EXTENSIONS = [
   ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt",
@@ -33,7 +30,7 @@ const upload = multer({
 
 const withFiles = (req, res, next) => {
   upload.array("files", 5)(req, res, (err) => {
-    if (!err) return next();
+    if (!err) return persistUploads(req, res, next);
     const message =
       err.code === "LIMIT_FILE_SIZE" ? "Each file must be 15 MB or smaller"
       : err.code === "LIMIT_FILE_COUNT" ? "You can upload up to 5 files at a time"

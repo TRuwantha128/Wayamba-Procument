@@ -10,7 +10,7 @@ const INLINE_TYPES = {
   ".bmp": "image/bmp",
 };
 
-export const sendStoredFile = (res, filePath, originalName, forceDownload = false) => {
+export const setStoredFileHeaders = (res, filePath, originalName, forceDownload = false) => {
   const inlineType = INLINE_TYPES[path.extname(String(filePath)).toLowerCase()];
   const inline = !forceDownload && !!inlineType;
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -19,5 +19,9 @@ export const sendStoredFile = (res, filePath, originalName, forceDownload = fals
     "Content-Disposition",
     `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(originalName || "file")}"`,
   );
+};
+
+export const sendStoredFile = (res, filePath, originalName, forceDownload = false) => {
+  setStoredFileHeaders(res, filePath, originalName, forceDownload);
   res.sendFile(path.resolve(filePath));
 };

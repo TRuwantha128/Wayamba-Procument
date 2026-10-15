@@ -5,3 +5,6 @@
 Backend/uploads/
 Backend/Backend/
 Backend/Frontend/
+
+.env
+data/

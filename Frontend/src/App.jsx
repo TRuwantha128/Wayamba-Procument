@@ -46,6 +46,7 @@ import ApprovalHistory from "./pages/ApprovalHistory";
 import { hasWorkQueuePerm, hasMonitorAccess } from "./utils/permissions";
 import api from "./api/client";
 import CommitteeHistory from "./pages/CommitteeHistory";
+import FirstRunSetup from "./pages/FirstRunSetup";
 
 
 function App() {
@@ -115,6 +116,7 @@ useEffect(() => {
         {/* ── Admin routes ── */}
         <Route path="/admin/login"     element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/setup"           element={<FirstRunSetup />} />
 
         {/* ── Authenticated user routes ── */}
         {user && user.must_change_password ? (

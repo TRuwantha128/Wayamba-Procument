@@ -10,6 +10,7 @@ import AdminAuditLog    from "./Adminauditlog";
 import AdminItemCatalog        from "./Adminitemcatalog";
 import AdminSettings            from "./Adminsettings";
 import AdminBackups             from "./AdminBackups";
+import AdminSystemSetup         from "./AdminSystemSetup";
 import logo from "../assets/1.jpeg";
 import { dialog } from "../utils/dialog";
 import { LogOut } from "lucide-react";
@@ -26,6 +27,7 @@ const NAV = [
   { key: "audit",      icon: "📜", label: "Audit Log"          },
   { key: "settings",   icon: "🎛️", label: "Feature Controls"   },
   { key: "backups",    icon: "🛡️", label: "Backup & Recovery"  },
+  { key: "system",     icon: "✉️", label: "Email & Storage"    },
 ];
 
 export default function AdminDashboard() {
@@ -59,6 +61,7 @@ export default function AdminDashboard() {
     audit:     <AdminAuditLog />,
     settings:  <AdminSettings />,
     backups:   <AdminBackups />,
+    system:    <AdminSystemSetup />,
   };
 
   return (

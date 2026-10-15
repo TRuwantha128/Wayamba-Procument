@@ -9,6 +9,9 @@ import { migrateDelivery } from "./src/db/migration-delivery.js";
 import { migrateAdmin } from "./src/db/migration-admin.js";
 import { migrateRequestAttachments } from "./src/db/migration-request-attachments.js";
 import { migrateSystemSettings } from "./src/db/migration-system-settings.js";
+import { migrateMailSettings } from "./src/db/migration-mail-settings.js";
+import { bootstrapSchema } from "./src/db/bootstrap-schema.js";
+import { storageInfo } from "./src/utils/storage.js";
 import { migrateProcurementTrack } from "./src/db/migration-procurement-track.js";
 import { migrateUrgentProcurement } from "./src/db/migration-urgent-procurement.js";
 import { migrateBackupRecovery } from "./src/db/migration-backup-recovery.js";
@@ -96,12 +99,14 @@ const ensureDatabaseExists = async () => {
 const start = async () => {
   await ensureDatabaseExists();
   await query("SELECT 1");
+  await bootstrapSchema();
   await initializeSchema();
   await migrateJobItems();
   await migrateDelivery();
   await migrateAdmin();
   await migrateRequestAttachments();
   await migrateSystemSettings();
+  await migrateMailSettings();
   await migrateProcurementTrack();
   await migrateUrgentProcurement();
   await migrateBackupRecovery();
@@ -130,6 +135,8 @@ const start = async () => {
 
   app.listen(env.port, () => {
     console.log(`Server is running on port ${env.port}`);
+    const s = storageInfo();
+    console.log(`File storage: ${s.driver} (${s.location})`);
   });
 };
 

@@ -1,10 +1,9 @@
-import fs from "fs";
 import path from "path";
 import { requestService } from "../services/requestService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { requestRepository } from "../repositories/requestRepository.js";
 import { ApiError } from "../utils/apiError.js";
-import { sendStoredFile } from "../utils/sendStoredFile.js";
+import { sendFromStorage } from "../utils/storage.js";
 import { FACULTIES } from "../utils/constants.js";
 
 export const requestController = {
@@ -67,11 +66,7 @@ export const requestController = {
       Number(req.params.attachmentId)
     );
 
-    if (!fs.existsSync(attachment.file_path)) {
-      throw new ApiError(404, "File not found on server");
-    }
-
-    sendStoredFile(res, attachment.file_path, attachment.original_name, req.query.download === "1");
+    await sendFromStorage(res, attachment.file_path, attachment.original_name, req.query.download === "1");
   }),
 
   deleteAttachment: asyncHandler(async (req, res) => {

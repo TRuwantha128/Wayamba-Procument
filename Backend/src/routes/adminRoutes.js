@@ -4,6 +4,7 @@ import { adminRepository } from "../repositories/adminRepository.js";
 import { authenticate } from "../middleware/auth.js";
 import { adminLoginLimits } from "../middleware/rateLimit.js";
 import { backupController } from "../controllers/backupController.js";
+import { systemController } from "../controllers/systemController.js";
 
 const router = Router();
 
@@ -86,6 +87,13 @@ router.get("/stats",                        adminController.getStats);
 // ── System settings ───────────────────────────────────────────────
 router.get("/settings",                     adminController.getSettings);
 router.put("/settings/:key",                adminController.updateSetting);
+
+// Email account and file storage
+router.get("/mail-settings",                systemController.getMailSettings);
+router.put("/mail-settings",                systemController.saveMailSettings);
+router.post("/mail-settings/test",          systemController.sendTestMail);
+router.get("/system-info",                  systemController.getSystemInfo);
+router.post("/system-info/test-storage",    systemController.testStorage);
 
 // Accounts
 router.get("/accounts",                     adminController.getAccounts);

@@ -1,15 +1,12 @@
 import { Router } from "express";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
-import { fileURLToPath } from "url";
 import { requestController } from "../controllers/requestController.js";
 import { authenticate } from "../middleware/auth.js";
+import { uploadDir as storageUploadDir, persistUploads } from "../utils/storage.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const uploadDir = path.join(__dirname, "../../uploads/requests");
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+const uploadDir = storageUploadDir("requests");
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
@@ -55,7 +52,7 @@ const upload = multer({
 // message instead of letting them fall through as a generic 500.
 const uploadAttachments = (req, res, next) => {
   upload.array("files", 10)(req, res, (err) => {
-    if (!err) return next();
+    if (!err) return persistUploads(req, res, next);
     const message =
       err.code === "LIMIT_FILE_SIZE"
         ? "Each file must be 15 MB or smaller"

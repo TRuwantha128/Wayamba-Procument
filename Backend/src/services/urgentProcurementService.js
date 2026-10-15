@@ -1,4 +1,3 @@
-import fs from "fs";
 import { requestRepository } from "../repositories/requestRepository.js";
 import { urgentProcurementRepository as repo } from "../repositories/urgentProcurementRepository.js";
 import { userRepository } from "../repositories/userRepository.js";
@@ -10,6 +9,7 @@ import { STAMP_DUTY, DEFAULT_ANNEXURES, stampFor } from "./deliveryService.js";
 import { amountInWords } from "../utils/amountInWords.js";
 import { notificationService } from "./notificationService.js";
 import { ApiError } from "../utils/apiError.js";
+import { removeStoredFile } from "../utils/storage.js";
 import { REQUEST_STATUS } from "../utils/constants.js";
 import { assertCanViewRequest } from "./requestAccess.js";
 import { budgetService } from "./budgetService.js";
@@ -105,9 +105,7 @@ function poTotals(items, vat) {
 }
 
 const discardUploads = (files = []) => {
-  files.forEach((f) => {
-    try { fs.unlinkSync(f.path); } catch { /* already gone */ }
-  });
+  files.forEach((f) => removeStoredFile(f.path));
 };
 
 async function loadUrgentRequest(requestId) {
