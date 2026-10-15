@@ -1,0 +1,57 @@
+import axios from "axios";
+import api from "./client";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api";
+const TOKEN_KEY = "supplierToken";
+
+const read = () => {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+};
+
+export const supplierSession = {
+  token: read,
+  save: (token) => { try { localStorage.setItem(TOKEN_KEY, token); } catch { /* storage blocked */ } },
+  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ } },
+};
+
+// Separate client for the supplier portal: its own token, and an expired
+// session sends the supplier back to the supplier sign-in page.
+const supplierApi = axios.create({ baseURL: API_BASE_URL, headers: { "Content-Type": "application/json" } });
+
+supplierApi.interceptors.request.use((config) => {
+  const token = supplierSession.token();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+supplierApi.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const path = window.location.pathname;
+    if (error.response?.status === 401 && path.startsWith("/supplier") && !/\/supplier\/(login|register)/.test(path)) {
+      supplierSession.clear();
+      window.location.href = "/supplier/login";
+    }
+    return Promise.reject(error);
+  },
+);
+
+export const supplierPortal = {
+  registrationStatus: () => supplierApi.get("/supplier-portal/registration-status"),
+  register: (data) => supplierApi.post("/supplier-portal/register", data),
+  login: (data) => supplierApi.post("/supplier-portal/login", data),
+  me: () => supplierApi.get("/supplier-portal/me"),
+  updateContact: (data) => supplierApi.put("/supplier-portal/me", data),
+  changePassword: (data) => supplierApi.post("/supplier-portal/change-password", data),
+};
+
+export const supplierPortalAdmin = {
+  overview: () => api.get("/supplier-portal/manage"),
+  setSelfRegistration: (enabled) => api.put("/supplier-portal/manage/self-registration", { enabled }),
+  createLogin: (supplierId) => api.post("/supplier-portal/manage/logins", { supplier_id: supplierId }),
+  resetPassword: (accountId) => api.post(`/supplier-portal/manage/logins/${accountId}/reset-password`),
+  disable: (accountId) => api.post(`/supplier-portal/manage/logins/${accountId}/disable`),
+  enable: (accountId) => api.post(`/supplier-portal/manage/logins/${accountId}/enable`),
+  approve: (accountId, data) => api.post(`/supplier-portal/manage/registrations/${accountId}/approve`, data),
+  reject: (accountId, reason) => api.post(`/supplier-portal/manage/registrations/${accountId}/reject`, { reason }),
+};

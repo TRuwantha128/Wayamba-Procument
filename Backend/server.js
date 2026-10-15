@@ -11,6 +11,7 @@ import { migrateRequestAttachments } from "./src/db/migration-request-attachment
 import { migrateSystemSettings } from "./src/db/migration-system-settings.js";
 import { migrateMailSettings } from "./src/db/migration-mail-settings.js";
 import { bootstrapSchema } from "./src/db/bootstrap-schema.js";
+import { migrateSupplierPortal } from "./src/db/migration-supplier-portal.js";
 import { storageInfo } from "./src/utils/storage.js";
 import { migrateProcurementTrack } from "./src/db/migration-procurement-track.js";
 import { migrateUrgentProcurement } from "./src/db/migration-urgent-procurement.js";
@@ -118,6 +119,7 @@ const start = async () => {
   await migrateTecEvaluation();
   await migrateMissingSchema();
   await migrateSupplierCategories();
+  await migrateSupplierPortal();
   await migrateSpecializations();
   await migrateCommitteeDecisions();
   await migratePurchaseOrderFields();

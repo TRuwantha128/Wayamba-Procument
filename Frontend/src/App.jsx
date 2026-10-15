@@ -47,6 +47,9 @@ import { hasWorkQueuePerm, hasMonitorAccess } from "./utils/permissions";
 import api from "./api/client";
 import CommitteeHistory from "./pages/CommitteeHistory";
 import FirstRunSetup from "./pages/FirstRunSetup";
+import SupplierLogin from "./pages/supplier/SupplierLogin";
+import SupplierRegister from "./pages/supplier/SupplierRegister";
+import SupplierHome from "./pages/supplier/SupplierHome";
 
 
 function App() {
@@ -117,6 +120,11 @@ useEffect(() => {
         <Route path="/admin/login"     element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/setup"           element={<FirstRunSetup />} />
+
+        {/* ── Supplier portal ── */}
+        <Route path="/supplier"          element={<SupplierHome />} />
+        <Route path="/supplier/login"    element={<SupplierLogin />} />
+        <Route path="/supplier/register" element={<SupplierRegister />} />
 
         {/* ── Authenticated user routes ── */}
         {user && user.must_change_password ? (

@@ -18,6 +18,7 @@ import urgentRoutes from "./urgentRoutes.js";
 import budgetRoutes from "./budgetRoutes.js";
 import deliveryRoutes from "./deliveryRoutes.js";
 import setupRoutes from "./setupRoutes.js";
+import supplierPortalRoutes from "./supplierPortalRoutes.js";
   
 
 const router = Router();
@@ -50,5 +51,6 @@ router.use("/urgent", urgentRoutes);
 router.use("/budgets", budgetRoutes);
 router.use("/deliveries", deliveryRoutes);
 router.use("/setup", setupRoutes);
+router.use("/supplier-portal", supplierPortalRoutes);
 
 export default router;

@@ -160,7 +160,8 @@ export const supplierRepository = {
       `SELECT c.conrelid::regclass::text AS table_name, a.attname AS column_name
          FROM pg_constraint c
          JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
-        WHERE c.contype = 'f' AND c.confrelid = 'suppliers'::regclass`,
+        WHERE c.contype = 'f' AND c.confrelid = 'suppliers'::regclass
+          AND c.conrelid::regclass::text <> 'supplier_accounts'`,
     );
     let total = 0;
     for (const r of refs) {
