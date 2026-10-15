@@ -176,7 +176,7 @@ export default function Navigation({ user, onLogout }) {
     if (supplyBranchPage) {
   add("/supply-branch", "Procurement", LayoutDashboard);
 }
-    if (hasPerm(PERM.SUPPLIER_PORTAL) || hasPerm(PERM.GATE_PASS_APPROVE)) {
+    if (supplyBranchPage || hasPerm(PERM.SUPPLIER_PORTAL) || hasPerm(PERM.GATE_PASS_APPROVE)) {
       add("/supplier-work", "Supplier Work", Building2);
     }
     if (hasPerm(PERM.MANAGE_DELIVERY)) {

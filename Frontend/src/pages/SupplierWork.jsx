@@ -3,16 +3,20 @@ import { Navigate } from "react-router-dom";
 import SupplierPortalPanel from "../components/SupplierPortalPanel";
 import SupplierMessagesPanel from "../components/SupplierMessagesPanel";
 import { GatePassesPanel } from "../components/GatePass";
+import SuppliersTab from "../components/SuppliersTab";
 import useSupplierCategories from "../hooks/useSupplierCategories";
 import { PERM, hasPerm } from "../utils/permissions";
 import "./SupplyBranchDashboard.css";
 import "../components/ProcurementPanels.css";
 
-// Supplier work for staff who have the permissions but not the whole
-// supply branch page (for example a Manage Assistant).
+// Everything about suppliers in one place. Each tab shows only with its permission,
+// so a Manage Assistant can be given part of this work (Admin → Roles).
+export const canManageSupplierDirectory = (user) =>
+  [PERM.VIEW_PROCUREMENT, PERM.MANAGE_QUOTATIONS, PERM.MANAGE_SUPPLIERS].some((p) => hasPerm(user, p));
 export default function SupplierWork({ user }) {
   const categories = useSupplierCategories();
   const tabs = [
+    canManageSupplierDirectory(user) && ["suppliers", "🏢 Suppliers"],
     hasPerm(user, PERM.SUPPLIER_PORTAL) && ["supplier-portal", "🔐 Supplier Portal"],
     hasPerm(user, PERM.SUPPLIER_PORTAL) && ["supplier-messages", "✉️ Supplier Messages"],
     hasPerm(user, PERM.GATE_PASS_APPROVE) && ["gate-passes", "🚚 Gate Passes"],
@@ -26,7 +30,7 @@ export default function SupplierWork({ user }) {
     <div className="supply-branch">
       <div className="page-header">
         <h1>Supplier Work</h1>
-        <p>Supplier portal logins, messages to suppliers and gate passes</p>
+        <p>Suppliers, supplier portal logins, messages to suppliers and gate passes</p>
       </div>
 
       {tabs.length > 1 && (
@@ -39,6 +43,7 @@ export default function SupplierWork({ user }) {
         </div>
       )}
 
+      {active === "suppliers" && <SuppliersTab />}
       {active === "supplier-portal" && <SupplierPortalPanel categories={categories.names} />}
       {active === "supplier-messages" && <SupplierMessagesPanel categories={categories.names} />}
       {active === "gate-passes" && <GatePassesPanel />}
