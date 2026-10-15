@@ -219,6 +219,13 @@ if (hasPerm(PERM.VIEW_COMMITTEE_HISTORY)) {
       add("/dashboard", "My Work", LayoutDashboard);
     }
 
+    // Supply branch: the menu in the order they use it.
+    if (supplyBranchPage) {
+      const order = ["/dashboard", "/supply-branch", "/supplier-work", "/budgets", "/request/new", "/my-requests", "/deliveries", "/reports"];
+      const rank = (to) => (order.includes(to) ? order.indexOf(to) : order.length);
+      return links.map((l, i) => ({ l, i })).sort((a, b) => rank(a.l.to) - rank(b.l.to) || a.i - b.i).map(({ l }) => l);
+    }
+
     return links;
   };
 

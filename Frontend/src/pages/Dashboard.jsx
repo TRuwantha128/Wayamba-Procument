@@ -334,7 +334,7 @@ export default function Dashboard({ user, forceEndpoint }) {
               {requests.map((req) => {
                 // Supply branch work list: an approved request is simply waiting for them.
                 const { label, badge } = isSupplyBranch && !isMyRequestsView && req.status === "APPROVED"
-                  ? { label: "Pending", badge: "badge-warning" }
+                  ? { label: "Pending", badge: "badge-pending" }
                   : getSmartStatus(req);
                 const workTarget = rowWorkTarget(req.id);
                 return (

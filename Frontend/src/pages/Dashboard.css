@@ -202,6 +202,13 @@
     border: 1px solid var(--attention-border);
   }
 
+  /* Supply branch: waiting for them to start — magenta, used for nothing else */
+  .badge-pending {
+    background: #fdf2f8;
+    color: #be185d;
+    border: 1px solid #fbcfe8;
+  }
+
   /* Clarification needed — orange */
   .badge-orange {
     background: var(--warning-bg);
