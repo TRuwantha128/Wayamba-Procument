@@ -48,6 +48,14 @@ export const supplierPortal = {
   message: (id) => supplierApi.get(`/supplier-portal/messages/${id}`),
   reply: (id, formData) => supplierApi.post(`/supplier-portal/messages/${id}/replies`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
   file: (fileId, download) => supplierApi.get(`/supplier-portal/message-files/${fileId}${download ? "?download=1" : ""}`, { responseType: "blob" }),
+  quotations: () => supplierApi.get("/supplier-portal/quotations"),
+  quotation: (jobId) => supplierApi.get(`/supplier-portal/quotations/${jobId}`),
+  submitQuotation: (jobId, formData) => supplierApi.post(`/supplier-portal/quotations/${jobId}`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  deleteQuotationDocument: (jobId, docId) => supplierApi.delete(`/supplier-portal/quotations/${jobId}/documents/${docId}`),
+  quotationFile: (docId, download) => supplierApi.get(`/supplier-portal/quotation-files/${docId}${download ? "?download=1" : ""}`, { responseType: "blob" }),
+  gatePasses: () => supplierApi.get("/supplier-portal/gate-passes"),
+  gatePass: (id) => supplierApi.get(`/supplier-portal/gate-passes/${id}`),
+  gatePassQr: (id) => supplierApi.get(`/supplier-portal/gate-passes/${id}/qr.svg`, { responseType: "blob" }),
 };
 
 export const supplierPortalAdmin = {

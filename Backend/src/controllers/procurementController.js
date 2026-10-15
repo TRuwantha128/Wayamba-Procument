@@ -73,6 +73,7 @@ export const procurementController = {
       req.user,
       Number(req.params.jobId),
       req.body,
+      req.get("origin") || `${req.protocol}://${req.get("host")}`,
     );
     res.json(result);
   }),

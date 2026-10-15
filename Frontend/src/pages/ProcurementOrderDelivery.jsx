@@ -8,6 +8,7 @@ import {
 import api from "../api/client";
 import Alert from "../components/Alert";
 import VoucherModal from "../components/VoucherModal";
+import { GatePassSection } from "../components/GatePass";
 import { dialog } from "../utils/dialog";
 import "./TecEvaluation.css";
 import "./Committee.css";
@@ -374,6 +375,8 @@ export default function ProcurementOrderDelivery() {
                     <div className="cmt-fact-value">{po.supplierEmail || "Not recorded"}</div>
                   </div>
                 </div>
+
+                <GatePassSection po={po} finished={finished} />
 
                 <section className="pod-section">
                   <div className="pod-section-head">

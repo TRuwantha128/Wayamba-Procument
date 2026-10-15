@@ -7,6 +7,8 @@ import { authenticateSupplier } from "../middleware/supplierAuth.js";
 import { rateLimit, emailKey } from "../middleware/rateLimit.js";
 import { supplierPortalService as service } from "../services/supplierPortalService.js";
 import { supplierMessageService as messages } from "../services/supplierMessageService.js";
+import { supplierQuotationService as quotations } from "../services/supplierQuotationService.js";
+import { gatePassService as gatePasses } from "../services/gatePassService.js";
 import { uploadDir, persistUploads, sendFromStorage } from "../utils/storage.js";
 
 const router = Router();
@@ -29,9 +31,9 @@ const BLOCKED_EXTENSIONS = [
   ".exe", ".bat", ".cmd", ".com", ".msi", ".scr", ".dll", ".sh", ".ps1",
   ".vbs", ".js", ".mjs", ".jar", ".html", ".htm", ".php", ".app", ".apk",
 ];
-const messageUpload = multer({
+const makeUpload = (folder) => multer({
   storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, uploadDir("supplier-messages")),
+    destination: (_req, _file, cb) => cb(null, uploadDir(folder)),
     filename: (_req, file, cb) => cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname || "").toLowerCase()}`),
   }),
   fileFilter: (_req, file, cb) => {
@@ -41,8 +43,9 @@ const messageUpload = multer({
   },
   limits: { fileSize: 20 * 1024 * 1024 },
 });
-const withFiles = (max) => (req, res, next) =>
-  messageUpload.array("files", max)(req, res, (err) => {
+const uploads = { "supplier-messages": makeUpload("supplier-messages"), quotations: makeUpload("quotations") };
+const withFiles = (max, folder = "supplier-messages") => (req, res, next) =>
+  uploads[folder].array("files", max)(req, res, (err) => {
     if (!err) return persistUploads(req, res, next);
     const message =
       err.code === "LIMIT_FILE_SIZE" ? "Each file must be 20 MB or smaller"
@@ -85,6 +88,31 @@ router.get("/messages/:id", authenticateSupplier, asyncHandler(async (req, res) 
 }));
 router.post("/messages/:id/replies", authenticateSupplier, withFiles(5), asyncHandler(async (req, res) => {
   res.status(201).json(await messages.reply(req.supplierAccount, Number(req.params.id), req.body, req.files || []));
+}));
+router.get("/quotations", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await quotations.list(req.supplierAccount));
+}));
+router.get("/quotations/:jobId", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await quotations.detail(req.supplierAccount, Number(req.params.jobId)));
+}));
+router.post("/quotations/:jobId", authenticateSupplier, withFiles(10, "quotations"), asyncHandler(async (req, res) => {
+  res.json(await quotations.submit(req.supplierAccount, Number(req.params.jobId), req.body, req.files || []));
+}));
+router.delete("/quotations/:jobId/documents/:docId", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await quotations.deleteDocument(req.supplierAccount, Number(req.params.jobId), Number(req.params.docId)));
+}));
+router.get("/quotation-files/:docId", authenticateSupplier, asyncHandler(async (req, res) => {
+  const doc = await quotations.documentForSupplier(req.supplierAccount, Number(req.params.docId));
+  await sendFromStorage(res, doc.file_path, doc.original_name, req.query.download === "1");
+}));
+router.get("/gate-passes", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await gatePasses.supplierList(req.supplierAccount));
+}));
+router.get("/gate-passes/:id", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.json(await gatePasses.supplierPass(req.supplierAccount, Number(req.params.id)));
+}));
+router.get("/gate-passes/:id/qr.svg", authenticateSupplier, asyncHandler(async (req, res) => {
+  res.type("image/svg+xml").send(await gatePasses.supplierQr(req.supplierAccount, Number(req.params.id)));
 }));
 router.get("/message-files/:fileId", authenticateSupplier, asyncHandler(async (req, res) => {
   const file = await messages.supplierFile(req.supplierAccount, Number(req.params.fileId));
@@ -133,6 +161,9 @@ staff.post("/messages", withFiles(10), asyncHandler(async (req, res) => {
 staff.get("/message-files/:fileId", asyncHandler(async (req, res) => {
   const file = await messages.staffFile(req.user, Number(req.params.fileId));
   await sendFromStorage(res, file.file_path, file.original_name, req.query.download === "1");
+}));
+staff.put("/quotations/:jobId/suppliers/:supplierId/late", asyncHandler(async (req, res) => {
+  res.json(await quotations.allowLate(req.user, Number(req.params.jobId), Number(req.params.supplierId), req.body, origin(req)));
 }));
 router.use("/manage", staff);
 

@@ -6,6 +6,7 @@ import path from "path";
   import { jobRepository } from "../repositories/jobRepository.js";
   import { ApiError } from "../utils/apiError.js";
   import { fileExists, pipeStoredFile, removeStoredFile } from "../utils/storage.js";
+  import { supplierQuotationRepository } from "../repositories/supplierQuotationRepository.js";
 
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,6 +36,8 @@ import path from "path";
 
       const itemPrices = await quotationRepository.getItemPricesForJob(jobId);
       const requests = await quotationRepository.getQuotationRequests(jobId);
+      const onlineSubmissions = await supplierQuotationRepository.submissionsForJob(jobId);
+      const requestExtras = await supplierQuotationRepository.requestExtrasForJob(jobId);
 
       const suppliersWithDocs = await Promise.all(
         (data.suppliers || []).map(async (s) => {
@@ -47,6 +50,10 @@ import path from "path";
             item_prices: supplierItemPrices,
             submission_deadline: request?.submission_deadline || null,
             request_sent_at: request?.sent_at || null,
+            online_submission: onlineSubmissions.find((o) => Number(o.supplier_id) === Number(s.id)) || null,
+            late_allowed_until: requestExtras.find((r) => Number(r.supplier_id) === Number(s.id))?.late_allowed_until || null,
+            late_allowed_by_name: requestExtras.find((r) => Number(r.supplier_id) === Number(s.id))?.late_allowed_by_name || null,
+            has_portal_login: !!requestExtras.find((r) => Number(r.supplier_id) === Number(s.id))?.has_portal_login,
           };
         })
       );

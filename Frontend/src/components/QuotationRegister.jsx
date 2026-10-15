@@ -8,6 +8,7 @@ import {
   FileText,
   CalendarClock,
   Lock,
+  Globe,
 } from "lucide-react";
 import Alert from "./Alert";
 import Modal from "./Modal";
@@ -17,6 +18,8 @@ import {
   openQuotationDocument,
 } from "../api/quotationEndpoints";
 import { getTecSchedule } from "../api/tecBoardEndpoints";
+import api from "../api/client";
+import { hasPerm } from "../utils/permissions";
 import { formatDisplayDate, toISODate, dayValue, todayISO as todayLocalISO } from "../utils/clerkJobs";
 import "./QuotationRegister.css";
 
@@ -31,6 +34,10 @@ const getResponse = (s) => {
       return { key: "late", label: "Received (Late)", tone: "warning", Icon: AlertTriangle };
     }
     return { key: "received", label: "Received", tone: "success", Icon: CheckCircle2 };
+  }
+  const lateUntil = s.late_allowed_until ? startOfDay(s.late_allowed_until) : null;
+  if (deadline && startOfDay(new Date()) > deadline && lateUntil && startOfDay(new Date()) <= lateUntil) {
+    return { key: "awaiting", label: "Late allowed", tone: "info", Icon: Clock };
   }
   if (deadline && startOfDay(new Date()) > deadline) {
     return { key: "no-response", label: "Not Received", tone: "danger", Icon: XCircle };
@@ -55,6 +62,17 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
   const [markDate, setMarkDate] = useState(todayISO());
   const [markNote, setMarkNote] = useState("");
   const [savingId, setSavingId] = useState(null);
+  const [lateFor, setLateFor] = useState(null);
+  const [lateUntil, setLateUntil] = useState("");
+  const [lateReason, setLateReason] = useState("");
+  const canAllowLate = useMemo(() => {
+    try {
+      const u = JSON.parse(sessionStorage.getItem("user") || "null");
+      return ["VIEW_PROCUREMENT", "MANAGE_QUOTATIONS", "MANAGE_SUPPLIERS"].some((p) => hasPerm(u, p));
+    } catch {
+      return false;
+    }
+  }, []);
 
   useEffect(() => {
     if (jobId) load();
@@ -175,6 +193,33 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
     }
   };
 
+  const openLate = (supplier) => {
+    setLateFor(supplier);
+    setLateUntil(supplier.late_allowed_until ? toISODate(supplier.late_allowed_until) : "");
+    setLateReason("");
+  };
+
+  const saveLate = async (remove = false) => {
+    if (!lateFor) return;
+    if (!remove && !lateUntil) {
+      setError("Choose the last date the supplier can send the quotation");
+      return;
+    }
+    setSavingId(lateFor.id);
+    setError("");
+    try {
+      await api.put(`/supplier-portal/manage/quotations/${jobId}/suppliers/${lateFor.id}/late`, remove ? { until: null } : { until: lateUntil, reason: lateReason });
+      setSuccess(remove ? `${lateFor.name}: late submission removed` : `${lateFor.name} can send the quotation until ${formatDisplayDate(lateUntil)}`);
+      setLateFor(null);
+      await load();
+      if (onChanged) onChanged();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not save the late submission");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   if (loading) {
     return <div className="qr-loading">Loading quotation register...</div>;
   }
@@ -284,11 +329,21 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
                         </div>
                       </td>
                       <td>{formatDisplayDate(s.request_sent_at)}</td>
-                      <td>{formatDisplayDate(s.submission_deadline)}</td>
+                      <td>
+                        {formatDisplayDate(s.submission_deadline)}
+                        {s.late_allowed_until && !received && (
+                          <div className="qr-late-note">Late allowed to {formatDisplayDate(s.late_allowed_until)}</div>
+                        )}
+                      </td>
                       <td>
                         <span className={`qr-pill qr-tone-${s.response.tone}`}>
                           <Icon size={13} /> {s.response.label}
                         </span>
+                        {s.online_submission && received && (
+                          <span className="qr-online" title={`Sent on the supplier portal${s.online_submission.submit_count > 1 ? `, updated ${s.online_submission.submit_count - 1} time(s)` : ""}`}>
+                            <Globe size={12} /> Online
+                          </span>
+                        )}
                         {received && !hasPrices && <div className="qr-missing">Prices not entered</div>}
                       </td>
                       <td>{received ? formatDisplayDate(s.submission_date) : "—"}</td>
@@ -327,6 +382,17 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
                               disabled={savingId === s.id}
                             >
                               Mark Received
+                            </button>
+                          )}
+                          {!locked && !received && canAllowLate && s.submission_deadline && startOfDay(new Date()) > startOfDay(s.submission_deadline) && (
+                            <button
+                              type="button"
+                              className="qr-btn qr-btn-ghost"
+                              onClick={() => openLate(s)}
+                              disabled={savingId === s.id}
+                              title={s.has_portal_login ? "Let this supplier send the quotation on the portal after the deadline" : "This supplier has no portal login; they can send it on paper"}
+                            >
+                              {s.late_allowed_until ? "Change late date" : "Allow late"}
                             </button>
                           )}
                           {!locked && received && (
@@ -372,6 +438,51 @@ export default function QuotationRegister({ jobId, onOpenSchedule, onChanged }) 
         Every supplier a quotation request was sent to stays on this register, including suppliers who did not respond.
         Their status is shown as Not Received and they appear under Not Quoted in the Excel schedule.
       </p>
+
+      <Modal isOpen={!!lateFor} onClose={() => setLateFor(null)} title="Allow Late Quotation">
+        {lateFor && (
+          <div className="qr-modal">
+            <div className="qr-modal-supplier">
+              <strong>{lateFor.name}</strong>
+              <span>Deadline was {formatDisplayDate(lateFor.submission_deadline)}</span>
+            </div>
+            <p className="qr-modal-help">
+              {lateFor.has_portal_login
+                ? "The supplier can send the quotation on the supplier portal until this date. They are told by email."
+                : "This supplier has no portal login. Record the date you agreed; enter the quotation with Mark Received when it arrives."}
+            </p>
+            <label className="qr-modal-label" htmlFor="qr-late-until">Accept until *</label>
+            <input
+              id="qr-late-until"
+              type="date"
+              className="qr-modal-input"
+              value={lateUntil}
+              min={todayISO()}
+              onChange={(e) => setLateUntil(e.target.value)}
+            />
+            <label className="qr-modal-label" htmlFor="qr-late-reason">Reason</label>
+            <textarea
+              id="qr-late-reason"
+              className="qr-modal-input"
+              rows={2}
+              placeholder="e.g. Supplier called, documents delayed"
+              value={lateReason}
+              onChange={(e) => setLateReason(e.target.value)}
+            />
+            <div className="qr-modal-actions">
+              {lateFor.late_allowed_until && (
+                <button type="button" className="qr-btn qr-btn-ghost" onClick={() => saveLate(true)} disabled={savingId === lateFor.id}>
+                  Remove
+                </button>
+              )}
+              <button type="button" className="qr-btn qr-btn-ghost" onClick={() => setLateFor(null)}>Cancel</button>
+              <button type="button" className="qr-btn qr-btn-primary" onClick={() => saveLate(false)} disabled={savingId === lateFor.id}>
+                {savingId === lateFor.id ? "Saving..." : "Allow late"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal isOpen={!!marking} onClose={() => setMarking(null)} title="Mark Quotation Received">
         {marking && (

@@ -44,6 +44,7 @@ import MemberDirectory from "../components/MemberDirectory";
 import SupplierDirectory from "../components/SupplierDirectory";
 import SupplierPortalPanel from "../components/SupplierPortalPanel";
 import SupplierMessagesPanel from "../components/SupplierMessagesPanel";
+import { GatePassesPanel } from "../components/GatePass";
 import { confirmDeleteAccount } from "../utils/confirmDanger";
 import { RepeatOrderPanel, RepeatOrdersBoard } from "../components/RepeatOrder";
 import "../components/ProcurementPanels.css";
@@ -906,6 +907,12 @@ export default function SupplyBranchDashboard({ user }) {
           ✉️ Supplier Messages
         </button>
         <button
+          className={`sb-tab ${activeTab === "gate-passes" ? "sb-tab-active" : ""}`}
+          onClick={() => setActiveTab("gate-passes")}
+        >
+          🚚 Gate Passes
+        </button>
+        <button
           className={`sb-tab ${activeTab === "assistants" ? "sb-tab-active" : ""}`}
           onClick={() => setActiveTab("assistants")}
         >
@@ -1316,6 +1323,8 @@ export default function SupplyBranchDashboard({ user }) {
       {activeTab === "supplier-messages" && (
         <SupplierMessagesPanel categories={supplierCategories.names} />
       )}
+
+      {activeTab === "gate-passes" && <GatePassesPanel />}
 
       {/* ════════════════════ MANAGE ASSISTANTS TAB ════════════════════ */}
       {activeTab === "assistants" && (

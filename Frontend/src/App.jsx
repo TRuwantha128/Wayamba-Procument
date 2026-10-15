@@ -52,6 +52,10 @@ import SupplierRegister from "./pages/supplier/SupplierRegister";
 import SupplierHome from "./pages/supplier/SupplierHome";
 import SupplierMessages from "./pages/supplier/SupplierMessages";
 import SupplierMessage from "./pages/supplier/SupplierMessage";
+import SupplierQuotations from "./pages/supplier/SupplierQuotations";
+import SupplierQuotation from "./pages/supplier/SupplierQuotation";
+import SupplierDeliveries from "./pages/supplier/SupplierDeliveries";
+import SupplierDelivery from "./pages/supplier/SupplierDelivery";
 
 
 function App() {
@@ -129,6 +133,10 @@ useEffect(() => {
         <Route path="/supplier/register" element={<SupplierRegister />} />
         <Route path="/supplier/messages" element={<SupplierMessages />} />
         <Route path="/supplier/messages/:id" element={<SupplierMessage />} />
+        <Route path="/supplier/quotations" element={<SupplierQuotations />} />
+        <Route path="/supplier/quotations/:jobId" element={<SupplierQuotation />} />
+        <Route path="/supplier/deliveries" element={<SupplierDeliveries />} />
+        <Route path="/supplier/deliveries/:id" element={<SupplierDelivery />} />
 
         {/* ── Authenticated user routes ── */}
         {user && user.must_change_password ? (

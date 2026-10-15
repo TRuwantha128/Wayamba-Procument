@@ -17,6 +17,7 @@ import {
   Trophy,
   Lock,
   CalendarClock,
+  Globe,
 } from "lucide-react";
 import Alert from "../components/Alert";
 import {
@@ -54,6 +55,31 @@ const SUPPLIER_ACCENTS = [
   { accent: "#0891b2", soft: "#ecfeff" },
   { accent: "#c026d3", soft: "#fdf4ff" },
 ];
+
+function OnlineSubmission({ info }) {
+  if (!info) return null;
+  const when = new Date(info.last_submitted_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const facts = [
+    ["VAT No.", info.vat_number],
+    ["Valid for", info.validity],
+    ["Warranty", info.warranty],
+    ["Delivery", info.delivery_period],
+  ].filter(([, v]) => v);
+  return (
+    <div className="ps-online">
+      <div className="ps-online-head">
+        <Globe size={14} /> Sent by the supplier on the portal, {when}
+        {info.submit_count > 1 && <span> (updated {info.submit_count - 1} time{info.submit_count > 2 ? "s" : ""})</span>}
+      </div>
+      {facts.length > 0 && (
+        <dl className="ps-online-facts">
+          {facts.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
+        </dl>
+      )}
+      {info.supplier_notes && <p className="ps-online-notes">“{info.supplier_notes}”</p>}
+    </div>
+  );
+}
 
 const money = (n) =>
   Number(n || 0).toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -560,6 +586,7 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
               <div className="ps-card-name-row">
                 <strong>{supplier.name}</strong>
                 <span className={`ps-pill ps-pill-${response.tone}`}>{response.label}</span>
+                {supplier.online_submission && received && <span className="ps-pill ps-pill-online"><Globe size={12} /> Online</span>}
                 {isWinner && <span className="ps-pill ps-pill-success"><Trophy size={12} /> Selected</span>}
                 {isLowest && !isWinner && <span className="ps-pill ps-pill-lowest">Lowest Price</span>}
               </div>
@@ -571,6 +598,8 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
             <span className="ps-card-total-value">{received && total > 0 ? `Rs. ${money(total)}` : "—"}</span>
           </div>
         </header>
+
+        {received && <OnlineSubmission info={supplier.online_submission} />}
 
         <div className="ps-ro-meta">
           <div className="ps-ro-meta-item">
@@ -816,6 +845,7 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                   <div className="ps-card-name-row">
                     <strong>{supplier.name}</strong>
                     <span className={`ps-pill ps-pill-${response.tone}`}>{response.label}</span>
+                    {supplier.online_submission && received && <span className="ps-pill ps-pill-online"><Globe size={12} /> Online</span>}
                     {isWinner && <span className="ps-pill ps-pill-success"><Trophy size={12} /> Selected</span>}
                     {isLowest && !isWinner && <span className="ps-pill ps-pill-lowest">Lowest Price</span>}
                   </div>
@@ -828,6 +858,8 @@ export default function ProcurementSchedule({ jobId, jobNumber, jobTitle, focusS
                 {renderSaveStatus(sid)}
               </div>
             </header>
+
+            {received && <OnlineSubmission info={supplier.online_submission} />}
 
             <div className="ps-card-bar">
               <label className={`ps-switch ${sentToTec ? "disabled" : ""}`}>

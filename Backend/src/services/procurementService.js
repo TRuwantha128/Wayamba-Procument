@@ -10,6 +10,7 @@ import {
   USER_ROLES,
 } from "../utils/constants.js";
 import { notificationService } from "./notificationService.js";
+import { supplierQuotationService } from "./supplierQuotationService.js";
 
 const hasPerm = (user, p) => (user.permissions || []).map((x) => x.toUpperCase()).includes(p);
 const isSupplyBranch = (user) =>
@@ -249,7 +250,7 @@ export const procurementService = {
     return supplierRepository.attachSuppliers(jobId, supplierIds);
   },
 
-  async generateQuotationLetters(user, jobId, payload) {
+  async generateQuotationLetters(user, jobId, payload, origin) {
     const job = await jobRepository.findById(jobId);
     if (!job) {
       throw new ApiError(404, "Job not found");
@@ -278,6 +279,10 @@ export const procurementService = {
     );
 
     await jobRepository.setStatus(jobId, "IN_PROCUREMENT");
+
+    supplierQuotationService
+      .afterLettersSent(jobId, payload, origin)
+      .catch((err) => console.error("Quotation request emails failed:", err.message));
 
     return { jobNumber: job.job_number, letterContent, recipients };
   },

@@ -1,0 +1,144 @@
+.gp-section .alert { margin-bottom: 10px; }
+.gp-spin { animation: gp-spin 0.9s linear infinite; vertical-align: -2px; }
+@keyframes gp-spin { to { transform: rotate(360deg); } }
+
+.gp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gp-btn.primary { background: #1d4ed8; color: #fff; }
+.gp-btn.primary:hover:not(:disabled) { background: #1e3a8a; }
+.gp-btn.ghost { background: #fff; color: #334155; border-color: #cbd5e1; }
+.gp-btn.ghost:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+.gp-btn.danger { background: #dc2626; color: #fff; }
+.gp-btn.danger:hover:not(:disabled) { background: #b91c1c; }
+.gp-btn.danger-text { color: #b91c1c; }
+.gp-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.gp-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+.gp-icon:hover:not(:disabled) { color: #b91c1c; border-color: #fecaca; background: #fff; }
+.gp-icon:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.gp-form {
+  border: 1px solid #bfdbfe;
+  background: #f8fbff;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gp-form-head { display: flex; justify-content: space-between; align-items: center; }
+.gp-form-head strong { color: #0f172a; font-size: 15px; }
+.gp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
+.gp-grid label, .gp-vehicle label, .gp-reason label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #334155; }
+.gp-grid small { font-weight: 400; color: #64748b; }
+.gp-wide { grid-column: 1 / -1; }
+.gp-form input, .gp-reason textarea {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #0f172a;
+  background: #fff;
+}
+.gp-reason textarea { height: auto; padding: 8px 10px; resize: vertical; font-family: inherit; }
+.gp-form input:focus, .gp-reason textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px #dbeafe; }
+.gp-vehicles-head { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid #dbeafe; }
+.gp-vehicles-head strong { font-size: 14px; color: #0f172a; }
+.gp-vehicle-list { display: flex; flex-direction: column; gap: 8px; }
+.gp-vehicle {
+  display: grid;
+  grid-template-columns: 26px 1.1fr 1fr 1.3fr 1.1fr 1fr 34px;
+  gap: 8px;
+  align-items: end;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+.gp-vehicle-no {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+}
+.gp-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.gp-list { display: flex; flex-direction: column; gap: 10px; }
+.gp-card { border: 1px solid #e2e8f0; border-left: 4px solid #cbd5e1; border-radius: 12px; background: #fff; padding: 12px 14px; }
+.gp-card.st-PENDING { border-left-color: #f59e0b; }
+.gp-card.st-CONFIRMED { border-left-color: #16a34a; }
+.gp-card.st-RETURNED { border-left-color: #dc2626; }
+.gp-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.gp-number { font-size: 15px; color: #0f172a; letter-spacing: 0.3px; }
+.gp-sub { display: block; font-size: 13px; color: #475569; margin-top: 1px; }
+.gp-chip { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.gp-chip.amber { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.gp-chip.green { background: #ecfdf3; color: #15803d; border-color: #bbf7d0; }
+.gp-chip.red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.gp-chip.gray { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+.gp-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: #334155; }
+.gp-facts span { display: inline-flex; align-items: center; gap: 5px; }
+.gp-code b { letter-spacing: 2px; color: #0f172a; }
+.gp-vlist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gp-vlist li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; color: #334155; }
+.gp-vlist li span { display: inline-flex; align-items: center; gap: 4px; }
+.gp-plate {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  color: #0f172a;
+  background: #fef9c3;
+  border: 1px solid #fde047;
+  border-radius: 6px;
+  padding: 1px 8px;
+}
+.gp-muted { color: #64748b; font-size: 12.5px; }
+.gp-notes { margin: 8px 0 0; font-size: 13px; color: #334155; }
+.gp-returned, .gp-cancelled { margin-top: 8px; padding: 6px 10px; border-radius: 8px; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.gp-returned { background: #fef2f2; color: #991b1b; }
+.gp-cancelled { background: #f1f5f9; color: #475569; }
+.gp-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid #f1f5f9; }
+.gp-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.gp-reason { margin-top: 8px; padding: 10px 12px; border: 1px solid #fecaca; background: #fff7f7; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+.gp-panel-body { padding: 14px; }
+
+@media (max-width: 900px) {
+  .gp-grid { grid-template-columns: 1fr 1fr; }
+  .gp-vehicle { grid-template-columns: 26px 1fr 1fr; }
+  .gp-vehicle .gp-icon { grid-column: 3; justify-self: end; }
+}
+@media (max-width: 560px) {
+  .gp-grid { grid-template-columns: 1fr; }
+  .gp-vehicle { grid-template-columns: 1fr; }
+}

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FileText, Truck, Loader2, KeyRound, Check, Paperclip, ChevronRight } from "lucide-react";
+import { Truck, Loader2, KeyRound, Check, Paperclip, ChevronRight } from "lucide-react";
+import { closesText, stateTone, longDate } from "./SupplierQuotations";
 import SupplierShell from "./SupplierShell";
 import { supplierPortal, supplierSession } from "../../api/supplierPortalEndpoints";
 
 const UPCOMING = [
-  { icon: FileText, title: "Quotation requests", text: "Read the university's quotation letters and send your prices before the deadline." },
-  { icon: Truck, title: "Gate passes and deliveries", text: "Your gate pass QR for the security gate, then upload the invoice and delivery photos." },
+  { icon: Truck, title: "Invoices and delivery photos", text: "After delivering, upload the invoice and photos so the supply branch can check and accept the delivery." },
 ];
 
 const shortDate = (d) => new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -71,6 +71,8 @@ export default function SupplierHome() {
   const [showPassword, setShowPassword] = useState(false);
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [inbox, setInbox] = useState(null);
+  const [requests, setRequests] = useState(null);
+  const [passes, setPasses] = useState(null);
 
   const apply = (d) => {
     setData(d);
@@ -98,6 +100,8 @@ export default function SupplierHome() {
   useEffect(() => {
     if (data && !data.account.must_change_password) {
       supplierPortal.messages().then((r) => setInbox(r.data)).catch(() => setInbox([]));
+      supplierPortal.quotations().then((r) => setRequests(r.data)).catch(() => setRequests([]));
+      supplierPortal.gatePasses().then((r) => setPasses(r.data.filter((p) => p.state === "CONFIRMED"))).catch(() => setPasses([]));
     }
   }, [data]);
 
@@ -149,6 +153,33 @@ export default function SupplierHome() {
         <div className="spl-stack">
         <section className="spl-card">
           <div className="spl-card-head">
+            <h2 className="spl-h2">Quotation requests</h2>
+            <Link to="/supplier/quotations" className="spl-link">See all <ChevronRight size={16} /></Link>
+          </div>
+          {!requests ? (
+            <p className="spl-loading"><Loader2 size={16} className="spl-spin" /> Loading…</p>
+          ) : requests.filter((q) => q.state.can_submit).length === 0 ? (
+            <p className="spl-muted">Nothing open right now. When the university invites you to quote, it appears here.</p>
+          ) : (
+            <ul className="spl-q-list">
+              {requests.filter((q) => q.state.can_submit).slice(0, 3).map((q) => (
+                <li key={q.job_id}>
+                  <Link to={`/supplier/quotations/${q.job_id}`} className="spl-q-row">
+                    <span className="spl-q-main">
+                      <strong>{q.job_number}</strong>
+                      <span>{closesText(q.state.closes_on)}</span>
+                    </span>
+                    <span className={`spl-state ${stateTone(q.state)}`}>{q.state.submitted_online ? "Sent" : "Waiting for your prices"}</span>
+                    <ChevronRight size={18} className="spl-q-chev" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="spl-card">
+          <div className="spl-card-head">
             <h2 className="spl-h2">Messages</h2>
             <Link to="/supplier/messages" className="spl-link">See all <ChevronRight size={16} /></Link>
           </div>
@@ -172,6 +203,29 @@ export default function SupplierHome() {
             </ul>
           )}
         </section>
+
+        {passes && passes.length > 0 && (
+          <section className="spl-card">
+            <div className="spl-card-head">
+              <h2 className="spl-h2">Gate passes</h2>
+              <Link to="/supplier/deliveries" className="spl-link">See all <ChevronRight size={16} /></Link>
+            </div>
+            <ul className="spl-q-list">
+              {passes.slice(0, 3).map((p) => (
+                <li key={p.id}>
+                  <Link to={`/supplier/deliveries/${p.id}`} className="spl-q-row">
+                    <span className="spl-q-main">
+                      <strong>{longDate(p.delivery_date)}</strong>
+                      <span>{p.pass_number}, {p.vehicles.map((v) => v.vehicle_number).join(", ")}</span>
+                    </span>
+                    <span className="spl-state done">Show QR</span>
+                    <ChevronRight size={18} className="spl-q-chev" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="spl-card">
           <h2 className="spl-h2">Coming to this portal</h2>
