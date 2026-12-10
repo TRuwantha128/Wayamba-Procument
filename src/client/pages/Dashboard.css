@@ -1,0 +1,223 @@
+  .dashboard-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .dashboard-header .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    background: var(--blue-600);
+    color: var(--white);
+    text-decoration: none;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: var(--fs-base);
+    transition: all var(--transition);
+    box-shadow: var(--shadow-md);
+    white-space: nowrap;
+    border: none;
+    cursor: pointer;
+  }
+
+  .dashboard-header .btn-primary:hover {
+    box-shadow: var(--shadow-lg);
+    background: var(--blue-600);
+  }
+
+  .loading-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--blue-500);
+    font-weight: 500;
+    font-size: var(--fs-base);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .loading-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid var(--gray-200);
+    border-top-color: var(--blue-500);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 5rem 2rem;
+    color: var(--gray-400);
+    font-size: var(--fs-base);
+  }
+
+  .selected-row {
+    background-color: var(--blue-50) !important;
+  }
+
+  .dashboard-table-card {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--gray-200);
+    box-shadow: var(--shadow-lg);
+    background: var(--white);
+    width: 100%;
+  }
+
+  .dashboard-table-header {
+    background: var(--brand-surface);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dashboard-table-header h2 {
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--white) !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0;
+  }
+
+  .dashboard-table-header .record-count {
+    font-size: var(--fs-xs);
+    color: rgba(255, 255, 255, 0.65);
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 0.2rem 0.65rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .dashboard-table-card .table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+  }
+
+  .dashboard-table-card .table thead tr {
+    background: var(--gray-50);
+  }
+
+  .dashboard-table-card .table th {
+    padding: 0.85rem 1.25rem;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--gray-500);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    border-bottom: 2px solid var(--gray-200);
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .dashboard-table-card .table td {
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-700);
+    font-size: var(--fs-base);
+    vertical-align: middle;
+  }
+
+  .dashboard-table-card .table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .dashboard-table-card .table tbody tr {
+    transition: background var(--transition);
+  }
+
+  .dashboard-table-card .table tbody tr:hover {
+    background: var(--blue-50);
+  }
+
+  /* Rows that open the user's own work queue on click. The Action column
+     keeps its own behaviour — the handler ignores clicks on links/buttons. */
+  .dashboard-table-card .table tbody tr.row-clickable {
+    cursor: pointer;
+  }
+
+  /* ═══════════════════════════════════════
+    STATUS BADGES — modern professional
+  ═══════════════════════════════════════ */
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Submitted — steel blue */
+  .badge-info {
+    background: var(--blue-50);
+    color: var(--blue-700);
+    border: 1px solid var(--info-border);
+  }
+
+  /* Approved / Completed — emerald */
+  .badge-success {
+    background: var(--success-bg);
+    color: var(--success);
+    border: 1px solid var(--success-border);
+  }
+
+  /* Rejected — rose */
+  .badge-danger {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+
+  /* Awaiting approval / rework — amber */
+  .badge-warning {
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--warning-border);
+  }
+
+  /* Returned — action required — violet */
+  .badge-purple {
+    background: var(--attention-bg);
+    color: var(--attention);
+    border: 1px solid var(--attention-border);
+  }
+
+  /* Supply branch: waiting for them to start — magenta, used for nothing else */
+  .badge-pending {
+    background: #fdf2f8;
+    color: #be185d;
+    border: 1px solid #fbcfe8;
+  }
+
+  /* Clarification needed — orange */
+  .badge-orange {
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--warning-border);
+  }
+
+  @media (max-width: 768px) {
+    .dashboard {
+      padding: 1.5rem 1rem 3rem;
+    }
+  }

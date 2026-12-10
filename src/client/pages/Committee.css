@@ -1,0 +1,277 @@
+.cmt-decisions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.cmt-decisions button {
+  border: 1.5px solid;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.55rem 0.95rem;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: inherit;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+.cmt-decisions button:active:not(:disabled) { transform: scale(0.97); }
+.cmt-decisions button:disabled { cursor: not-allowed; opacity: 0.45; }
+.cmt-decisions button.on:disabled { opacity: 1; }
+
+.cmt-decisions button.APPROVED { color: var(--g-tx); border-color: var(--g-bd); }
+.cmt-decisions button.REJECTED { color: var(--r-tx); border-color: var(--r-bd); }
+.cmt-decisions button.CLARIFICATION_REQUESTED { color: var(--a-tx); border-color: var(--a-bd); }
+.cmt-decisions button.RECOMMEND_AMENDMENT { color: var(--v-tx); border-color: var(--v-bd); }
+.cmt-decisions button.APPROVED:hover:not(:disabled) { background: var(--g-bg); border-color: var(--g); }
+.cmt-decisions button.REJECTED:hover:not(:disabled) { background: var(--r-bg); border-color: var(--r); }
+.cmt-decisions button.CLARIFICATION_REQUESTED:hover:not(:disabled) { background: var(--a-bg); border-color: var(--a); }
+.cmt-decisions button.RECOMMEND_AMENDMENT:hover:not(:disabled) { background: var(--v-bg); border-color: var(--v); }
+.cmt-decisions button.on.APPROVED { background: var(--g); border-color: var(--g); color: #fff; box-shadow: 0 6px 14px -8px var(--g); }
+.cmt-decisions button.on.REJECTED { background: var(--r); border-color: var(--r); color: #fff; box-shadow: 0 6px 14px -8px var(--r); }
+.cmt-decisions button.on.CLARIFICATION_REQUESTED { background: var(--a); border-color: var(--a); color: #fff; box-shadow: 0 6px 14px -8px var(--a); }
+.cmt-decisions button.on.RECOMMEND_AMENDMENT { background: var(--v); border-color: var(--v); color: #fff; box-shadow: 0 6px 14px -8px var(--v); }
+
+.cmt-hint {
+  font-size: 12px;
+  color: var(--s);
+  margin: 0.55rem 0 0;
+  line-height: 1.5;
+}
+
+.cmt-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.7rem;
+}
+.cmt-member {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--s-bd);
+  border-radius: 12px;
+  padding: 0.8rem 0.95rem;
+  background: #fff;
+  min-width: 0;
+}
+.cmt-member.dec-APPROVED { border-left-color: var(--g); background: var(--g-bg); }
+.cmt-member.dec-REJECTED { border-left-color: var(--r); background: var(--r-bg); }
+.cmt-member.dec-CLARIFICATION_REQUESTED { border-left-color: var(--a); background: var(--a-bg); }
+.cmt-member.dec-RECOMMEND_AMENDMENT { border-left-color: var(--v); background: var(--v-bg); }
+.cmt-member.waiting { background: var(--soft); border-left-style: dashed; }
+.cmt-member.me { box-shadow: 0 0 0 2px var(--b-bd); }
+
+.cmt-member-top {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
+}
+.cmt-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: #1e3a8a;
+}
+.cmt-member-name { font-weight: 800; color: var(--ink); font-size: var(--fs-sm); }
+.cmt-member-sub { font-size: 11px; color: var(--s); }
+.cmt-member-notes {
+  margin-top: 0.5rem;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  word-break: break-word;
+}
+.cmt-you {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--b-tx);
+  background: var(--b-bg);
+  border: 1px solid var(--b-bd);
+  border-radius: 999px;
+  padding: 0.05rem 0.4rem;
+}
+
+.cmt-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.85rem 1.25rem;
+}
+.cmt-fact-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--s);
+}
+.cmt-fact-label svg { color: var(--s); }
+.cmt-fact-value {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 0.15rem;
+  word-break: break-word;
+}
+
+.cmt-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0 1.25rem 1.25rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 12px;
+  background: var(--g-bg);
+  border: 1px solid var(--g-bd);
+}
+.cmt-total-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--g-tx);
+}
+.cmt-total-value {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--g-tx);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .cmt-panel { grid-template-columns: 1fr; }
+  .cmt-decisions button { flex: 1 1 calc(50% - 0.25rem); justify-content: center; }
+}
+
+/* ── Back button, above the hero rather than inside it ── */
+.cmt-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem 0.35rem 0.6rem;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.cmt-back:hover { border-color: var(--b); color: var(--b-tx); background: var(--b-bg); }
+
+/* ── TEC member chips: inner name pill kept inside the rounded border ── */
+.cmt-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+.cmt-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem 0.25rem 0.35rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--s-tx);
+  overflow: hidden;
+}
+.cmt-person-name {
+  background: var(--s-bg);
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+.cmt-person-role {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Hero actions wrap cleanly on narrow screens ── */
+.tev-page .tev-hero-actions .tev-btn { flex: 0 0 auto; }
+
+/* ── TEC report card: navy head so it reads like the report tables below it ── */
+.cmt-card-head-dark {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.95rem 1.25rem;
+  background: linear-gradient(90deg, #1e3a8a, #2563eb);
+}
+.cmt-card-head-dark > svg {
+  flex-shrink: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9px;
+  padding: 6px;
+  box-sizing: content-box;
+}
+.cmt-card-head-dark h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+.cmt-card-head-dark p {
+  margin: 0.15rem 0 0;
+  font-size: var(--fs-sm);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.cmt-tec-body { background: var(--soft); }
+.cmt-tec-body .cmt-fact-value { color: var(--ink); }
+
+/* ── Form grid used by the Purchase Order page ── */
+.cmt-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem 1.25rem;
+}
+.cmt-field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.cmt-field-full { grid-column: 1 / -1; }
+.cmt-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--s);
+}
+.cmt-field label em { color: var(--r); font-style: normal; }
+.cmt-field label svg { color: var(--s); }
+.cmt-field small { font-size: 11px; color: var(--s); line-height: 1.45; }
+.cmt-field select.tev-input { height: 40px; }

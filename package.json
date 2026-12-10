@@ -1,0 +1,46 @@
+{
+  "name": "procurement-nextjs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "University Procurement System - single Next.js application (web pages + API).",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint",
+    "roles:export": "node src/server/scripts/export-default-roles.js",
+    "catalog:export": "node src/server/scripts/export-item-catalog.js",
+    "schema:export": "node src/server/scripts/export-schema.js",
+    "create-admin": "node src/server/scripts/create-admin.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1142.0",
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/push-notifications": "^8.1.3",
+    "@capacitor/share": "^8.0.3",
+    "axios": "^1.6.2",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.3.1",
+    "exceljs": "^4.4.0",
+    "html2canvas": "^1.4.1",
+    "jsonwebtoken": "^9.0.2",
+    "jspdf": "^4.2.1",
+    "jsqr": "1.4.0",
+    "jszip": "^3.10.2",
+    "lucide-react": "^0.552.0",
+    "multer": "^2.1.1",
+    "next": "16.5.1",
+    "nodemailer": "^10.0.11",
+    "pdfkit": "^0.18.0",
+    "pg": "^8.20.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "web-push": "^3.6.7"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

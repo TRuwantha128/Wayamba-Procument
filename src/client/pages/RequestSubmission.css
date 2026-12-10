@@ -1,0 +1,869 @@
+.request-submission-page {
+  width: 100%;
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-8) var(--page-pad) var(--space-12);
+  box-sizing: border-box;
+}
+
+.submission-page-title {
+  text-align: center;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+}
+
+.request-submission {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.request-submission .card {
+  border-radius: var(--radius-lg);
+  padding: 0;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--gray-200);
+  margin-bottom: var(--space-6);
+  background: var(--white);
+  overflow: hidden;
+  transition: box-shadow var(--transition);
+}
+
+.request-submission .card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.item-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: var(--space-3) var(--space-5);
+  background: var(--brand-surface);
+}
+
+.item-section-header h2 {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  margin: 0;
+  color: var(--white) !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.card-body {
+  padding: 1.5rem 2rem;
+}
+
+.form-section-header {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  background: var(--brand-surface);
+  padding: var(--space-3) var(--space-5);
+  margin: 0 -2rem 1.5rem;
+}
+
+.form-section-header h2 {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  margin: 0;
+  color: var(--white) !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.card-body .form-section-header:first-child {
+  margin-top: -1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.remove-item-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: var(--white);
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.remove-item-btn:hover {
+  background: rgba(239, 68, 68, 0.85);
+  border-color: transparent;
+}
+
+.add-item-row {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+.add-item-btn {
+  background: none;
+  border: 2px dashed var(--info-border);
+  color: var(--blue-600);
+  padding: 0.8rem 1.5rem;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  transition: all var(--transition);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.add-item-btn:hover {
+  background: var(--blue-50);
+  border-color: var(--blue-500);
+  color: var(--blue-700);
+}
+
+.form-section {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+/* AFTER */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--gray-100);
+}
+
+/* ═══════════════════════════════════════
+   CONFIRM MODAL
+═══════════════════════════════════════ */
+
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 18, 38, 0.65);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: overlayIn 0.2s ease;
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.confirm-modal {
+  background: var(--white);
+  /* A pill radius (999px) gets clamped by the browser to roughly half the
+     modal's height, turning it into a rounded blob and clipping the content
+     that falls outside the curve. A normal card radius keeps it a box. */
+  border-radius: var(--radius-lg);
+  width: 92%;
+  max-width: 680px;
+  max-height: 92dvh;
+  max-height: 92vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.94) translateY(16px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.confirm-modal-header {
+  /* Same navy as every other section header in the system (--brand-surface),
+     instead of the standalone bright blue this modal used to carry. */
+  background: var(--brand-surface);
+  padding: 1.25rem 2rem;
+  flex-shrink: 0;
+}
+
+.confirm-modal-header h2 {
+  margin: 0 0 0.2rem 0;
+  color: var(--white);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+.confirm-modal-header p {
+  margin: 0;
+  color: rgba(255,255,255,0.6);
+  font-size: var(--fs-sm);
+}
+
+.confirm-modal-body {
+  overflow-y: auto;
+  padding: 1.25rem 1.75rem;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.confirm-block {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.confirm-block-title {
+  padding: 0.55rem 1rem;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.confirm-block:nth-child(1) .confirm-block-title {
+  background: var(--brand-surface-solid);
+  color: var(--white);
+  border-bottom: none;
+}
+
+.confirm-block:nth-child(1) .confirm-block-title::before {
+  content: '';
+  width: 3px;
+  height: 11px;
+  background: rgba(255,255,255,0.5);
+  border-radius: var(--radius-sm);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.confirm-block:nth-child(2) .confirm-block-title {
+  background: var(--success-solid);
+  color: var(--white);
+  border-bottom: none;
+}
+
+.confirm-block:nth-child(2) .confirm-block-title::before {
+  content: '';
+  width: 3px;
+  height: 11px;
+  background: rgba(255,255,255,0.5);
+  border-radius: var(--radius-sm);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Label and chips share one line so the extra row costs as little vertical
+   space as possible — the confirm modal has to stay inside one screen. */
+.confirm-detail-cell--docs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+
+.confirm-detail-cell--docs .confirm-detail-label {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.confirm-docs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+/* Matches the attachment rows on the form itself: white surface, soft
+   border, dark filename, muted scope tag. Kept neutral so it doesn't
+   compete with the blue IT Equipment badge in the items table below. */
+.confirm-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.28rem 0.55rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+.confirm-doc-chip-icon {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+/* The filename truncates instead of stretching the chip across the row —
+   long official document names would otherwise break the grid layout.
+   The full name stays available on hover via the title attribute. */
+.confirm-doc-chip-name {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm-doc-chip em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  color: var(--gray-500);
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+  padding: 0.1rem 0.4rem;
+  flex-shrink: 0;
+}
+
+.confirm-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.confirm-detail-cell {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--gray-100);
+  border-right: 1px solid var(--gray-100);
+}
+
+.confirm-detail-cell:nth-child(even):not(.confirm-detail-cell--full) {
+  border-right: none;
+}
+
+.confirm-detail-cell--full {
+  grid-column: 1 / -1;
+  border-right: none;
+  border-bottom: none;
+}
+
+.confirm-detail-cell:nth-child(odd) {
+  border-right: 1px solid var(--gray-100);
+}
+
+.confirm-detail-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--gray-400);
+  margin-bottom: 0.22rem;
+}
+
+.confirm-detail-value {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--gray-800);
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.confirm-table-wrap {
+  overflow-x: auto;
+}
+
+.confirm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  min-width: 400px;
+}
+
+.confirm-table th {
+  background: var(--gray-50);
+  color: var(--gray-600);
+  font-weight: 700;
+  padding: 0.6rem 1rem;
+  text-align: left;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.confirm-table th:last-child {
+  text-align: right;
+}
+
+.confirm-table tbody tr:hover td {
+  background: var(--success-bg);
+  transition: background var(--transition);
+}
+
+.confirm-table td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--gray-100);
+  color: var(--gray-700);
+}
+
+.confirm-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.confirm-table tfoot tr {
+  background: var(--success-bg);
+}
+
+.confirm-table tfoot td {
+  padding: 0.75rem 1rem;
+  border-top: 2px solid var(--success-border);
+}
+
+.total-label {
+  text-align: right;
+  font-weight: 800;
+  color: var(--success);
+  font-size: var(--fs-md);
+  padding-right: 1rem;
+}
+
+.total-value {
+  font-weight: 800;
+  color: var(--success);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.type-badge.it    { background: var(--blue-100); color: var(--blue-700); }
+.type-badge.non-it { background: var(--success-border); color: var(--success); }
+
+.cost-value {
+  font-weight: 700;
+  color: var(--gray-900);
+  white-space: nowrap;
+  text-align: right;
+}
+
+.confirm-modal-footer {
+  padding: 1rem 2rem 1.35rem;
+  border-top: 1px solid var(--gray-100);
+  background: var(--gray-50);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.confirm-warning-text {
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--gray-500);
+  margin: 0;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.btn-confirm-yes {
+  background: var(--success-solid);
+  color: var(--white);
+  border: none;
+  padding: 0.75rem 2.25rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+  box-shadow: var(--shadow-md);
+  letter-spacing: 0.2px;
+}
+
+.btn-confirm-yes:hover {
+  background: var(--success-solid);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-confirm-yes:disabled,
+.btn-confirm-no:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-confirm-no {
+  background: var(--white);
+  color: var(--gray-500);
+  border: 1px solid var(--gray-200);
+  padding: 0.75rem 2.25rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: 0.2px;
+}
+
+.btn-confirm-no:hover {
+  background: var(--gray-50);
+  border-color: var(--gray-300);
+  color: var(--gray-800);
+}
+
+/* ── Routing Modal (ICT Directors) ────────────────────────── */
+.routing-approver-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.routing-approver-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  cursor: pointer;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-100);
+  background: var(--gray-50);
+  transition: all var(--transition);
+}
+
+.routing-approver-item:hover {
+  background-color: var(--blue-50);
+  border-color: var(--attention-border);
+}
+
+.routing-approver-item.selected {
+  background-color: var(--blue-50);
+  border-color: var(--info-border);
+}
+
+.routing-approver-item input[type="checkbox"] {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue-600);
+  flex-shrink: 0;
+}
+
+.routing-approver-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.routing-approver-info strong {
+  font-size: var(--fs-base);
+  color: var(--gray-900);
+  font-weight: 600;
+}
+
+.routing-approver-info small {
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  font-weight: 600;
+}
+
+.routing-flow-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  background: var(--blue-50);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 0.875rem;
+  margin-top: 0.5rem;
+}
+
+.flow-step {
+  background: var(--white);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.6rem;
+  color: var(--blue-700);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.flow-step.flow-final {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.flow-arrow {
+  color: var(--info-border);
+  font-weight: 800;
+}
+
+.routing-notes-textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  min-height: 90px;
+  box-sizing: border-box;
+  resize: vertical;
+  color: var(--gray-700);
+  background: var(--white);
+  transition: border-color var(--transition);
+}
+
+.routing-notes-textarea:focus {
+  outline: none;
+  border-color: var(--blue-600);
+  box-shadow: var(--ring);
+}
+
+.routing-notes-textarea::placeholder {
+  color: var(--gray-400);
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .request-submission {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .card-body {
+    padding: 1.25rem 1.25rem;
+  }
+
+  .form-section-header {
+    margin: 0 -1.25rem 1.25rem;
+  }
+
+  .card-body .form-section-header:first-child {
+    margin-top: -1.25rem;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .confirm-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .confirm-detail-cell {
+    border-right: none;
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  .confirm-detail-cell:nth-child(3) {
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  .confirm-detail-cell--full {
+    border-bottom: none;
+  }
+
+  .confirm-modal-header,
+  .confirm-modal-body,
+  .confirm-modal-footer {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .confirm-actions {
+    flex-direction: column;
+  }
+
+  .btn-confirm-yes,
+  .btn-confirm-no {
+    width: 100%;
+    text-align: center;
+  }
+  
+}
+.catalog-step-wrapper {
+  position: relative;
+  padding-left: 1rem;
+  border-left: 3px solid var(--info-border);
+  margin-left: 0.25rem;
+}
+ 
+.catalog-step-wrapper::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--blue-500);
+}
+ 
+/* Badge shown next to Item Name label when catalog is active */
+.catalog-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--blue-50);
+  color: var(--blue-700);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+/* ── Page title (shared look) ── */
+.submission-page-title {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: none;
+}
+
+/* ── Procurement track selector ─────────────────────────────────────────
+   Picking the urgent track changes the accent of the whole form (amber
+   instead of navy) so it is obvious at a glance which route a request is
+   being submitted on — this is a different approval chain, not a flag. */
+
+.track-header {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+  background: var(--brand-surface);
+  transition: background 0.25s ease;
+}
+.track-header h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  color: var(--white) !important;
+}
+.track-header.is-urgent { background: var(--urgent-surface); }
+
+.track-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+
+.track-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+  padding: 1rem 1.1rem;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease,
+              box-shadow 0.15s ease, transform 0.15s ease;
+}
+.track-option:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.track-option:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.track-option-title { font-size: var(--fs-base); font-weight: 700; color: var(--gray-900); }
+.track-option-desc  { font-size: var(--fs-sm); color: var(--gray-500); line-height: 1.5; }
+
+.track-option.is-selected {
+  border-color: var(--blue-600);
+  background: var(--blue-50);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.track-option.urgent.is-selected {
+  border-color: var(--urgent-solid);
+  background: var(--urgent-bg);
+  box-shadow: 0 0 0 3px var(--urgent-glow);
+}
+.track-option.urgent.is-selected .track-option-title { color: var(--urgent); }
+
+.track-justify {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed var(--urgent-border);
+}
+
+/* Urgent mode recolours the section headers and the submit button so the
+   whole page reads as the exception route. */
+.request-submission-page.is-urgent .form-section-header,
+.request-submission-page.is-urgent .item-section-header {
+  background: var(--urgent-surface);
+}
+.request-submission-page.is-urgent .submission-page-title::after {
+  content: "Urgent — Single Quotation";
+  display: block;
+  margin: 0.5rem auto 0;
+  width: fit-content;
+  padding: 0.2rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--urgent-fill);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--urgent-glow);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .track-options { grid-template-columns: 1fr; }
+}

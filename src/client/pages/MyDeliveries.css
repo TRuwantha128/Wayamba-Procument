@@ -1,0 +1,65 @@
+.myd-card.is-active { border-color: var(--b); box-shadow: 0 0 0 3px var(--b-bg); }
+.myd-body { display: flex; flex-direction: column; gap: 1rem; }
+
+.myd-summary { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.myd-ring {
+  --pct: 0;
+  width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0;
+  background: conic-gradient(var(--g) calc(var(--pct) * 1%), var(--s-bg) 0);
+  display: grid; place-items: center;
+}
+.myd-ring span {
+  width: 50px; height: 50px; border-radius: 50%; background: #fff;
+  display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--ink);
+}
+.myd-summary-text { flex: 1; min-width: 180px; font-size: var(--fs-sm); color: var(--s); }
+.myd-summary-text strong { color: var(--ink); font-size: 1.05rem; }
+.myd-facts { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin-top: 0.3rem; font-size: 12.5px; }
+.myd-facts span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.myd-cta { margin-left: auto; }
+.myd-meters { padding: 0.2rem 0; }
+
+.myd-form { border: 1px solid var(--b-bd); background: linear-gradient(180deg, var(--b-bg), #fff 120px); border-radius: 14px; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.myd-form-head { display: flex; align-items: center; justify-content: space-between; }
+.myd-form-head h3 { margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 1rem; font-weight: 800; color: var(--ink); }
+.myd-form-head h3 svg { color: var(--b); }
+.myd-x { border: none; background: transparent; color: var(--s); cursor: pointer; padding: 4px; border-radius: 8px; display: grid; place-items: center; }
+.myd-x:hover { background: var(--s-bg); color: var(--ink); }
+.myd-form-help { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; max-width: 72ch; }
+
+.myd-table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.myd-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.myd-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--s); padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--line); background: var(--soft); }
+.myd-table td { padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.myd-table tr:last-child td { border-bottom: none; }
+.myd-table .num { text-align: center; white-space: nowrap; }
+.myd-table td.num strong { display: inline-block; padding-top: 0.45rem; color: var(--ink); }
+.myd-item-name { font-weight: 700; color: var(--ink); }
+
+.myd-input {
+  border: 1px solid #cbd5e1; border-radius: 9px; padding: 0.5rem 0.65rem;
+  font-family: inherit; font-size: var(--fs-sm); color: var(--ink); background: #fff; box-sizing: border-box;
+}
+.myd-input:focus { outline: 2px solid var(--b); outline-offset: 1px; border-color: var(--b); }
+.myd-qty { width: 76px; text-align: center; font-weight: 700; }
+.myd-qty.rej:focus { outline-color: var(--r); border-color: var(--r); }
+.myd-reason { width: 100%; margin-top: 0.45rem; border-color: var(--r-bd); background: var(--r-bg); }
+
+.myd-link { align-self: flex-start; border: none; background: none; padding: 0; color: var(--b-tx); font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-family: inherit; }
+
+.myd-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; }
+.myd-fields label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
+.myd-fields label em { font-style: normal; font-weight: 500; color: var(--s); }
+.myd-fields label.wide { grid-column: 1 / -1; }
+.myd-fields .myd-input { width: 100%; }
+.myd-fields textarea { resize: vertical; }
+
+.myd-history { border-top: 1px dashed var(--line); padding-top: 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.myd-history-title { font-size: 13px; font-weight: 800; color: var(--ink); }
+.myd-history-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-size: 13px; }
+.myd-history-date { font-weight: 700; color: var(--s); min-width: 90px; }
+.myd-history-items { flex: 1; color: var(--ink-2); min-width: 160px; }
+
+@media (max-width: 640px) {
+  .myd-cta { margin-left: 0; width: 100%; }
+}

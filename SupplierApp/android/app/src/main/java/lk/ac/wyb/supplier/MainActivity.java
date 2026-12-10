@@ -1,0 +1,5 @@
+package lk.ac.wyb.supplier;
+
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {}

@@ -1,0 +1,167 @@
+/* ── Upload field ──────────────────────────────────────────────────────── */
+
+.attachment-field {
+  margin-bottom: 1.25rem;
+}
+
+.attachment-field-label {
+  display: block;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold, 600);
+  color: var(--gray-700);
+  margin-bottom: 0.4rem;
+}
+
+.attachment-field-hint {
+  font-size: var(--fs-xs);
+  color: var(--gray-500);
+  margin: 0 0 0.6rem;
+  line-height: 1.5;
+}
+
+.attachment-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 1.1rem 1rem;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 8px;
+  background: var(--gray-50);
+  color: var(--blue-600);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.attachment-dropzone:hover:not(.is-disabled) {
+  border-color: var(--blue-500);
+  background: var(--blue-50);
+}
+
+.attachment-dropzone.is-dragging {
+  border-color: var(--blue-600);
+  background: var(--blue-50);
+}
+
+.attachment-dropzone.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.attachment-hidden-input {
+  display: none;
+}
+
+.attachment-error {
+  margin: 0.5rem 0 0;
+  font-size: var(--fs-xs);
+  color: var(--danger);
+}
+
+/* ── File rows ─────────────────────────────────────────────────────────── */
+
+.attachment-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.attachment-icon {
+  flex: 0 0 auto;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.attachment-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.attachment-name {
+  display: block;
+  font-size: var(--fs-base);
+  color: var(--gray-800);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-sub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--gray-500);
+  margin-top: 0.15rem;
+}
+
+.attachment-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.attachment-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--white);
+  color: var(--gray-700);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.attachment-btn:hover:not(:disabled) {
+  background: var(--blue-50);
+  border-color: var(--blue-500);
+  color: var(--blue-700);
+}
+
+.attachment-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.attachment-btn.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+/* ── Read-only viewer ──────────────────────────────────────────────────── */
+
+.attachment-view-group + .attachment-view-group {
+  margin-top: 1.25rem;
+}
+
+.attachment-group-title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--gray-600);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 0 0 0.5rem;
+}
+
+.attachment-empty {
+  font-size: var(--fs-base);
+  color: var(--gray-500);
+  margin: 0;
+}

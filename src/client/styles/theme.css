@@ -1,0 +1,122 @@
+:root {
+  --navy-900: #0f172a;
+  --navy-800: #1e3a8a;
+  --navy-700: #1d4ed8;
+
+  --blue-700: #1d4ed8;
+  --blue-600: #2563eb;
+  --blue-500: #3b82f6;
+  --blue-100: #dbeafe;
+  --blue-50: #eff6ff;
+
+  --gray-900: #0f172a;
+  --gray-800: #1e293b;
+  --gray-700: #334155;
+  --gray-600: #475569;
+  --gray-500: #64748b;
+  --gray-400: #94a3b8;
+  --gray-300: #cbd5e1;
+  --gray-200: #e2e8f0;
+  --gray-100: #f1f5f9;
+  --gray-50: #f8fafc;
+  --white: #ffffff;
+
+  --page-bg: #f1f5f9;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --border-soft: #f1f5f9;
+  --border-strong: #cbd5e1;
+
+  --text: #0f172a;
+  --text-body: #334155;
+  --text-muted: #475569;
+  --text-subtle: #64748b;
+  --text-inverse: #ffffff;
+
+  --success: #15803d;
+  --success-solid: #16a34a;
+  --success-bg: #f0fdf4;
+  --success-border: #bbf7d0;
+
+  --info: #1d4ed8;
+  --info-solid: #2563eb;
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
+
+  --warning: #b45309;
+  --warning-solid: #d97706;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+
+  --attention: #6d28d9;
+  --attention-bg: #f5f3ff;
+  --attention-border: #ddd6fe;
+
+  --danger: #b91c1c;
+  --danger-solid: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+
+  --urgent: #be123c;
+  --urgent-solid: #e11d48;
+  --urgent-bg: #fff1f2;
+  --urgent-row-bg: #fff7f8;
+  --urgent-border: #fecdd3;
+  --urgent-glow: rgba(225, 29, 72, 0.28);
+  --urgent-fill: linear-gradient(135deg, #be123c 0%, #e11d48 55%, #f43f5e 100%);
+  --urgent-surface: linear-gradient(120deg, #4c0519 0%, #881337 55%, #be123c 100%);
+
+  --neutral: #475569;
+  --neutral-bg: #f1f5f9;
+  --neutral-border: #e2e8f0;
+
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.625rem;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --lh-tight: 1.25;
+  --lh-normal: 1.5;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 2px 8px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.18);
+
+  --ring: 0 0 0 3px rgba(37, 99, 235, 0.2);
+
+  --container: 1400px;
+  --page-pad: 24px;
+
+  --brand-surface: linear-gradient(120deg, #0e1a33 0%, #16274d 50%, #1e3a8a 100%);
+  --brand-surface-solid: #1e3a8a;
+  --control-h: 40px;
+  --control-h-sm: 32px;
+  --control-h-lg: 46px;
+  --transition: 150ms ease;
+}

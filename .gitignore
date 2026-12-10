@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+build/
+.env
+.env*.local
+*.log
+npm-debug.log*
+.DS_Store
+next-env.d.ts
+
+# Uploaded documents live here at runtime. The university crest is kept
+# because the delivery notes, gate passes and committee reports read it
+# from this folder (an administrator can replace it with logo.jpeg).
+/data/
+/src/uploads/*
+!/src/uploads/README.md
+!/src/uploads/1.jpeg

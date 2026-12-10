@@ -1,0 +1,10 @@
+www/
+node_modules/
+dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/google-services.json
+android/release.jks
+android/keystore.properties
+ios/App/App/GoogleService-Info.plist

@@ -1,0 +1,16 @@
+{
+  "appId": "lk.ac.wyb.supplier",
+  "appName": "WU Supplier",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "always"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "jsx": "preserve"
+  },
+  "include": ["src/**/*", "app/**/*", "next-env.d.ts", ".next/types/**/*"],
+  "exclude": ["node_modules"]
+}

@@ -1,0 +1,11 @@
+{
+  "appId": "lk.ac.wyb.security",
+  "appName": "WU Gate Security",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}

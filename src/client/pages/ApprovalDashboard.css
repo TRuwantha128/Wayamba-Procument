@@ -1,0 +1,907 @@
+.approval-dashboard {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-8) var(--page-pad) var(--space-12);
+  box-sizing: border-box;
+}
+
+.page-header {
+  margin-bottom: 1.5rem;
+  text-align: left;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem;
+  color: var(--gray-400);
+}
+
+/* ── Table Card matching site style ──────────────────────── */
+.dashboard-table-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.dashboard-table-header {
+  background: var(--brand-surface);
+  padding: 1rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dashboard-table-header h2 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--white) !important;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.record-count {
+  font-size: var(--fs-xs);
+  color: rgba(255, 255, 255, 0.65);
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ── Review Modal ─────────────────────────────────────────── */
+.review-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.modal-section {
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  background-color: var(--white);
+  border: 1px solid var(--gray-100);
+  box-shadow: var(--shadow-sm);
+}
+
+.section-title {
+  margin: 0 0 1rem 0;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--gray-100);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--blue-600);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.section-desc {
+  margin: -0.25rem 0 1rem 0;
+  font-size: var(--fs-sm);
+  color: var(--gray-500);
+  line-height: 1.5;
+}
+
+/* ── Request Summary ──────────────────────────────────────── */
+.request-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+}
+
+.summary-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.75rem;
+  background: var(--gray-50);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+}
+
+.summary-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--gray-400);
+}
+
+.summary-value {
+  font-size: var(--fs-base);
+  color: var(--gray-900);
+  font-weight: 600;
+}
+
+/* ── Item Details ─────────────────────────────────────────── */
+.item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.item-detail-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 1rem;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid var(--gray-100);
+  align-items: start;
+}
+
+.item-detail-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.item-detail-row.highlight {
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.detail-label {
+  font-weight: 600;
+  color: var(--gray-400);
+  font-size: var(--fs-sm);
+  padding-top: 0.15rem;
+}
+
+.detail-value {
+  color: var(--gray-800);
+  font-size: var(--fs-base);
+  word-wrap: break-word;
+  line-height: 1.55;
+}
+
+.detail-value.cost {
+  font-weight: 700;
+  color: var(--success);
+  font-size: var(--fs-lg);
+}
+
+/* ── Justification ────────────────────────────────────────── */
+.justification-box {
+  background: var(--blue-50);
+  border-left: 4px solid var(--blue-600);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 1rem 1.25rem;
+  line-height: 1.75;
+  color: var(--gray-700);
+}
+
+.justification-box p {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+
+/* ── MPP Check List ───────────────────────────────────────── */
+.mpp-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mpp-check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  cursor: pointer;
+  padding: 0.65rem 0.875rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-100);
+  background: var(--gray-50);
+  transition: all var(--transition);
+}
+
+.mpp-check-item:hover {
+  background-color: var(--blue-50);
+  border-color: var(--attention-border);
+}
+
+.mpp-check-item:has(input:checked) {
+  background-color: var(--success-bg);
+  border-color: var(--success-border);
+}
+
+.mpp-check-item input[type="checkbox"] {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue-600);
+  flex-shrink: 0;
+}
+
+.mpp-check-item span {
+  font-size: var(--fs-base);
+  color: var(--gray-700);
+  font-weight: 500;
+}
+
+/* ── Decision Buttons ─────────────────────────────────────── */
+.decision-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.decision-btn {
+  padding: 0.875rem 0.75rem;
+  border: 2px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  background-color: var(--gray-50);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: var(--fs-xs);
+  transition: all var(--transition);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.decision-btn:hover:not(:disabled) {
+  box-shadow: var(--shadow-md);
+}
+
+.decision-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.decision-btn.approve-btn {
+  color: var(--success);
+  border-color: var(--success-border);
+  background-color: var(--success-bg);
+}
+
+.decision-btn.approve-btn:hover:not(:disabled) {
+  background-color: var(--success-bg);
+  border-color: var(--success-solid);
+}
+
+.decision-btn.approve-btn.active {
+  background: var(--success-solid);
+  border-color: var(--success);
+  color: var(--white);
+  box-shadow: var(--shadow-md);
+}
+.decision-buttons-two {
+  grid-template-columns: repeat(2, 1fr);
+}
+.decision-btn.reject-btn {
+  color: var(--danger-solid);
+  border-color: var(--danger-border);
+  background-color: var(--danger-bg);
+}
+
+.decision-btn.reject-btn:hover:not(:disabled) {
+  background-color: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+.decision-btn.reject-btn.active {
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+  color: var(--white);
+  box-shadow: var(--shadow-md);
+}
+
+.decision-btn.clarify-btn {
+  color: var(--warning);
+  border-color: var(--warning-border);
+  background-color: var(--warning-bg);
+}
+
+.decision-btn.clarify-btn:hover:not(:disabled) {
+  background-color: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.decision-btn.clarify-btn.active {
+  background: var(--warning-solid);
+  border-color: var(--warning-solid);
+  color: var(--white);
+  box-shadow: var(--shadow-md);
+}
+
+/* ── Approver Selection Modal ─────────────────────────────── */
+.approver-selection-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.approver-selection-section {
+  border: 1px solid var(--gray-100);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  background-color: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+
+.approver-selection-section h4 {
+  margin: 0 0 0.35rem 0;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.approver-selection-desc {
+  font-size: var(--fs-sm);
+  color: var(--gray-500);
+  margin: 0 0 1.25rem 0;
+  line-height: 1.55;
+}
+
+.approver-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.approver-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  cursor: pointer;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-100);
+  background: var(--gray-50);
+  transition: all var(--transition);
+}
+
+.approver-checkbox-item:hover {
+  background-color: var(--blue-50);
+  border-color: var(--attention-border);
+}
+
+.approver-checkbox-item:has(input:checked) {
+  background-color: var(--blue-50);
+  border-color: var(--info-border);
+}
+
+.approver-checkbox-item input[type="checkbox"] {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue-600);
+  flex-shrink: 0;
+}
+
+.checkbox-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.checkbox-label strong {
+  font-size: var(--fs-base);
+  color: var(--gray-900);
+  font-weight: 600;
+}
+
+.checkbox-label small {
+  font-size: var(--fs-xs);
+  color: var(--gray-400);
+}
+
+/* ── Approval Flow Preview ────────────────────────────────── */
+.approval-flow-preview {
+  background: var(--blue-50);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  margin-top: 0.75rem;
+}
+
+.approval-flow-preview h5 {
+  margin: 0 0 0.75rem 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--blue-500);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.flow-diagram {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+}
+
+.flow-step {
+  background-color: var(--white);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.7rem;
+  color: var(--blue-700);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.flow-step.flow-final {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success);
+  box-shadow: var(--shadow-sm);
+}
+
+.flow-arrow {
+  color: var(--info-border);
+  font-weight: 800;
+  font-size: var(--fs-base);
+}
+
+/* ── Modal Actions ────────────────────────────────────────── */
+.modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--gray-100);
+  flex-wrap: wrap;
+}
+
+/* ── Loading State ────────────────────────────────────────── */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  color: var(--blue-500);
+  font-weight: 500;
+  font-size: var(--fs-base);
+}
+
+.loading-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--gray-200);
+  border-top-color: var(--blue-500);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .decision-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .request-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .item-detail-row {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+  }
+
+  .approval-dashboard {
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .table th,
+  .table td {
+    padding: 0.75rem;
+    font-size: var(--fs-sm);
+  }
+}
+
+/* ── Page title (shared look) ── */
+.page-header h1 {
+  display: block;
+  width: 100%;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: none;
+}
+
+/* ── Decision buttons ───────────────────────────────────────────────────
+   Rewritten for two reasons: hover only changed the shadow, so the buttons
+   felt inert; and the selected state filled with --warning-solid (#d97706)
+   behind white text, roughly 3:1 contrast, which was hard to read. */
+
+.decision-btn {
+  position: relative;
+  background-color: var(--white);
+  border-width: 1.5px;
+  border-color: var(--gray-200);
+  color: var(--gray-600);
+  letter-spacing: 0.4px;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+              color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.decision-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm, 0 2px 6px rgba(15, 23, 42, 0.1));
+}
+
+.decision-btn:active:not(:disabled) { transform: translateY(0); }
+
+.decision-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+
+/* Idle: coloured text on white, so the three options read as equal choices */
+.decision-btn.approve-btn { color: var(--success);      border-color: var(--gray-200); background-color: var(--white); }
+.decision-btn.reject-btn  { color: var(--danger-solid); border-color: var(--gray-200); background-color: var(--white); }
+.decision-btn.clarify-btn { color: var(--warning);      border-color: var(--gray-200); background-color: var(--white); }
+
+/* Hover: tint towards the action's colour */
+.decision-btn.approve-btn:hover:not(:disabled) { background-color: var(--success-bg); border-color: var(--success-solid); }
+.decision-btn.reject-btn:hover:not(:disabled)  { background-color: var(--danger-bg);  border-color: var(--danger-solid); }
+.decision-btn.clarify-btn:hover:not(:disabled) { background-color: var(--warning-bg); border-color: var(--warning-solid); }
+
+/* Selected: solid fill, white text, ring so the choice is unmistakable */
+.decision-btn.active {
+  color: var(--white);
+  transform: none;
+}
+.decision-btn.approve-btn.active {
+  background: var(--success-solid);
+  border-color: var(--success-solid);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+.decision-btn.reject-btn.active {
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+.decision-btn.clarify-btn.active {
+  /* --warning (#b45309) not --warning-solid: white text needs the darker tone */
+  background: var(--warning);
+  border-color: var(--warning);
+  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.18);
+}
+
+.decision-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* ── Decision buttons: hover vs selected ────────────────────────────────
+   `.decision-btn.approve-btn:hover:not(:disabled)` counts as four classes,
+   while `.decision-btn.approve-btn.active` counts as three — so hovering a
+   selected button repainted it with the pale hover fill while the text
+   stayed white, leaving it unreadable. Hover now excludes .active, and the
+   selected state gets its own hover treatment. */
+
+.decision-btn.approve-btn:hover:not(:disabled):not(.active) {
+  background-color: var(--success-bg);
+  border-color: var(--success-solid);
+  color: var(--success);
+}
+.decision-btn.reject-btn:hover:not(:disabled):not(.active) {
+  background-color: var(--danger-bg);
+  border-color: var(--danger-solid);
+  color: var(--danger-solid);
+}
+.decision-btn.clarify-btn:hover:not(:disabled):not(.active) {
+  background-color: var(--warning-bg);
+  border-color: var(--warning-solid);
+  color: var(--warning);
+}
+
+/* Selected + hovered: deepen the fill instead of washing it out */
+.decision-btn.approve-btn.active:hover:not(:disabled) {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--white);
+}
+.decision-btn.reject-btn.active:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--white);
+}
+.decision-btn.clarify-btn.active:hover:not(:disabled) {
+  background: #92400e;
+  border-color: #92400e;
+  color: var(--white);
+}
+
+/* Keep the white label on the selected button whatever else fires */
+.decision-btn.active,
+.decision-btn.active:hover { color: var(--white); }
+
+/* ── Decision confirmation dialog ───────────────────────────────────────
+   Sits above .modal-overlay (z-index 2000). Mirrors the specification
+   review confirmation so both approval points behave the same way. */
+.ap-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  animation: ap-confirm-fade 0.18s ease;
+}
+@keyframes ap-confirm-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.ap-confirm-dialog {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: ap-confirm-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes ap-confirm-pop {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.ap-confirm-head { padding: 1rem 1.5rem; }
+.ap-confirm-head.approve   { background: var(--success-solid); }
+.ap-confirm-head.reject    { background: var(--danger-solid); }
+.ap-confirm-head.clarify,
+.ap-confirm-head.clarification { background: var(--warning); }
+.ap-confirm-head h3 {
+  margin: 0;
+  color: var(--white);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.ap-confirm-body { padding: 1.5rem; text-align: center; }
+.ap-confirm-lead { margin: 0 0 0.85rem; font-size: var(--fs-base); color: var(--gray-700); }
+.ap-confirm-id {
+  display: inline-block;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--gray-900);
+  background: var(--gray-100);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.4rem 0.9rem;
+  margin-bottom: 0.85rem;
+}
+.ap-confirm-note { margin: 0; font-size: var(--fs-sm); color: var(--gray-500); }
+
+.ap-confirm-foot {
+  display: flex;
+  gap: 0.65rem;
+  padding: 1rem 1.5rem 1.25rem;
+  border-top: 1px solid var(--border-soft, var(--border));
+  background: var(--gray-50);
+}
+.ap-confirm-yes,
+.ap-confirm-no {
+  flex: 1;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.ap-confirm-yes { color: var(--white); border: 1px solid transparent; }
+.ap-confirm-yes.approve { background: var(--success-solid); }
+.ap-confirm-yes.reject  { background: var(--danger-solid); }
+.ap-confirm-yes.clarify,
+.ap-confirm-yes.clarification { background: var(--warning); }
+.ap-confirm-yes.approve:hover:not(:disabled) { background: var(--success); }
+.ap-confirm-yes.reject:hover:not(:disabled)  { background: var(--danger); }
+.ap-confirm-yes.clarify:hover:not(:disabled),
+.ap-confirm-yes.clarification:hover:not(:disabled) { background: #92400e; }
+
+.ap-confirm-no {
+  background: var(--white);
+  color: var(--gray-700);
+  border: 1px solid var(--border-strong);
+}
+.ap-confirm-no:hover:not(:disabled) { background: var(--gray-100); }
+.ap-confirm-yes:disabled, .ap-confirm-no:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ── Review modal, restructured ─────────────────────────────────────────
+   Deliberately uses rv-* class names rather than .detail-label / .detail-value:
+   a global `.detail-label::after { content: " :" }` in RequestDetails.css
+   would otherwise append a colon to every label here. */
+
+.review-modal { display: flex; flex-direction: column; gap: 1rem; }
+
+/* Header strip: request id on the left, total on the right */
+.rv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--brand-surface);
+}
+.rv-head-main, .rv-head-total { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rv-head-total { align-items: flex-end; }
+.rv-head-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.rv-head-id {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 0.2px;
+  word-break: break-all;
+}
+.rv-head-amount { font-size: var(--fs-lg); font-weight: 700; color: #86efac; white-space: nowrap; }
+
+/* Meta strip */
+.rv-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.rv-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0.8rem 1rem;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.rv-k {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--gray-400);
+}
+.rv-v { font-size: var(--fs-base); color: var(--gray-800); font-weight: 600; line-height: 1.5; }
+
+/* Item cards */
+.rv-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface);
+}
+.rv-item + .rv-item { margin-top: 0.75rem; }
+
+.rv-item-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 1rem;
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--border);
+}
+.rv-item-num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--blue-600);
+  color: var(--white);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.rv-item-name { font-size: var(--fs-base); font-weight: 700; color: var(--gray-900); }
+
+.rv-item-body { padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.rv-row { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rv-row-inline {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--border);
+}
+.rv-row-inline > div { display: flex; flex-direction: column; gap: 3px; }
+.rv-cost { align-items: flex-end; text-align: right; }
+.rv-cost-value { font-size: var(--fs-md); font-weight: 700; color: var(--success); white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .rv-meta { grid-template-columns: 1fr; }
+  .rv-head-total { align-items: flex-start; }
+}
+
+/* ── Urgent track visibility for approvers ──────────────────────────────
+   An urgent request follows a different approval chain and carries a
+   justification the approver is expected to weigh, so it is marked in the
+   list as well as the modal rather than being indistinguishable. */
+
+.rv-urgent-chip {
+  align-self: center;
+}
+
+.decision-blocked-note {
+  flex: 1 1 100%;
+  margin: 0 0 0.5rem;
+  font-size: var(--fs-sm);
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.budget-over-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, #f97316 0%, #c2410c 100%);
+  box-shadow: 0 2px 6px rgba(194, 65, 12, 0.3);
+  vertical-align: middle;
+}
+
+.table tr.row-over-budget td:first-child {
+  box-shadow: inset 4px 0 0 #f97316;
+}
+.table tr.row-over-budget {
+  background: #fff7ed;
+}
+
+.mpp-check-item.mpp-check-blocked {
+  cursor: not-allowed;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.mpp-check-item.mpp-check-blocked input[type="checkbox"] {
+  cursor: not-allowed;
+}
+.mpp-check-note {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: #b91c1c;
+}
